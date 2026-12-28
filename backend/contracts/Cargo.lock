@@ -1311,6 +1311,9 @@ name = "payeeproof-settlement"
 version = "0.1.0"
 dependencies = [
  "payeeproof-common",
+ "payeeproof-invoice-registry",
+ "payeeproof-payment-policy",
+ "payeeproof-supplier-registry",
  "soroban-sdk",
 ]
 

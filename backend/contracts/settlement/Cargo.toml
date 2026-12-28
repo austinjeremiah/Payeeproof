@@ -13,4 +13,8 @@ soroban-sdk = { workspace = true }
 payeeproof-common = { workspace = true }
 
 [dev-dependencies]
+payeeproof-common = { workspace = true, features = ["testutils"] }
 soroban-sdk = { workspace = true, features = ["testutils"] }
+payeeproof-invoice-registry = { path = "../invoice-registry" }
+payeeproof-payment-policy = { path = "../payment-policy" }
+payeeproof-supplier-registry = { path = "../supplier-registry" }
