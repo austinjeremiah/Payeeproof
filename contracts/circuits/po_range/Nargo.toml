@@ -1,0 +1,5 @@
+[package]
+name = "po_range"
+type = "bin"
+authors = ["payeeproof"]
+compiler_version = "=1.0.0" # nargo ignores the beta part; build_circuits.sh checks it
