@@ -5,6 +5,9 @@ the README's verification section is built from this file.
 
 | When (UTC) | What | Tx hash | Explorer |
 |---|---|---|---|
+| 2026-12-28 19:44 | **The verifier refuses the same proof with one byte changed** (failed on purpose) | `20a4faf397a8fc5555c3c8154d3d3389c9e6a2ab005bfa478e1ba8e65f4ddae5` | [view](https://stellar.expert/explorer/testnet/tx/20a4faf397a8fc5555c3c8154d3d3389c9e6a2ab005bfa478e1ba8e65f4ddae5) |
+| 2026-12-28 19:42 | The verifier accepts a real purchase order proof | `2bd49c999a6ecfe9f065b872c486a618262a6458f9c196628663f2db314f20f2` | [view](https://stellar.expert/explorer/testnet/tx/2bd49c999a6ecfe9f065b872c486a618262a6458f9c196628663f2db314f20f2) |
+| 2026-12-28 19:40 | Deploy `po_range_verifier` | `77461da838643eb4fe23e9f282851b9b1a6f8697753aee9c2e8f8f70d926722d` | [view](https://stellar.expert/explorer/testnet/tx/77461da838643eb4fe23e9f282851b9b1a6f8697753aee9c2e8f8f70d926722d) |
 | 2026-12-28 19:19 | Set Northwind's policy: 10,000 USDC limit, no cooldown | `334c9486c237bf75fe29ba6e16b482517dcf3fed04bf05acee7c9ad23ddbb03a` | [view](https://stellar.expert/explorer/testnet/tx/334c9486c237bf75fe29ba6e16b482517dcf3fed04bf05acee7c9ad23ddbb03a) |
 | 2026-12-28 19:19 | Register Northwind Components Ltd | `415dfecbb7695806c5f8035992929951aa636d9d19b074f91d20ab0ca37681f9` | [view](https://stellar.expert/explorer/testnet/tx/415dfecbb7695806c5f8035992929951aa636d9d19b074f91d20ab0ca37681f9) |
 | 2026-12-28 19:18 | Let the supplier-new wallet hold USDC | `9231220f6fe6e654af953b4f0166f8af34e404546df79f1a214ec6b810c189cf` | [view](https://stellar.expert/explorer/testnet/tx/9231220f6fe6e654af953b4f0166f8af34e404546df79f1a214ec6b810c189cf) |

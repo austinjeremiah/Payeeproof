@@ -153,6 +153,10 @@ and the proof is tied to one invoice, so it can't be copied to another.
   To open it later: `poseidon2Hash([amount, blinding, invoice_hi, invoice_lo])`.
 - **Public inputs** go to the chain in this order, 32 bytes each: `invoice_hi`,
   `invoice_lo`, `po_min`, `po_max`, commitment.
+- **Check it on-chain** with `verify_proof(proof, public_inputs)` on `po_range_verifier`.
+  A simulation is enough. It returns nothing if the proof is valid and error 19 if not.
+- **Check the public inputs yourself.** The contract only says the proof matches them.
+  Make sure they hold your invoice's hash and your purchase order's range.
 - **What it hides:** the proof doesn't show the amount, but `submit_invoice` stores it
   publicly. Don't call an amount private if that invoice is also in `invoice_registry`.
 
@@ -184,7 +188,9 @@ and the proof is tied to one invoice, so it can't be copied to another.
 | 20 | `deploy_all.sh` saved each address as it went | It saves all of them at the end | A failed run could leave contracts that weren't connected |
 | 21 | The circuit's proof fitted any invoice | The invoice hash is part of the commitment | Someone could reuse one proof for another invoice |
 | 22 | The circuit called `Poseidon2::hash` | The same hash, built from the public permutation | It's private in the pinned `nargo`, so the plan's circuit doesn't compile |
-| 23 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses stay in `contracts/deployments/` | Team decision |
+| 23 | `ultrahonk_soroban_verifier` 0.1.0 | 0.1.1 | 0.1.0 was withdrawn for a security bug: it could accept some proofs without fully checking them |
+| 24 | `po_range_verifier` had an admin who could change its key | The key is part of the code, and there is no admin | A changed key could make forged proofs pass |
+| 25 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses stay in `contracts/deployments/` | Team decision |
 
 ---
 
