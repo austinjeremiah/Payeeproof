@@ -2,6 +2,10 @@
 
 **Owner: Backend B. Read `00-CONTRACT.md` first.**
 
+> ⚠️ **Then read [`BACKEND-A-CHANGES.md`](BACKEND-A-CHANGES.md).** The contracts
+> changed while they were being built, and parts of this doc are out of date. It
+> affects **B4, B7, B8 and B14**. Where the two disagree, follow that file.
+
 You own `services/api`, `services/worker`, `services/prover`,
 `packages/shared-types`, the root `README.md` and `AGENTS.md`. You do not touch
 `contracts/` or `apps/web/`.
@@ -1865,6 +1869,9 @@ export const screeningWorker = new Worker('screening', async (job) => {
 
 ### B7.2 Hashing parity with Backend A
 
+> ⚠️ **Already done.** Import `invoiceHashOf` from `@payeeproof/mldsa`. Also call
+> `submit_invoice` before `evaluate`: see [`BACKEND-A-CHANGES.md`](BACKEND-A-CHANGES.md) section 1.
+
 `invoiceHashOf` must produce the **same 32 bytes** as A's
 `payeeproof_common::hashing::invoice_hash`. Same discipline as the ML-DSA parity:
 print both, compare, commit the verified hex as a test fixture.
@@ -2087,6 +2094,9 @@ export async function submitSignedInvocation(params: {
 >    transaction source account.
 
 ### B8.3 The two routes that use it
+
+> ⚠️ **Changed.** The passkey signs `execute_payment`, not `evaluate`: see
+> [`BACKEND-A-CHANGES.md`](BACKEND-A-CHANGES.md) section 1.2.
 
 ```ts
 // Step 1: the browser asks what it needs to sign
@@ -2638,6 +2648,9 @@ agent payment. Every row that has a `txHash` renders in the UI as an explorer li
 command. Everything above is worthless if this fails.
 
 ### B14.1 `scripts/demo.sh`
+
+> ⚠️ **Changed.** The platform key must be the contracts' admin: see
+> [`BACKEND-A-CHANGES.md`](BACKEND-A-CHANGES.md) section 1.3.
 
 ```bash
 #!/usr/bin/env bash

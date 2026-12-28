@@ -250,8 +250,10 @@ purposes.** We deploy to public testnet.
   "rpc": "https://soroban-testnet.stellar.org",
 
   "external": {
-    "usdc_sac":            "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
-    "usdc_issuer":         "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
+    "usdc_sac":            "CAMDYGZI53TV4UMCHNOYEJ2345TDL4HDD5PD5Y67MW3W5FXECMZVFW7M",
+    "usdc_issuer":         "GDGYBVVEL5XMBH6FDCA2NCGU4J5XG5JP35WLVIKUMBOBEMYMNQHBTIF3",
+    "circle_usdc_sac":     "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "circle_usdc_issuer":  "GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5",
 
     "smart_account_wasm_hash":
       "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
@@ -358,7 +360,7 @@ PO_RANGE_VERIFIER_ID=
 ORACLE_ADAPTER_ID=
 TREASURY_ADAPTER_ID=
 CONFIDENTIAL_TOKEN_ID=
-USDC_SAC_ID=CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA
+USDC_SAC_ID=CAMDYGZI53TV4UMCHNOYEJ2345TDL4HDD5PD5Y67MW3W5FXECMZVFW7M   # our test USDC, see BACKEND-A-CHANGES.md
 
 # ─── SMART ACCOUNTS (B + FE) ──────────────────────────────────────────────
 SMART_ACCOUNT_WASM_HASH=c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1
@@ -669,6 +671,9 @@ fn submit_invoice(
     doc_sha256: BytesN<32>,
 ) -> Result<(), Error>;
 
+/// Names the settlement contract, the only caller mark_settled accepts. Admin only.
+fn set_settler(env: Env, admin: Address, settler: Address) -> Result<(), Error>;
+/// tx_ref is the verdict id: a contract cannot know its own transaction hash.
 fn mark_settled(env: Env, caller: Address, invoice_hash: BytesN<32>, tx_ref: BytesN<32>) -> Result<(), Error>;
 fn get_invoice(env: Env, invoice_hash: BytesN<32>) -> Result<InvoiceRecord, Error>;
 fn exists(env: Env, invoice_hash: BytesN<32>) -> bool;
@@ -716,9 +721,14 @@ fn execute_payment(
     payer: Address,                  // require_auth — the buyer smart account
     invoice_hash: BytesN<32>,
     verdict_id: BytesN<32>,
-    token: Address,                  // USDC SAC
+    token: Address,                  // must be get_token(invoice currency)
 ) -> Result<i128, Error>;            // returns amount actually transferred
 
+/// Names the one token that pays invoices in this currency. Admin only.
+fn set_token(env: Env, admin: Address, currency: Symbol, token: Address) -> Result<(), Error>;
+fn get_token(env: Env, currency: Symbol) -> Result<Address, Error>;
+
+/// NOT BUILT. Phase A13.
 fn execute_confidential_payment(
     env: Env,
     payer: Address,                  // require_auth
@@ -729,8 +739,9 @@ fn execute_confidential_payment(
 ```
 
 `execute_payment` re-reads the registry and **re-checks the verdict against live
-state**. It refuses if: the verdict expired, `registry_hash` no longer matches, the
-invoice is already settled, or `beneficiary != get_destination(supplier_id)`. This
+state**. It refuses if: the verdict was a refusal, has expired or is for another
+invoice, `registry_hash` or `policy_hash` no longer matches, the invoice is already
+settled, `beneficiary != get_destination(supplier_id)`, or the token is wrong. This
 is the TOCTOU guard and it is the thing we demo.
 
 ### 9.5 Events — Backend B indexes these
@@ -743,7 +754,7 @@ is the TOCTOU guard and it is the thing we demo.
 ("payeeproof", "dest_change_approved")  → (supplier_id, old_destination, new_destination)
 ("payeeproof", "invoice_submitted")     → (invoice_hash, supplier_id, amount_minor)
 ("payeeproof", "verdict_issued")        → (verdict_id, invoice_hash, allowed: bool)
-("payeeproof", "payment_blocked")       → (invoice_hash, reason: Symbol)
+("payeeproof", "payment_blocked")       → (invoice_hash, reason: Symbol)   // from payment_policy
 ("payeeproof", "payment_settled")       → (invoice_hash, amount_minor, token)
 ```
 
@@ -867,6 +878,8 @@ copy; it never parses messages.
 | 22 | `PolicyNotFound` | `POLICY_NOT_FOUND` | No payment policy set for this supplier |
 | 23 | `InvalidAmount` | `INVALID_AMOUNT` | Amount must be greater than zero |
 | 24 | `InvoiceMismatch` | `INVOICE_MISMATCH` | Details do not match the recorded invoice |
+| 25 | `TokenNotAllowed` | `TOKEN_NOT_ALLOWED` | This token cannot pay this invoice |
+| 26 | `TransferFailed` | `TRANSFER_FAILED` | Transfer failed. Check the balance and the trustlines |
 
 Codes 12 and 16 are the two the demo turns on. Their copy is final — write it into
 the UI exactly as above.

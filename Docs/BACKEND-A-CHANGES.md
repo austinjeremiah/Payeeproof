@@ -1,0 +1,165 @@
+# Backend A: what changed from the plan
+
+The contracts differ from the original docs in the places listed here. Each
+change fixes a security hole, a call that fails on the real network, or an
+unclear rule.
+
+**If another doc disagrees with this file, follow this file.**
+`00-CONTRACT.md` is already updated. The code samples in
+`BACKEND-A-CONTRACTS.md` are not, so don't copy from them.
+
+- Live addresses: [`contracts/deployments/testnet.json`](../contracts/deployments/testnet.json)
+- Transactions: [`contracts/deployments/txs.md`](../contracts/deployments/txs.md)
+- Function signatures: [`00-CONTRACT.md` section 9](00-CONTRACT.md)
+
+---
+
+## 1. Backend B: what to do differently
+
+| Phase | Your doc says | Do this instead |
+|---|---|---|
+| B4 | Sign, then submit the change | Same. `destChangeMessage` and `signDestChange` are ready in `@payeeproof/mldsa` |
+| B4 | A nonce is "stored + 1" | Same, and `get_nonce` already counts a pending request. A newer request cancels the pending one |
+| B7.2 | Write `invoiceHashOf` yourself | Import it from `@payeeproof/mldsa`. It is already checked against the Rust code, so skip the print-and-compare step |
+| B7 | *(missing)* | **Call `submit_invoice` before `evaluate`.** Without it every `evaluate` fails with error 9. See 1.1 |
+| B8.3 | The passkey signs `evaluate` | **The passkey signs `execute_payment`.** `evaluate` needs no signature, so it returns no auth entries. See 1.2 |
+| B8 | *(missing)* | Make the buyer's smart account the approver. See 1.3 |
+| B14.1 | `bootstrap-keys` creates a new platform key | **The platform key must be the contracts' admin.** See 1.3 |
+| B14.2 | Step 6: paying the tampered invoice gives error 12 | Same, but call `submit_invoice` and `evaluate` on it first. `execute_payment` needs a verdict |
+
+### 1.1 The calls, in order
+
+```
+submit_invoice   admin signs     record the invoice
+evaluate         no signature    returns a verdict: allowed, or refused with a reason
+execute_payment  buyer signs     pays, if the verdict is allowed and still current
+```
+
+- **Only the admin can call `submit_invoice`.** Otherwise a stranger could claim a
+  real invoice's hash first, with a different amount.
+- **The values you pass to `evaluate` must match the submitted invoice exactly**,
+  or you get error 24.
+- **Submit blocked invoices too**, if the supplier is registered. `evaluate` then
+  puts the refusal on-chain, which is the proof we show the judges.
+- **Don't flag an invoice as its own duplicate.** Once submitted, `exists` returns
+  true for it. Skip the on-chain duplicate check if you have already submitted
+  that invoice.
+- **A refusal is not an error.** `evaluate` succeeds with `allowed: false` and one
+  of these reasons:
+
+| `verdict.reason` | Your finding code |
+|---|---|
+| `BENEFICIARY_MISMATCH` | same |
+| `SUPPLIER_SUSPENDED` | same |
+| `AMOUNT_OVER_POLICY` | same |
+| `CURRENCY_NOT_ALLOWED` | `CURRENCY_MISMATCH` |
+| `COOLDOWN_ACTIVE` | `DESTINATION_RECENTLY_CHANGED` |
+
+### 1.2 Paying
+
+```
+execute_payment(payer, invoice_hash, verdict_id, token)
+```
+
+- `payer` is the buyer's smart account. This is the call the passkey signs.
+- `token` must be the USDC address in `testnet.json` (`external.usdc_sac`). Read it
+  from there, never hardcode it, because it will change (section 3).
+- If anything about the supplier or the policy changed after the verdict, you get
+  error 16. Call `evaluate` again.
+- `invoice.settled_tx` holds the verdict ID. A contract can't know its own
+  transaction hash, so save the hash from your submit response.
+
+### 1.3 Who signs what
+
+| Role | Signs | Set to now |
+|---|---|---|
+| Admin | `register_supplier`, `suspend_supplier`, `submit_invoice`, `set_policy`, `set_token`, `set_approver` | `payeeproof-admin` wallet |
+| Approver | `approve_destination_change` | `payeeproof-buyer` wallet |
+| Payer | `execute_payment` | Anyone holding the token |
+| Supplier | The ML-DSA-65 message for a new payout address | The supplier's own key |
+
+- **`PLATFORM_SECRET_KEY` has to be the admin wallet's key** to use the live
+  contracts. A freshly generated key gets error 3. Ask Backend A for
+  it privately, and never commit it.
+- **When the demo's smart account exists,** the admin calls
+  `set_approver(admin, <smart account C... address>)` once. Until then approvals
+  from the passkey fail with error 3.
+
+### 1.4 New error codes
+
+Already in `CONTRACT_ERRORS`.
+
+| Code | Name | Meaning |
+|---|---|---|
+| 23 | `INVALID_AMOUNT` | The amount must be above zero |
+| 24 | `INVOICE_MISMATCH` | The details don't match the recorded invoice, or the verdict is for another invoice |
+| 25 | `TOKEN_NOT_ALLOWED` | This token isn't the one set for the invoice's currency |
+| 26 | `TRANSFER_FAILED` | The payer has too little money, or the payer or supplier has no trustline |
+
+---
+
+## 2. Every change, and why
+
+| # | Original plan | What we did | Why |
+|---|---|---|---|
+| 1 | Any address could approve a payout change | A separate approver role, set by the admin | A thief could have approved their own change |
+| 2 | Shortened event names such as `dst_req` | Full names, as in `00-CONTRACT.md` 9.5 | The two docs disagreed |
+| 3 | Unclear how addresses and currencies are hashed | Both use their XDR form | Rust and TypeScript must produce the same bytes |
+| 4 | `get_nonce` ignored pending requests | It counts them | An old, replaced signature could have been used again |
+| 5 | A change could be approved after a suspension | Approval is refused | Suspending a supplier should stop everything |
+| 6 | Anyone could submit an invoice | Admin only | See 1.1 |
+| 7 | The policy trusted the amount it was given | It compares every value with the recorded invoice | Claiming $1 would have approved a $50,000 invoice |
+| 8 | The verdict ID included the clock | It doesn't | Every real `evaluate` failed, because Stellar fixes the storage keys at simulation |
+| 9 | Short refusal reasons such as `benemis` | Full error names | They match our error codes |
+| 10 | A verdict could last forever | 24 hours at most | An old approval is a risk |
+| 11 | Every refused payment said `BENEFICIARY_MISMATCH` | The real reason | The old message was misleading |
+| 12 | The payer chose any token | The admin sets one token per currency | An invoice could have been closed with a worthless token |
+| 13 | `payment_blocked` was sent by settlement | `payment_policy` sends it when it refuses | Stellar throws away events from failed transactions |
+| 14 | Only supplier changes made a verdict stale | Policy changes do too | Lowering a limit should cancel old approvals |
+| 15 | `execute_confidential_payment` always returned OK | Left out until A13 | It reported success without checking or paying anything |
+| 16 | Demo cooldown of 1 hour | 0 for the demo supplier | The demo changes an address and pays it minutes later. The rule still exists and is tested |
+| 17 | Rust 1.91 | Rust 1.96.0 | Stellar CLI 30 refuses 1.91 |
+| 18 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses stay in `contracts/deployments/` | Team decision |
+
+---
+
+## 3. USDC: ours now, Circle's at the end
+
+We pay with **our own test USDC** while building. Circle's faucet reportedly gives
+20 USDC every 2 hours per address, which can't pay a $5,000 invoice.
+
+The buyer wallet holds 95,000 of it, and the admin can issue more. It is a normal Stellar asset with code `USDC` and 7 decimals, issued by the
+`payeeproof-admin` wallet. It has no value and is **not** Circle's USDC, so say so
+in the UI and README while we use it.
+
+| In `testnet.json` | Meaning |
+|---|---|
+| `external.usdc_sac`, `external.usdc_issuer` | The USDC we pay with **now**. Always read these |
+| `external.circle_usdc_sac`, `external.circle_usdc_issuer` | Circle's, for the switch |
+
+**To receive USDC,** a `G...` wallet needs a trustline to the issuer first. Smart
+accounts (`C...`) don't.
+
+**To switch to Circle's:**
+
+1. Add a Circle USDC trustline to the supplier wallet, and to the payer if it is a
+   `G...` wallet.
+2. Get USDC for the payer from [faucet.circle.com](https://faucet.circle.com).
+3. The admin calls `set_token(admin, USDC, <circle_usdc_sac>)` on `settlement`.
+4. Copy the Circle values into `usdc_sac` and `usdc_issuer` in `testnet.json`, and
+   check `USDC_SAC_ID` in `.env`.
+5. **Use a small invoice,** about $10, unless we have collected more from the
+   faucet. The demo PDFs would need the smaller amount too.
+
+No contract needs redeploying, and no code changes if it reads the address from
+`testnet.json`.
+
+---
+
+## 4. Still open
+
+| Question | Suggestion | Needed from |
+|---|---|---|
+| Your B6 text says an administrator can reactivate a suspended supplier. No contract function does that | Remove that sentence. Adding the function means redeploying `supplier_registry` and registering suppliers again | Backend B |
+| Does the final demo keep the $5,000 invoice, or use a small one with Circle's USDC? | Keep $5,000 with our test USDC, and show one small Circle payment as well | Everyone |
+| `ultrahonk_soroban_verifier` 0.1.0 (A10) was withdrawn by its author, and 0.1.1 needs an older SDK | Build the verifier in its own separate workspace | Backend A |
