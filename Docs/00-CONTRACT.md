@@ -153,7 +153,7 @@ Verified against Stellar's own release notes and the Protocol 30 upgrade guide.
 | Thing | Pin | Note |
 |---|---|---|
 | `soroban-sdk` | `=30.0.0` | Protocol 30 ML-DSA host fns live here |
-| Rust toolchain | `1.91.0` | soroban-sdk 30 with `testutils` requires it |
+| Rust toolchain | `1.96.0` | stellar-cli 30 refuses to build with 1.91.0 |
 | Build target | `wasm32v1-none` | artefacts land in `target/wasm32v1-none/release/` |
 | Stellar CLI | `>=30.0.1` | required when rebuilding against the P30 SDK |
 | `sep-40-oracle` | `1.3.0` | oracle trait + client + mock |
@@ -163,7 +163,7 @@ Verified against Stellar's own release notes and the Protocol 30 upgrade guide.
 
 ```toml
 [toolchain]
-channel = "1.91.0"
+channel = "1.96.0"
 targets = ["wasm32v1-none"]
 components = ["rustfmt", "clippy"]
 ```
@@ -520,9 +520,9 @@ invoice_hash = sha256(
   ‖ utf8(invoice_number)             // variable
   ‖ 0x1F
   ‖ be_bytes_i128(amount_minor)      // 16 bytes, big-endian, two's complement
-  ‖ utf8(currency)                   // e.g. "USDC"
+  ‖ xdr(ScVal::Symbol(currency))     // xdr.ScVal.scvSymbol(currency).toXDR()
   ‖ 0x1F
-  ‖ strkey_bytes(beneficiary)        // 32 bytes, decoded ed25519/contract payload
+  ‖ address_commit(beneficiary)      // 32 bytes, sha256(xdr(ScVal::Address(beneficiary)))
   ‖ be_bytes_u64(due_date)           // 8 bytes
 )
 ```
@@ -692,6 +692,10 @@ fn approve_destination_change(
 
 fn suspend_supplier(env: Env, admin: Address, supplier_id: BytesN<32>) -> Result<(), Error>;
 
+/// Names the buyer account that approve_destination_change accepts. Admin only.
+fn set_approver(env: Env, admin: Address, approver: Address) -> Result<(), Error>;
+fn get_approver(env: Env) -> Option<Address>;
+
 // ── reads ──
 fn get_supplier(env: Env, supplier_id: BytesN<32>) -> Result<Supplier, Error>;
 fn get_destination(env: Env, supplier_id: BytesN<32>) -> Result<Address, Error>;
@@ -776,6 +780,8 @@ is the TOCTOU guard and it is the thing we demo.
 
 ```
 ("payeeproof", "supplier_registered")   → (supplier_id, destination)
+("payeeproof", "supplier_suspended")    → (supplier_id)
+("payeeproof", "approver_changed")      → (approver)
 ("payeeproof", "dest_change_requested") → (supplier_id, new_destination, nonce)
 ("payeeproof", "dest_change_approved")  → (supplier_id, old_destination, new_destination)
 ("payeeproof", "invoice_submitted")     → (invoice_hash, supplier_id, amount_minor)
