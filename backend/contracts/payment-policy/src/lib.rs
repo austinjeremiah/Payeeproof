@@ -40,6 +40,14 @@ pub struct VerdictIssued {
     pub allowed: bool,
 }
 
+/// Sent here rather than by settlement: settlement refuses with an error, and
+/// the network throws away the events of a failed transaction.
+#[contractevent(topics = ["payeeproof", "payment_blocked"], data_format = "vec")]
+pub struct PaymentBlocked {
+    pub invoice_hash: BytesN<32>,
+    pub reason: Symbol,
+}
+
 #[contract]
 pub struct PaymentPolicy;
 
@@ -149,6 +157,13 @@ impl PaymentPolicy {
             allowed: verdict.allowed,
         }
         .publish(&env);
+        if !verdict.allowed {
+            PaymentBlocked {
+                invoice_hash: verdict.invoice_hash.clone(),
+                reason: verdict.reason.clone(),
+            }
+            .publish(&env);
+        }
         Ok(verdict)
     }
 

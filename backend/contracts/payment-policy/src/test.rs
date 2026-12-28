@@ -179,6 +179,13 @@ fn refuses_a_swapped_payout_address() {
     let w = World::new();
     w.invoice(1, &Address::generate(&w.env), LIMIT, USDC);
     w.assert_refused(1, "BENEFICIARY_MISMATCH");
+    assert_eq!(
+        event_topics(&w.env),
+        [
+            ["payeeproof", "verdict_issued"],
+            ["payeeproof", "payment_blocked"]
+        ]
+    );
 }
 
 #[test]
