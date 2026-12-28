@@ -117,11 +117,14 @@ impl PaymentPolicy {
         let context_hash = hash_context(&env);
         let expiry = env.ledger().timestamp() + ttl_secs.min(MAX_VERDICT_TTL_SECS);
 
+        // The id is a storage key, and Soroban fixes the keys a transaction may
+        // write when it is simulated. So nothing from the clock can go in here.
+        // The ttl is in so that nobody else can overwrite this verdict with a
+        // shorter-lived one: same id means same ttl, which only extends it.
         let mut buf = Bytes::from(policy_hash.clone());
         buf.append(&Bytes::from(intent_hash.clone()));
         buf.append(&Bytes::from(registry_hash.clone()));
-        buf.append(&Bytes::from(context_hash.clone()));
-        buf.append(&be_u64(&env, expiry));
+        buf.append(&be_u64(&env, ttl_secs));
 
         let verdict = Verdict {
             verdict_id: h(&env, &buf),

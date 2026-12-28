@@ -280,6 +280,31 @@ fn a_verdict_cannot_outlive_a_day() {
     assert_eq!(v.expiry, NOW + 24 * HOUR);
 }
 
+/// On the network an id that moved with the clock would point at a storage key
+/// the simulated transaction never declared, and every evaluate would fail.
+#[test]
+fn the_verdict_id_does_not_depend_on_the_clock() {
+    let w = World::new();
+    w.invoice(1, &w.payout, LIMIT, USDC);
+    let first = w.evaluate(1);
+
+    w.env.ledger().set_timestamp(NOW + 10);
+    w.env
+        .ledger()
+        .set_sequence_number(w.env.ledger().sequence() + 2);
+    let later = w.evaluate(1);
+    assert_eq!(later.verdict_id, first.verdict_id);
+    assert_eq!(later.expiry, first.expiry + 10);
+    assert_ne!(later.context_hash, first.context_hash);
+
+    // Someone else asking for a zero lifetime cannot expire this verdict.
+    let short = w
+        .policy
+        .evaluate(&id(&w.env, 1), &w.supplier, &w.payout, &LIMIT, &USDC, &0);
+    assert_ne!(short.verdict_id, first.verdict_id);
+    assert_eq!(w.policy.get_verdict(&first.verdict_id), later);
+}
+
 #[test]
 fn the_verdict_changes_with_the_state_behind_it() {
     let w = World::new();
