@@ -5,6 +5,7 @@ the README's verification section is built from this file.
 
 | When (UTC) | What | Tx hash | Explorer |
 |---|---|---|---|
+| 2026-12-28 19:48 | Deploy `oracle_adapter` | `16a50121314080f7a12c7dd3fb5b0640101b0a8939f6a2ce4abc547dffaa6bee` | [view](https://stellar.expert/explorer/testnet/tx/16a50121314080f7a12c7dd3fb5b0640101b0a8939f6a2ce4abc547dffaa6bee) |
 | 2026-12-28 19:44 | **The verifier refuses the same proof with one byte changed** (failed on purpose) | `20a4faf397a8fc5555c3c8154d3d3389c9e6a2ab005bfa478e1ba8e65f4ddae5` | [view](https://stellar.expert/explorer/testnet/tx/20a4faf397a8fc5555c3c8154d3d3389c9e6a2ab005bfa478e1ba8e65f4ddae5) |
 | 2026-12-28 19:42 | The verifier accepts a real purchase order proof | `2bd49c999a6ecfe9f065b872c486a618262a6458f9c196628663f2db314f20f2` | [view](https://stellar.expert/explorer/testnet/tx/2bd49c999a6ecfe9f065b872c486a618262a6458f9c196628663f2db314f20f2) |
 | 2026-12-28 19:40 | Deploy `po_range_verifier` | `77461da838643eb4fe23e9f282851b9b1a6f8697753aee9c2e8f8f70d926722d` | [view](https://stellar.expert/explorer/testnet/tx/77461da838643eb4fe23e9f282851b9b1a6f8697753aee9c2e8f8f70d926722d) |
