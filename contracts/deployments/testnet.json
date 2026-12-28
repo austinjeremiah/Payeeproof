@@ -39,8 +39,8 @@
 
   "ours": {
     "supplier_registry":  "CANOP25BVDFCRGCVPN27YZEMXA4QA4FH5WQAFDS5RGPYCMATK47K54LD",
-    "invoice_registry":   "TODO_PHASE_A6",
-    "payment_policy":     "TODO_PHASE_A7",
+    "invoice_registry":   "CALSLVWT3QOFYQDSEKO3Z3DJKGIEOVE6KZ764ZRWR5EAEL4XXV7ALMZR",
+    "payment_policy":     "CD2HK3VMCFZFCKYA746BSBOLR5APDNF2VAZSBV5P3FQYR4XQAT5CZ2EC",
     "settlement":         "TODO_PHASE_A8",
     "po_range_verifier":  "TODO_PHASE_A10",
     "oracle_adapter":     "TODO_PHASE_A11",
