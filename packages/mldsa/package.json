@@ -7,13 +7,12 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "vectors": "tsx test/write-vectors.ts"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.4.0",
-    "@noble/hashes": "^1.5.0"
-  },
-  "optionalDependencies": {
+    "@noble/hashes": "^1.5.0",
     "mldsa65-wasm": "^0.2.1"
   },
   "devDependencies": {

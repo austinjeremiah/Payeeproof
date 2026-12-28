@@ -36,7 +36,6 @@ importers:
       '@stellar/stellar-sdk':
         specifier: ^17.4.0
         version: 17.5.0
-    optionalDependencies:
       mldsa65-wasm:
         specifier: ^0.2.1
         version: 0.2.2
@@ -1556,8 +1555,7 @@ snapshots:
     dependencies:
       mime-db: 1.52.0
 
-  mldsa65-wasm@0.2.2:
-    optional: true
+  mldsa65-wasm@0.2.2: {}
 
   ms@2.1.3: {}
 
