@@ -1,0 +1,31 @@
+[workspace]
+resolver = "2"
+members = [
+  "common",
+  "supplier-registry",
+  "invoice-registry",
+  "payment-policy",
+  "settlement",
+  "oracle-adapter",
+  "treasury-adapter",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+soroban-sdk = "=30.0.0"
+payeeproof-common = { path = "common" }
+
+[profile.release]
+opt-level = "z"
+# Money code: an i128 overflow must abort, never wrap.
+overflow-checks = true
+debug = 0
+strip = "symbols"
+debug-assertions = false
+panic = "abort"
+codegen-units = 1
+lto = true

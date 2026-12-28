@@ -1,0 +1,5 @@
+# 1.91.0 is on stellar-cli 30's blocklist, and the UltraHonk verifier needs 1.92+.
+[toolchain]
+channel = "1.96.0"
+targets = ["wasm32v1-none"]
+components = ["rustfmt", "clippy"]

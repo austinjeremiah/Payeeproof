@@ -1,0 +1,8 @@
+target/
+node_modules/
+dist/
+*.wasm
+.env
+*.seed
+uploads/
+.DS_Store
