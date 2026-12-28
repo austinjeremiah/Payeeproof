@@ -5,7 +5,7 @@ import { z } from 'zod';
 
 // Load the single repo-root .env (00-CONTRACT §6: one file, every service reads
 // the subset it needs). Explicit path, because the API can be started from the
-// repo root (pnpm dev) or from services/api (pnpm -F api dev).
+// repo root (pnpm dev) or from backend-b/api (pnpm -F api dev).
 const here = dirname(fileURLToPath(import.meta.url));
 loadDotenv({ path: resolve(here, '../../../.env') });
 

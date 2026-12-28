@@ -15,55 +15,7 @@ importers:
         specifier: ^5.6.0
         version: 5.9.3
 
-  packages/contract-clients:
-    dependencies:
-      '@stellar/stellar-sdk':
-        specifier: ^17.4.0
-        version: 17.5.0
-    devDependencies:
-      typescript:
-        specifier: ^5.6.0
-        version: 5.9.3
-      vitest:
-        specifier: ^2.1.0
-        version: 2.1.9(@types/node@22.20.8)
-
-  packages/mldsa:
-    dependencies:
-      '@noble/hashes':
-        specifier: ^1.5.0
-        version: 1.8.2
-      '@stellar/stellar-sdk':
-        specifier: ^17.4.0
-        version: 17.5.0
-      mldsa65-wasm:
-        specifier: ^0.2.1
-        version: 0.2.2
-    devDependencies:
-      '@types/node':
-        specifier: ^22.10.0
-        version: 22.20.8
-      tsx:
-        specifier: ^4.19.0
-        version: 4.23.16
-      typescript:
-        specifier: ^5.6.0
-        version: 5.9.3
-      vitest:
-        specifier: ^2.1.0
-        version: 2.1.9(@types/node@22.20.8)
-
-  packages/shared-types:
-    dependencies:
-      zod:
-        specifier: ^3.23.0
-        version: 3.25.76
-    devDependencies:
-      typescript:
-        specifier: ^5.6.0
-        version: 5.9.3
-
-  services/api:
+  backend-b/api:
     dependencies:
       '@fastify/cors':
         specifier: ^10.0.0
@@ -82,7 +34,7 @@ importers:
         version: link:../../packages/mldsa
       '@payeeproof/shared-types':
         specifier: workspace:*
-        version: link:../../packages/shared-types
+        version: link:../shared-types
       '@prisma/client':
         specifier: ^6.0.0
         version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
@@ -114,6 +66,54 @@ importers:
       prisma:
         specifier: ^6.0.0
         version: 6.19.3(typescript@5.9.3)
+      tsx:
+        specifier: ^4.19.0
+        version: 4.23.16
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9(@types/node@22.20.8)
+
+  backend-b/shared-types:
+    dependencies:
+      zod:
+        specifier: ^3.23.0
+        version: 3.25.76
+    devDependencies:
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+
+  packages/contract-clients:
+    dependencies:
+      '@stellar/stellar-sdk':
+        specifier: ^17.4.0
+        version: 17.5.0
+    devDependencies:
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9(@types/node@22.20.8)
+
+  packages/mldsa:
+    dependencies:
+      '@noble/hashes':
+        specifier: ^1.5.0
+        version: 1.8.2
+      '@stellar/stellar-sdk':
+        specifier: ^17.4.0
+        version: 17.5.0
+      mldsa65-wasm:
+        specifier: ^0.2.1
+        version: 0.2.2
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.0
+        version: 22.20.8
       tsx:
         specifier: ^4.19.0
         version: 4.23.16

@@ -12,5 +12,5 @@ uploads/
 *.log
 .DS_Store
 coverage/
-services/worker/.venv/
+backend-b/worker/.venv/
 public/bb/
