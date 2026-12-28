@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Deploys the contracts to testnet and connects them.
 #
-#   deploy_all.sh           does nothing if they are already deployed
+#   deploy_all.sh           deploys only what is missing
 #   deploy_all.sh --fresh   deploys a new, empty set: for your own copy of the
 #                           project, or to start the demo again from zero
 #
-# Addresses are saved only after everything is deployed and connected, so a run
-# that fails halfway changes nothing and can simply be repeated.
+# The four main contracts belong together, so their addresses are saved only
+# after all of them are deployed and connected. A run that fails halfway changes
+# nothing and can simply be repeated.
+#
+# The tools have no owner and hold no data, so --fresh keeps using the same ones.
 . "$(dirname "$0")/lib.sh"
 
 [ "${1-}" = -- ] && shift # pnpm passes this through
@@ -16,14 +19,24 @@ case "${1-}" in
   *) die "Usage: deploy_all.sh [--fresh]" ;;
 esac
 
-deployed() {
+MAIN="supplier_registry invoice_registry payment_policy settlement"
+TOOLS="po_range_verifier"
+
+# missing <names>: the ones that have no address yet
+missing() {
   local name
-  for name in supplier_registry invoice_registry payment_policy settlement; do
-    case "$(book ".ours.$name")" in C*) ;; *) return 1 ;; esac
+  for name in "$@"; do
+    case "$(book ".ours.$name")" in C*) ;; *) echo "$name" ;; esac
   done
 }
 
-if [ -z "$FRESH" ] && deployed; then
+# shellcheck disable=SC2086 # split into words on purpose
+{
+  NEW_MAIN=${FRESH:-$(missing $MAIN)}
+  NEW_TOOLS=$(missing $TOOLS)
+}
+
+if [ -z "$NEW_MAIN$NEW_TOOLS" ]; then
   stellar contract fetch --id "$(book .ours.settlement)" >/dev/null 2>"$ERR" || {
     tail -3 "$ERR" >&2
     die "The saved contracts can't be reached. Check your connection. If testnet was reset, use --fresh."
@@ -39,10 +52,13 @@ ADMIN=$(ensure_wallet admin)
 
 say "Build the contracts (a few minutes the first time)"
 WASM=$PWD/backend/contracts/target/deploy
-(cd backend/contracts && stellar contract build --out-dir "$WASM") >"$TMP/build" 2>&1 || {
-  tail -20 "$TMP/build" >&2
-  die "The build failed"
+build() {
+  (cd "backend/contracts/$1" && stellar contract build --out-dir "$WASM") >"$TMP/build" 2>&1 || {
+    tail -20 "$TMP/build" >&2
+    die "The build failed"
+  }
 }
+build .
 
 # deploy <name> <constructor args>
 deploy() {
@@ -51,6 +67,23 @@ deploy() {
   send "Deploy \`$name\`" contract deploy \
     --wasm "$WASM/payeeproof_$name.wasm" --source payeeproof-admin -- "$@"
 }
+
+# The tools don't depend on each other, so each one is saved right away.
+for name in $NEW_TOOLS; do
+  case $name in
+    po_range_verifier)
+      build po-range-verifier
+      set --
+      ;;
+  esac
+  ID=$(deploy "$name" "$@")
+  save ".ours.$name" "$ID"
+done
+
+if [ -z "$NEW_MAIN" ]; then
+  say "Added: $(echo $NEW_TOOLS)"
+  exit 0
+fi
 
 REGISTRY=$(deploy supplier_registry --admin "$ADMIN")
 INVOICES=$(deploy invoice_registry --admin "$ADMIN")
