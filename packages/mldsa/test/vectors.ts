@@ -2,6 +2,7 @@ import {
   addressCommit,
   destChangeMessage,
   hex,
+  invoiceHashOf,
   signDestChange,
   supplierId,
   verifyingKeyOf,
@@ -23,6 +24,25 @@ export function buildVectors() {
     public_key: hex(verifyingKeyOf(seed)),
     supplier_id: id,
     nonce: 1,
+    // The same invoice twice, the second with the payout address swapped.
+    invoices: DESTINATIONS.map((beneficiary) => {
+      const invoice = {
+        supplierId: id,
+        invoiceNumber: 'NW-2026-0481',
+        amountMinor: 50_000_000_000n, // $5,000.00
+        currency: 'USDC',
+        beneficiary,
+        dueDate: new Date('2027-01-31T00:00:00Z'),
+      };
+      return {
+        number: invoice.invoiceNumber,
+        amount_minor: invoice.amountMinor.toString(),
+        currency: invoice.currency,
+        beneficiary,
+        due_date: invoice.dueDate.getTime() / 1000,
+        hash: invoiceHashOf(invoice),
+      };
+    }),
     changes: DESTINATIONS.map((destination) => {
       const message = destChangeMessage({
         supplierId: Buffer.from(id, 'hex'),

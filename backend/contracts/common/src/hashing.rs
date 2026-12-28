@@ -1,6 +1,6 @@
 //! Byte encodings shared with the TypeScript side (00-CONTRACT section 8).
 
-use soroban_sdk::{xdr::ToXdr, Address, Bytes, BytesN, Env};
+use soroban_sdk::{xdr::ToXdr, Address, Bytes, BytesN, Env, Symbol};
 
 /// Unit separator placed between variable-length fields.
 pub const SEP: u8 = 0x1F;
@@ -27,8 +27,32 @@ pub fn address_commit(env: &Env, a: &Address) -> BytesN<32> {
     h(env, &a.clone().to_xdr(env))
 }
 
+/// Identity of an invoice (00-CONTRACT section 8.2). The payout address is part
+/// of it, so a copy with a swapped address is a different invoice.
+pub fn invoice_hash(
+    env: &Env,
+    supplier_id: &BytesN<32>,
+    invoice_number: &Bytes,
+    amount_minor: i128,
+    currency: &Symbol,
+    beneficiary: &Address,
+    due_date: u64,
+) -> BytesN<32> {
+    let mut buf = Bytes::from(supplier_id.clone());
+    buf.append(invoice_number);
+    buf.push_back(SEP);
+    buf.append(&be_i128(env, amount_minor));
+    buf.append(&currency.clone().to_xdr(env));
+    buf.push_back(SEP);
+    buf.append(&Bytes::from(address_commit(env, beneficiary)));
+    buf.append(&be_u64(env, due_date));
+    h(env, &buf)
+}
+
 #[cfg(test)]
 mod test {
+    extern crate std;
+
     use super::*;
     use soroban_sdk::{testutils::Address as _, Env};
 
@@ -55,6 +79,37 @@ mod test {
             h(&env, &Bytes::from_slice(&env, b"abc")).to_array(),
             expected
         );
+    }
+
+    /// vectors.json is written by packages/mldsa, so this proves both
+    /// languages give the same invoice the same identity.
+    #[test]
+    fn invoice_hash_matches_typescript() {
+        let env = Env::default();
+        let v: serde_json::Value =
+            serde_json::from_str(include_str!("../../../../packages/mldsa/test/vectors.json"))
+                .unwrap();
+        let text = |v: &serde_json::Value| std::string::String::from(v.as_str().unwrap());
+        let supplier: [u8; 32] = hex::decode(text(&v["supplier_id"]))
+            .unwrap()
+            .try_into()
+            .unwrap();
+        let invoices = v["invoices"].as_array().unwrap();
+        assert_eq!(invoices.len(), 2);
+
+        for i in invoices {
+            let got = invoice_hash(
+                &env,
+                &BytesN::from_array(&env, &supplier),
+                &Bytes::from_slice(&env, text(&i["number"]).as_bytes()),
+                text(&i["amount_minor"]).parse().unwrap(),
+                &Symbol::new(&env, &text(&i["currency"])),
+                &Address::from_str(&env, &text(&i["beneficiary"])),
+                i["due_date"].as_u64().unwrap(),
+            );
+            assert_eq!(hex::encode(got.to_array()), text(&i["hash"]));
+        }
+        assert_ne!(invoices[0]["hash"], invoices[1]["hash"]);
     }
 
     #[test]

@@ -1,11 +1,9 @@
 extern crate std;
 
 use super::*;
-use soroban_sdk::{
-    testutils::{Address as _, Events as _},
-    xdr::{ContractEventBody, ScVal},
-};
-use std::{string::String, vec::Vec};
+use payeeproof_common::testutils::{event_topics, test_env};
+use soroban_sdk::testutils::Address as _;
+use std::vec::Vec;
 
 mod dest_change;
 
@@ -16,7 +14,7 @@ struct Setup {
 }
 
 fn setup() -> Setup {
-    let env = Env::default();
+    let env = test_env();
     env.mock_all_auths();
     let admin = Address::generate(&env);
     let id = env.register(SupplierRegistry, (admin.clone(),));
@@ -42,25 +40,6 @@ fn register(s: &Setup, n: u8) -> Address {
         &id(&s.env, 2),
     );
     dest
-}
-
-/// Topic strings of the last call's events, as an indexer would see them.
-fn event_topics(env: &Env) -> Vec<Vec<String>> {
-    env.events()
-        .all()
-        .events()
-        .iter()
-        .map(|e| {
-            let ContractEventBody::V0(body) = &e.body;
-            body.topics
-                .iter()
-                .map(|t| match t {
-                    ScVal::Symbol(s) => s.to_utf8_string_lossy(),
-                    other => std::format!("{other:?}"),
-                })
-                .collect()
-        })
-        .collect()
 }
 
 #[test]

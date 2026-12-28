@@ -68,6 +68,8 @@ export const CONTRACT_ERRORS: Record<number, string> = {
   20: 'ORACLE_STALE',
   21: 'DESTINATION_COMMIT_MISMATCH',
   22: 'POLICY_NOT_FOUND',
+  23: 'INVALID_AMOUNT',
+  24: 'INVOICE_MISMATCH',
 };
 
 /** Pull a contract error code out of a thrown RPC/host error. */

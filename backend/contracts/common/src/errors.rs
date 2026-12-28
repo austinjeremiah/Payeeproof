@@ -29,4 +29,6 @@ pub enum Error {
     OracleStale = 20,
     DestinationCommitMismatch = 21,
     PolicyNotFound = 22,
+    InvalidAmount = 23,
+    InvoiceMismatch = 24,
 }

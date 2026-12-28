@@ -13,6 +13,7 @@ soroban-sdk = { workspace = true }
 payeeproof-common = { workspace = true }
 
 [dev-dependencies]
+payeeproof-common = { workspace = true, features = ["testutils"] }
 soroban-sdk = { workspace = true, features = ["testutils"] }
 hex = "0.4.3"
 ml-dsa = "0.1.3"
