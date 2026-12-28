@@ -8,12 +8,13 @@
     "build": "tsc -p tsconfig.json",
     "bindings": "bash scripts/generate-bindings.sh",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "test": "echo \"no tests in contract-clients\" && exit 0"
+    "test": "vitest run"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^17.4.0"
   },
   "devDependencies": {
-    "typescript": "^5.6.0"
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
   }
 }
