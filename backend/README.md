@@ -14,6 +14,7 @@ transaction is in [`txs.md`](../contracts/deployments/txs.md).
 | `po-range-verifier` | Checks a zero-knowledge proof that an invoice fits its purchase order, without showing the amount | Live |
 | `oracle-adapter` | Converts other currencies to USDC with Reflector's live prices | Live |
 | `treasury-adapter` | Lends idle money to the Blend pool to earn interest, and takes it back | Live |
+| `confidential-settlement` | Pays a supplier with the amount hidden, through OpenZeppelin's confidential token. [What it hides and what it doesn't](../contracts/deployments/confidential.md) | Live |
 
 ## Demo settings
 
@@ -47,4 +48,8 @@ Needs the Rust version pinned in `contracts/rust-toolchain.toml` and Stellar CLI
 cd backend/contracts
 stellar contract build
 cargo test --workspace
+
+cd po-range-verifier   # built on its own, because its library needs an older Soroban SDK
+stellar contract build
+cargo test
 ```

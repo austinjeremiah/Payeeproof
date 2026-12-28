@@ -111,7 +111,7 @@ also needs Rust. A fresh deploy and seed takes about 5 minutes.
 
 **Working with the team's contracts:** you don't need to run anything. Ask Backend A
 privately for these `.env` values: `PLATFORM_SECRET_KEY`, `DEMO_SUPPLIER_SEED`,
-`DEMO_NEW_DESTINATION`, `DEMO_ATTACKER_DESTINATION`.
+`DEMO_NEW_DESTINATION`, `DEMO_ATTACKER_DESTINATION`, `CONFIDENTIAL_AUDITOR_SECRET`.
 
 **In `demo.sh`,** a judge has none of our keys, so they need their own set. Replace the
 `bootstrap-keys` step and the two chain steps with:
@@ -190,6 +190,75 @@ names the asset, because the pool has several.
 - **To take out everything,** ask for more than there is, for example 10^18.
 - **Error 26** means Blend refused: too little money, or not one of the pool's assets.
 
+### 1.9 Payments with hidden amounts (B11, and `mode: 'confidential'`)
+
+These go through their own contract, `confidential_settlement`, instead of `settlement`.
+What it hides and what it doesn't is in
+[`confidential.md`](../contracts/deployments/confidential.md). Use that text in the UI.
+
+```
+execute_confidential_payment(payer, payment_ref, supplier_id, data)   the payer signs
+is_paid(payment_ref)                                                  a read
+```
+
+- **Don't call `submit_invoice` or `evaluate` for these invoices.** Both make the amount
+  public. An invoice that is already submitted is refused with error 10.
+- **So your API has to check the amount** against the purchase order and the limit
+  before paying. The contract can't see it.
+- **`payment_ref`** is `sha256(invoice_hash + 32 random bytes)`. Save the random bytes
+  with the invoice. Don't use the invoice hash alone: people could try amounts until
+  the hash matches.
+- **`data`** is `encodeTransferData(witness, proof)` from the SDK. Make the proof for the
+  supplier's current registered address, or you get error 26.
+- **Both sides need a confidential account first**, the supplier at its registered
+  address. After an address change, the new address needs one too.
+- **Use normal `G...` wallets.** The SDK makes an account's secret from a repeatable
+  signature, and a passkey signs differently each time.
+- **Error 11** means that reference is already paid.
+
+The SDK snippet in your B11.3 has the wrong arguments. This is what worked:
+
+```ts
+import * as ct from 'stellar-confidential-token-sdk';
+import { loadCircuit } from 'stellar-confidential-token-sdk/proving/artifacts';
+
+// Keys. `keypair` is the buyer's or the supplier's wallet, `token` is confidential_token.
+const account = keypair.publicKey();
+const signature = keypair.sign(Buffer.from(ct.skSigningPayload(token, account)));
+const { sk, addrF } = ct.deriveSk(signature, token, account);
+const keys = ct.deriveKeys(sk, addrF);
+
+// Once per account
+const reg = ct.buildRegisterWitness(keys, account);
+const { proof } = await new ct.CircuitProver(loadCircuit('register')).prove(reg.inputs);
+await ct.submitRegister(client, signer, account, 0, reg, proof); // 0 is our auditor
+
+// The buyer puts USDC in. Without the merge it can't be spent.
+await ct.submitDeposit(client, signer, account, account, amount);
+await ct.submitMerge(client, signer, account);
+
+// Pay. `engine` is the buyer's StateEngine, after engine.sync().
+const { v, r } = await engine.spendableForProof();
+const auditor = await client.auditorKey(0);
+const { viewingPublicKey } = await client.confidentialBalance(supplierAddress);
+const w = ct.buildTransferWitness({
+  keys, v, r, amount, pvkB: viewingPublicKey, kAudR: auditor, kAudS: auditor,
+});
+const paid = await new ct.CircuitProver(loadCircuit('transfer')).prove(w.inputs);
+const data = ct.encodeTransferData(w, paid.proof);
+// client.invoke(confidential_settlement, 'execute_confidential_payment',
+//   [payer, payment_ref, supplier_id, data], signer)
+
+// The auditor opens an amount. `event` is a transfer from ct.fetchEvents(...).
+ct.auditTransfer(BigInt('0x' + process.env.CONFIDENTIAL_AUDITOR_SECRET), event).amount;
+```
+
+- **Pin the SDK** to commit `aad17069714713bcb36fa376d0f2a87743e8e2a7`.
+- **It uses `@stellar/stellar-sdk` 14** and the API uses 17. Pass strings and raw values
+  between them, not objects.
+- **Each proof takes about 5 seconds** on a laptop. Making one in a request is fine, but
+  show a spinner.
+
 ---
 
 ## 2. Every change, and why
@@ -210,7 +279,7 @@ names the asset, because the pool has several.
 | 12 | The payer chose any token | The admin sets one token per currency | An invoice could have been closed with a worthless token |
 | 13 | `payment_blocked` was sent by settlement | `payment_policy` sends it when it refuses | Stellar throws away events from failed transactions |
 | 14 | Only supplier changes made a verdict stale | Policy changes do too | Lowering a limit should cancel old approvals |
-| 15 | `execute_confidential_payment` always returned OK | Left out until A13 | It reported success without checking or paying anything |
+| 15 | `execute_confidential_payment` always returned OK | It pays, and it refuses if anything is wrong | It reported success without checking or paying anything |
 | 16 | Demo cooldown of 1 hour | 0 for the demo supplier | The demo changes an address and pays it minutes later. The rule still exists and is tested |
 | 17 | Rust 1.91 | Rust 1.96.0 | Stellar CLI 30 refuses 1.91 |
 | 18 | `seed.sh` saved the supplier's key only if `.env` didn't mention it | It always saves it, before registering | `.env.example` mentions it, so the key would have been lost |
@@ -225,7 +294,9 @@ names the asset, because the pool has several.
 | 27 | `treasury_adapter` worked with one fixed asset | The asset is part of each call | Blend's faucet only serves its own site, so we demo with XLM and can use USDC later without redeploying |
 | 28 | `withdraw` returned nothing | It returns the amount paid out | Blend pays less than you ask for if you don't have enough, and reports success |
 | 29 | No way to read the position | `balance(owner, asset)` | `GET /treasury` needs it |
-| 30 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses stay in `contracts/deployments/` | Team decision |
+| 30 | Confidential payments in `settlement` | Their own contract, `confidential_settlement` | `settlement` needs a submitted invoice, and that makes the amount public. The live `settlement` also didn't have to be replaced |
+| 31 | The caller named the confidential token | It is fixed when the contract is deployed | A payment could have been recorded as paid with a worthless token |
+| 32 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses stay in `contracts/deployments/` | Team decision |
 
 ---
 
@@ -268,4 +339,4 @@ No contract needs redeploying, and no code changes if it reads the address from
 |---|---|---|
 | Your B6 text says an administrator can reactivate a suspended supplier. No contract function does that | Remove that sentence. Adding the function means redeploying `supplier_registry` and registering suppliers again | Backend B |
 | Does the final demo keep the $5,000 invoice, or use a small one with Circle's USDC? | Keep $5,000 with our test USDC, and show one small Circle payment as well | Everyone |
-| `ultrahonk_soroban_verifier` 0.1.0 (A10) was withdrawn by its author, and 0.1.1 needs an older SDK | Build the verifier in its own separate workspace | Backend A |
+| Who holds the auditor's key in the demo? It opens every hidden amount | The API keeps it in `.env` and shows amounts only on the auditor page | Everyone |
