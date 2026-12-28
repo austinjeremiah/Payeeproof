@@ -13,4 +13,5 @@ soroban-sdk = { workspace = true }
 payeeproof-common = { workspace = true }
 
 [dev-dependencies]
+payeeproof-common = { workspace = true, features = ["testutils"] }
 soroban-sdk = { workspace = true, features = ["testutils"] }
