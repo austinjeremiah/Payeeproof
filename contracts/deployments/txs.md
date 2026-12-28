@@ -5,6 +5,9 @@ the README's verification section is built from this file.
 
 | When (UTC) | What | Tx hash | Explorer |
 |---|---|---|---|
+| 2026-12-28 19:19 | Set Northwind's policy: 10,000 USDC limit, no cooldown | `334c9486c237bf75fe29ba6e16b482517dcf3fed04bf05acee7c9ad23ddbb03a` | [view](https://stellar.expert/explorer/testnet/tx/334c9486c237bf75fe29ba6e16b482517dcf3fed04bf05acee7c9ad23ddbb03a) |
+| 2026-12-28 19:19 | Register Northwind Components Ltd | `415dfecbb7695806c5f8035992929951aa636d9d19b074f91d20ab0ca37681f9` | [view](https://stellar.expert/explorer/testnet/tx/415dfecbb7695806c5f8035992929951aa636d9d19b074f91d20ab0ca37681f9) |
+| 2026-12-28 19:18 | Let the supplier-new wallet hold USDC | `9231220f6fe6e654af953b4f0166f8af34e404546df79f1a214ec6b810c189cf` | [view](https://stellar.expert/explorer/testnet/tx/9231220f6fe6e654af953b4f0166f8af34e404546df79f1a214ec6b810c189cf) |
 | 2026-12-28 18:56 | **Pay the clean $5,000 invoice, `payment_settled`** | `0eecee57daf4cc7b14400c081d476826e0b8caf3984005e55b0f0eb91e711000` | [view](https://stellar.expert/explorer/testnet/tx/0eecee57daf4cc7b14400c081d476826e0b8caf3984005e55b0f0eb91e711000) |
 | 2026-12-28 18:56 | **Tampered invoice refused, `payment_blocked`** | `d82ffabd576a1194270de99aa5c456a662e224e0fa53404e0cfbfdf8b74a119f` | [view](https://stellar.expert/explorer/testnet/tx/d82ffabd576a1194270de99aa5c456a662e224e0fa53404e0cfbfdf8b74a119f) |
 | 2026-12-28 18:56 | Policy allows the clean $5,000 invoice | `fa16a92001d5df29959db7d4f16a0c85863d029fc776d0e2c217515b952e9c41` | [view](https://stellar.expert/explorer/testnet/tx/fa16a92001d5df29959db7d4f16a0c85863d029fc776d0e2c217515b952e9c41) |

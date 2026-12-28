@@ -8,4 +8,5 @@ and never enter this repo. Testnet accounts, no real value.
 | `payeeproof-admin` | deploys and administers the contracts, issues our test USDC | `GDGYBVVEL5XMBH6FDCA2NCGU4J5XG5JP35WLVIKUMBOBEMYMNQHBTIF3` |
 | `payeeproof-buyer` | pays invoices | `GAEL5BSXJ62QEZQ6TR7TVSVFCKODT4VAFJTWVCR6ST5PSF4HBCGYEZG2` |
 | `payeeproof-supplier` | legitimate payout address | `GB74GYKRVFTUQHZ4EHELX37CVEE2SJ6GIOS2G3KF75CBESEPDK3E4ZG5` |
+| `payeeproof-supplier-new` | where the supplier moves to in the demo (`DEMO_NEW_DESTINATION`) | `GD6ZXMZQO3B5IYYOB6QOBIHKOGNZN7DYJFOSSZFD3WUJ3CHHFT5B4R46` |
 | `payeeproof-attacker` | fraudulent payout address (`DEMO_ATTACKER_DESTINATION`) | `GB6JBESSNWES4HL3BHJUCBJWKDQ2BZJHCGHEKKXMEQUYUTIHYLXHADX2` |
