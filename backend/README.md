@@ -26,6 +26,18 @@ transaction is in [`txs.md`](../contracts/deployments/txs.md).
   no value. Circle's faucet gives too little for the demo invoice. Switching is one
   `set_token` call: see [the steps](../Docs/BACKEND-A-CHANGES.md#3-usdc-ours-now-circles-at-the-end).
 
+## Deploy your own copy
+
+```sh
+pnpm install
+pnpm chain:deploy --fresh   # new contracts, controlled by your own wallets
+pnpm chain:seed             # wallets, test USDC and the demo supplier
+```
+
+It takes about 5 minutes and needs the Stellar CLI, `jq` and Rust. Wallets are
+created and funded for you, on testnet only. Without `--fresh`, `chain:deploy`
+uses the contracts that are already live.
+
 ## Build and test
 
 Needs the Rust version pinned in `contracts/rust-toolchain.toml` and Stellar CLI 30.

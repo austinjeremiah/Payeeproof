@@ -24,7 +24,9 @@ unclear rule.
 | B7 | *(missing)* | **Call `submit_invoice` before `evaluate`.** Without it every `evaluate` fails with error 9. See 1.1 |
 | B8.3 | The passkey signs `evaluate` | **The passkey signs `execute_payment`.** `evaluate` needs no signature, so it returns no auth entries. See 1.2 |
 | B8 | *(missing)* | Make the buyer's smart account the approver. See 1.3 |
-| B14.1 | `bootstrap-keys` creates a new platform key | **The platform key must be the contracts' admin.** See 1.3 |
+| B3 | Seed Northwind in the database | Use exactly `Northwind Components Ltd` and `GB-1234567`. The supplier ID is a hash of both |
+| B14.1 | `bootstrap-keys` creates a new platform key | **Drop that step.** Our scripts create the right key. See 1.5 |
+| B14.2 | Step 1 registers Northwind | `seed.sh` has already done it. Show that transaction, or treat error 5 as done |
 | B14.2 | Step 6: paying the tampered invoice gives error 12 | Same, but call `submit_invoice` and `evaluate` on it first. `execute_payment` needs a verdict |
 
 ### 1.1 The calls, in order
@@ -96,6 +98,41 @@ Already in `CONTRACT_ERRORS`.
 | 25 | `TOKEN_NOT_ALLOWED` | This token isn't the one set for the invoice's currency |
 | 26 | `TRANSFER_FAILED` | The payer has too little money, or the payer or supplier has no trustline |
 
+### 1.5 Deploy and seed scripts
+
+| Command | What it does |
+|---|---|
+| `pnpm chain:deploy` | Deploys and connects the contracts. Does nothing if they are already live |
+| `pnpm chain:deploy --fresh` | Deploys a new, empty set and points `testnet.json` to it |
+| `pnpm chain:seed` | Prepares the wallets, test USDC, Northwind, its policy and `.env` |
+
+All of them are safe to run again. They need the Stellar CLI and `jq`, and deploying
+also needs Rust. A fresh deploy and seed takes about 5 minutes.
+
+**Working with the team's contracts:** you don't need to run anything. Ask Backend A
+privately for these `.env` values: `PLATFORM_SECRET_KEY`, `DEMO_SUPPLIER_SEED`,
+`DEMO_NEW_DESTINATION`, `DEMO_ATTACKER_DESTINATION`.
+
+**In `demo.sh`,** a judge has none of our keys, so they need their own set. Replace the
+`bootstrap-keys` step and the two chain steps with:
+
+```bash
+FRESH=
+stellar keys address payeeproof-admin >/dev/null 2>&1 || FRESH=--fresh
+bash contracts/scripts/deploy_all.sh $FRESH
+bash contracts/scripts/seed.sh
+```
+
+**For the demo:**
+
+- **Move the supplier to `DEMO_NEW_DESTINATION`** in step 7. That wallet can already
+  receive USDC. Any other `G...` address needs a trustline first, or the payment
+  fails with error 26.
+- **To run the demo again,** use `--fresh` and then seed, or use new invoice
+  numbers. An invoice can be paid only once.
+- **When the buyer's smart account is created,** the admin also has to give it test
+  USDC: `mint(<smart account>, <amount>)` on the USDC contract.
+
 ---
 
 ## 2. Every change, and why
@@ -119,7 +156,10 @@ Already in `CONTRACT_ERRORS`.
 | 15 | `execute_confidential_payment` always returned OK | Left out until A13 | It reported success without checking or paying anything |
 | 16 | Demo cooldown of 1 hour | 0 for the demo supplier | The demo changes an address and pays it minutes later. The rule still exists and is tested |
 | 17 | Rust 1.91 | Rust 1.96.0 | Stellar CLI 30 refuses 1.91 |
-| 18 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses stay in `contracts/deployments/` | Team decision |
+| 18 | `seed.sh` saved the supplier's key only if `.env` didn't mention it | It always saves it, before registering | `.env.example` mentions it, so the key would have been lost |
+| 19 | `seed.sh` registered "Northwind Components" | "Northwind Components Ltd", as in the app | A different name gives a different supplier ID |
+| 20 | `deploy_all.sh` saved each address as it went | It saves all of them at the end | A failed run could leave contracts that weren't connected |
+| 21 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses stay in `contracts/deployments/` | Team decision |
 
 ---
 
