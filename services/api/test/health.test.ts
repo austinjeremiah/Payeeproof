@@ -52,16 +52,37 @@ describe('GET /api/v1/config', () => {
     expect(external.smartAccountWasmHash).toHaveLength(64);
   });
 
-  it('gates features off while Backend A contracts are undeployed', async () => {
+  it('reports every contract id as either a real C-address or a TODO marker', async () => {
+    const { contracts } = (await app.inject({ method: 'GET', url: '/api/v1/config' })).json().data;
+    for (const [name, id] of Object.entries(contracts)) {
+      expect(
+        /^C[A-Z2-7]{55}$/.test(String(id)) || String(id).startsWith('TODO_'),
+        `${name} = ${id} is neither a contract id nor a TODO marker`,
+      ).toBe(true);
+    }
+  });
+
+  it('derives each feature flag from whether its contract is deployed', async () => {
+    // Deliberately not hardcoding which contracts are live: Backend A deploys
+    // through A8–A13 during the hackathon and this assertion must stay true
+    // the whole way, not need editing after every deploy.
     const { features, contracts } = (
       await app.inject({ method: 'GET', url: '/api/v1/config' })
     ).json().data;
-    // Every one of ours is still a TODO placeholder, so every chain-backed
-    // feature must report false — this is what greys out Frontend's nav.
-    expect(Object.values(contracts).every((v) => String(v).startsWith('TODO_'))).toBe(true);
-    expect(features.confidential).toBe(false);
-    expect(features.proofs).toBe(false);
-    expect(features.treasury).toBe(false);
+    const live = (k: string) => !String(contracts[k]).startsWith('TODO_');
+
+    expect(features.confidential).toBe(live('confidential_token'));
+    expect(features.proofs).toBe(live('po_range_verifier'));
+    expect(features.treasury).toBe(live('treasury_adapter'));
+  });
+
+  it('has Backend A\'s three shipped contracts available to the API', async () => {
+    // supplier_registry (A4), invoice_registry (A6) and payment_policy (A7)
+    // are live on testnet; phases B4/B7 read them directly.
+    const { contracts } = (await app.inject({ method: 'GET', url: '/api/v1/config' })).json().data;
+    for (const k of ['supplier_registry', 'invoice_registry', 'payment_policy']) {
+      expect(contracts[k], `${k} should be deployed`).toMatch(/^C[A-Z2-7]{55}$/);
+    }
   });
 });
 
