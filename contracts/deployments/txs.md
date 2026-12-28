@@ -5,6 +5,13 @@ the README's verification section is built from this file.
 
 | When (UTC) | What | Tx hash | Explorer |
 |---|---|---|---|
+| 2026-12-28 20:01 | Give the verifier the clawback circuit's key | `b8ac6616126dcaf4aa82dc7dfd33af379fe9fde275316ce98bcfe423bd69f097` | [view](https://stellar.expert/explorer/testnet/tx/b8ac6616126dcaf4aa82dc7dfd33af379fe9fde275316ce98bcfe423bd69f097) |
+| 2026-12-28 20:01 | Give the verifier the set_spender circuit's key | `1e6efc62172198128ebfa6aa4657bcd25b0ba722aa6a40b0c8e2913a30370779` | [view](https://stellar.expert/explorer/testnet/tx/1e6efc62172198128ebfa6aa4657bcd25b0ba722aa6a40b0c8e2913a30370779) |
+| 2026-12-28 20:01 | Give the verifier the spender_transfer circuit's key | `9bbb0da6a6cde542b1d24cfc5970c89e3544d230621cae8d717ebbd74efdd177` | [view](https://stellar.expert/explorer/testnet/tx/9bbb0da6a6cde542b1d24cfc5970c89e3544d230621cae8d717ebbd74efdd177) |
+| 2026-12-28 20:00 | Give the verifier the transfer circuit's key | `8b304ff15e15e405900a755ef6801474d3d4b8c8d7519ed36e7c8d476c7d0c65` | [view](https://stellar.expert/explorer/testnet/tx/8b304ff15e15e405900a755ef6801474d3d4b8c8d7519ed36e7c8d476c7d0c65) |
+| 2026-12-28 20:00 | Give the verifier the withdraw circuit's key | `8704dd1e306c41f9336af959be3cf5240a8676493c0fb600dfcb3963dc96161e` | [view](https://stellar.expert/explorer/testnet/tx/8704dd1e306c41f9336af959be3cf5240a8676493c0fb600dfcb3963dc96161e) |
+| 2026-12-28 20:00 | Give the verifier the register circuit's key | `2ca34a2ff7c2889f05c5d7439aae0883c91720a2715cc19bd98e06c902bc083c` | [view](https://stellar.expert/explorer/testnet/tx/2ca34a2ff7c2889f05c5d7439aae0883c91720a2715cc19bd98e06c902bc083c) |
+| 2026-12-28 20:00 | Deploy `confidential_verifier` | `f8404e0964727f826a5c2895ce1d0debc1734e68f01b1b30c88bfc1f330fee1c` | [view](https://stellar.expert/explorer/testnet/tx/f8404e0964727f826a5c2895ce1d0debc1734e68f01b1b30c88bfc1f330fee1c) |
 | 2026-12-28 19:51 | Treasury takes the rest back, with interest | `d3d674641049d538c0996d502f4c6c56178add6df74fdfb0a8f71b70a9c3f1ee` | [view](https://stellar.expert/explorer/testnet/tx/d3d674641049d538c0996d502f4c6c56178add6df74fdfb0a8f71b70a9c3f1ee) |
 | 2026-12-28 19:51 | Treasury takes 40 XLM back | `438ca9a3e5c82966feec9b345fca7b64b3dc966e753c8fdc9648b1a84091d384` | [view](https://stellar.expert/explorer/testnet/tx/438ca9a3e5c82966feec9b345fca7b64b3dc966e753c8fdc9648b1a84091d384) |
 | 2026-12-28 19:50 | Treasury lends 100 XLM to the Blend pool | `9a3babc7e2bc45293f5be33a325db3208178ad8b0f02db8ba5c88f55021210be` | [view](https://stellar.expert/explorer/testnet/tx/9a3babc7e2bc45293f5be33a325db3208178ad8b0f02db8ba5c88f55021210be) |
