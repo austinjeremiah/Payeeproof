@@ -482,7 +482,7 @@ shows an amber banner and the approve button requires a typed confirmation.
 
 | Field | Type | Notes |
 |---|---|---|
-| `verdict_id` | `BytesN<32>` | `sha256` of the five hashes below, in order |
+| `verdict_id` | `BytesN<32>` | `sha256(policy_hash ‖ intent_hash ‖ registry_hash ‖ be_bytes_u64(ttl_secs))`. No clock values: it is a storage key, which must be the same in simulation and execution |
 | `policy_hash` | `BytesN<32>` | hash of the policy set that was evaluated |
 | `intent_hash` | `BytesN<32>` | hash of (invoice_hash, beneficiary, amount, currency) |
 | `registry_hash` | `BytesN<32>` | hash of the supplier record as read at evaluation time |
@@ -659,7 +659,7 @@ fn registry_hash(env: Env, supplier_id: BytesN<32>) -> Result<BytesN<32>, Error>
 ```rust
 fn submit_invoice(
     env: Env,
-    submitter: Address,              // require_auth
+    submitter: Address,              // require_auth, must be the admin
     invoice_hash: BytesN<32>,
     supplier_id: BytesN<32>,
     amount_minor: i128,
@@ -686,7 +686,14 @@ fn set_policy(
     cooldown_secs: u64,              // min seconds since last destination change
 ) -> Result<BytesN<32>, Error>;      // returns policy_hash
 
-/// Pure-ish read: computes and STORES a verdict, returns its id.
+/// Computes and STORES a verdict. The invoice must already be in
+/// invoice_registry, and every argument must match that record, otherwise
+/// InvoiceMismatch. No auth needed: paying is what the buyer signs.
+///
+/// A refusal is a normal result: allowed = false, with reason one of
+/// SUPPLIER_SUSPENDED, BENEFICIARY_MISMATCH, AMOUNT_OVER_POLICY,
+/// CURRENCY_NOT_ALLOWED, COOLDOWN_ACTIVE (OK when allowed).
+/// ttl_secs is capped at 24 hours.
 fn evaluate(
     env: Env,
     invoice_hash: BytesN<32>,
@@ -856,6 +863,10 @@ copy; it never parses messages.
 | 18 | `CooldownActive` | `COOLDOWN_ACTIVE` | Destination changed too recently |
 | 19 | `ProofInvalid` | `PROOF_INVALID` | Proof rejected |
 | 20 | `OracleStale` | `ORACLE_STALE` | Price feed is stale |
+| 21 | `DestinationCommitMismatch` | `DESTINATION_COMMIT_MISMATCH` | Reserved, not used |
+| 22 | `PolicyNotFound` | `POLICY_NOT_FOUND` | No payment policy set for this supplier |
+| 23 | `InvalidAmount` | `INVALID_AMOUNT` | Amount must be greater than zero |
+| 24 | `InvoiceMismatch` | `INVOICE_MISMATCH` | Details do not match the recorded invoice |
 
 Codes 12 and 16 are the two the demo turns on. Their copy is final — write it into
 the UI exactly as above.
