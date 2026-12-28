@@ -10,7 +10,7 @@ transaction is in [`txs.md`](../contracts/deployments/txs.md).
 | `supplier-registry` | Holds each supplier's payout address. Changing it needs the supplier's ML-DSA-65 signature and the buyer's approval | Live |
 | `invoice-registry` | One record per invoice, keyed by a hash of its contents, so duplicates are rejected | Live |
 | `payment-policy` | Checks a recorded invoice against the live supplier record and stores a verdict | Live |
-| `settlement` | Pays an approved invoice | Not built yet |
+| `settlement` | Pays an approved invoice, after checking again that nothing changed | Live |
 | `oracle-adapter` | Currency conversion | Not built yet |
 | `treasury-adapter` | Idle funds | Not built yet |
 
@@ -21,6 +21,10 @@ transaction is in [`txs.md`](../contracts/deployments/txs.md).
   covered by tests, but the demo changes an address and pays it minutes later, so
   it is switched off there. A real deployment should set `cooldown_secs` in
   `set_policy`, for example to 86400 (24 hours).
+
+- **Payments use our own test USDC**, not Circle's. It is a normal Stellar asset with
+  no value. Circle's faucet gives too little for the demo invoice. Switching is one
+  `set_token` call: see [the steps](../Docs/BACKEND-A-CHANGES.md#3-usdc-ours-now-circles-at-the-end).
 
 ## Build and test
 
