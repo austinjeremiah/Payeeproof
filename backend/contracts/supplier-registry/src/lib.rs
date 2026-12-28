@@ -5,15 +5,21 @@ mod storage;
 #[cfg(test)]
 mod test;
 
-use events::{ApproverChanged, SupplierRegistered, SupplierSuspended};
+use events::{
+    ApproverChanged, DestChangeApproved, DestChangeRequested, SupplierRegistered, SupplierSuspended,
+};
 use payeeproof_common::{
-    hashing::{address_commit, be_u64, h},
+    hashing::{address_commit, be_u32, be_u64, h},
     ttl,
     types::{PendingChange, Supplier, SupplierStatus},
     Error,
 };
 use soroban_sdk::{contract, contractimpl, Address, Bytes, BytesN, Env};
 use storage::DataKey;
+
+/// Domain separation: a signature made for anything else never verifies here.
+const DEST_CHANGE_CONTEXT: &[u8] = b"PAYEEPROOF-DEST-CHANGE-V1";
+const NETWORK_ID_TESTNET: u32 = 2;
 
 #[contract]
 pub struct SupplierRegistry;
@@ -92,6 +98,107 @@ impl SupplierRegistry {
         env.storage().instance().get(&DataKey::Approver)
     }
 
+    /// Step 1: the supplier asks to be paid at a new address.
+    ///
+    /// Anyone may submit this. The supplier has no Stellar account, only an
+    /// ML-DSA-65 key, so the signature is the authorization: the host aborts
+    /// the whole transaction if it does not verify.
+    pub fn request_destination_change(
+        env: Env,
+        supplier_id: BytesN<32>,
+        new_destination: Address,
+        nonce: u64,
+        signature: BytesN<3309>,
+    ) -> Result<(), Error> {
+        let s = Self::load_not_suspended(&env, &supplier_id)?;
+        // A pending request uses up its nonce, so a newer request replaces it
+        // and the replaced signature can never be submitted again.
+        if nonce != Self::last_nonce(&env, &s) + 1 {
+            return Err(Error::InvalidNonce);
+        }
+
+        env.crypto().ml_dsa_65_verify(
+            &s.mldsa_public_key,
+            &Self::dest_change_message(
+                env.clone(),
+                supplier_id.clone(),
+                new_destination.clone(),
+                nonce,
+            ),
+            &signature,
+            &Bytes::from_slice(&env, DEST_CHANGE_CONTEXT),
+        );
+
+        let key = DataKey::Pending(supplier_id.clone());
+        env.storage().persistent().set(
+            &key,
+            &PendingChange {
+                new_destination: new_destination.clone(),
+                nonce,
+                requested_at: env.ledger().timestamp(),
+            },
+        );
+        ttl::bump(&env, &key);
+
+        DestChangeRequested {
+            supplier_id,
+            new_destination,
+            nonce,
+        }
+        .publish(&env);
+        Ok(())
+    }
+
+    /// Step 2: the buyer confirms, and only now does the payout address move.
+    pub fn approve_destination_change(
+        env: Env,
+        approver: Address,
+        supplier_id: BytesN<32>,
+    ) -> Result<Address, Error> {
+        approver.require_auth();
+        if Self::get_approver(env.clone()).ok_or(Error::NotInitialized)? != approver {
+            return Err(Error::Unauthorized);
+        }
+
+        // Checked again here: the supplier may have been suspended since step 1.
+        let mut s = Self::load_not_suspended(&env, &supplier_id)?;
+        let pending = Self::get_pending_change(env.clone(), supplier_id.clone())
+            .ok_or(Error::NoPendingChange)?;
+
+        let old_destination = s.payout_destination;
+        s.payout_destination = pending.new_destination.clone();
+        s.nonce = pending.nonce;
+        s.last_change_at = env.ledger().timestamp();
+        Self::store(&env, &s);
+        env.storage()
+            .persistent()
+            .remove(&DataKey::Pending(supplier_id.clone()));
+
+        DestChangeApproved {
+            supplier_id,
+            old_destination,
+            new_destination: pending.new_destination.clone(),
+        }
+        .publish(&env);
+        Ok(pending.new_destination)
+    }
+
+    /// The 87 bytes the supplier signs (00-CONTRACT section 8.3). Callable so
+    /// off-chain signers can check their own bytes against the contract's.
+    pub fn dest_change_message(
+        env: Env,
+        supplier_id: BytesN<32>,
+        new_destination: Address,
+        nonce: u64,
+    ) -> Bytes {
+        let mut buf = Bytes::from_slice(&env, b"PAYEEPROOF\x01");
+        buf.append(&Bytes::from(supplier_id));
+        buf.append(&Bytes::from(address_commit(&env, &new_destination)));
+        buf.append(&be_u64(&env, nonce));
+        buf.append(&be_u32(&env, NETWORK_ID_TESTNET));
+        buf
+    }
+
     pub fn get_supplier(env: Env, supplier_id: BytesN<32>) -> Result<Supplier, Error> {
         Self::load(&env, &supplier_id)
     }
@@ -106,9 +213,10 @@ impl SupplierRegistry {
             .get(&DataKey::Pending(supplier_id))
     }
 
-    /// Nonce of the last applied change; 0 for an unknown supplier.
+    /// Last nonce used, counting a pending request; 0 for an unknown supplier.
+    /// The next request must be signed with this plus one.
     pub fn get_nonce(env: Env, supplier_id: BytesN<32>) -> u64 {
-        Self::load(&env, &supplier_id).map_or(0, |s| s.nonce)
+        Self::load(&env, &supplier_id).map_or(0, |s| Self::last_nonce(&env, &s))
     }
 
     /// Fingerprint of the supplier state a payment decision was made against.
@@ -156,6 +264,18 @@ impl SupplierRegistry {
         ttl::bump(env, &key);
         ttl::bump_instance(env);
         Ok(s)
+    }
+
+    fn load_not_suspended(env: &Env, supplier_id: &BytesN<32>) -> Result<Supplier, Error> {
+        let s = Self::load(env, supplier_id)?;
+        if s.status == SupplierStatus::Suspended {
+            return Err(Error::SupplierSuspended);
+        }
+        Ok(s)
+    }
+
+    fn last_nonce(env: &Env, s: &Supplier) -> u64 {
+        Self::get_pending_change(env.clone(), s.supplier_id.clone()).map_or(s.nonce, |p| p.nonce)
     }
 
     fn store(env: &Env, s: &Supplier) {

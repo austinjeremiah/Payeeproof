@@ -17,3 +17,17 @@ pub struct SupplierSuspended {
 pub struct ApproverChanged {
     pub approver: Address,
 }
+
+#[contractevent(topics = ["payeeproof", "dest_change_requested"], data_format = "vec")]
+pub struct DestChangeRequested {
+    pub supplier_id: BytesN<32>,
+    pub new_destination: Address,
+    pub nonce: u64,
+}
+
+#[contractevent(topics = ["payeeproof", "dest_change_approved"], data_format = "vec")]
+pub struct DestChangeApproved {
+    pub supplier_id: BytesN<32>,
+    pub old_destination: Address,
+    pub new_destination: Address,
+}

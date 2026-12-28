@@ -7,6 +7,8 @@ use soroban_sdk::{
 };
 use std::{string::String, vec::Vec};
 
+mod dest_change;
+
 struct Setup {
     env: Env,
     admin: Address,
