@@ -133,6 +133,29 @@ bash contracts/scripts/seed.sh
 - **When the buyer's smart account is created,** the admin also has to give it test
   USDC: `mint(<smart account>, <amount>)` on the USDC contract.
 
+### 1.6 Proving an invoice fits its purchase order (B10)
+
+The circuit takes different inputs from the plan. The commitment is now an output,
+and the proof is tied to one invoice, so it can't be copied to another.
+
+| Input | Private? | Value |
+|---|---|---|
+| `amount` | yes | the invoice amount, 7 decimals |
+| `blinding` | yes | a random field below 2^253. Keep it: it opens the commitment later |
+| `invoice_hi` | no | first 16 bytes of the invoice hash |
+| `invoice_lo` | no | last 16 bytes of the invoice hash |
+| `po_min`, `po_max` | no | the purchase order's range, 7 decimals |
+
+- **Files:** `contracts/circuits/artifacts/po_range.json` is the circuit and
+  `contracts/circuits/vks/po_range.vk.bin` is its key.
+- **Options:** `generateProof(witness, { keccak: true })` with `@aztec/bb.js` 0.87.0.
+- **The commitment** is `returnValue` from `noir.execute`, and the last public input.
+  To open it later: `poseidon2Hash([amount, blinding, invoice_hi, invoice_lo])`.
+- **Public inputs** go to the chain in this order, 32 bytes each: `invoice_hi`,
+  `invoice_lo`, `po_min`, `po_max`, commitment.
+- **What it hides:** the proof doesn't show the amount, but `submit_invoice` stores it
+  publicly. Don't call an amount private if that invoice is also in `invoice_registry`.
+
 ---
 
 ## 2. Every change, and why
@@ -159,7 +182,9 @@ bash contracts/scripts/seed.sh
 | 18 | `seed.sh` saved the supplier's key only if `.env` didn't mention it | It always saves it, before registering | `.env.example` mentions it, so the key would have been lost |
 | 19 | `seed.sh` registered "Northwind Components" | "Northwind Components Ltd", as in the app | A different name gives a different supplier ID |
 | 20 | `deploy_all.sh` saved each address as it went | It saves all of them at the end | A failed run could leave contracts that weren't connected |
-| 21 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses stay in `contracts/deployments/` | Team decision |
+| 21 | The circuit's proof fitted any invoice | The invoice hash is part of the commitment | Someone could reuse one proof for another invoice |
+| 22 | The circuit called `Poseidon2::hash` | The same hash, built from the public permutation | It's private in the pinned `nargo`, so the plan's circuit doesn't compile |
+| 23 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses stay in `contracts/deployments/` | Team decision |
 
 ---
 
