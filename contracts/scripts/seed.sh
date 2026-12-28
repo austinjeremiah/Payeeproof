@@ -97,6 +97,22 @@ WANT=$(view "$POLICY" "$@") || die "Could not check the payment policy"
 [ "$WANT" = "$(view "$POLICY" policy_hash --supplier_id "$SUPPLIER_ID" || true)" ] ||
   invoke "Set Northwind's policy: 10,000 USDC limit, no cooldown" admin "$POLICY" "$@" >/dev/null
 
+# ── Auditor ───────────────────────────────────────────────────────────────
+# Holds the key that opens every hidden amount. Saved first: it can't be recovered.
+AUDITOR=$(book .ours.confidential_auditor)
+KEY=$(env_get CONFIDENTIAL_AUDITOR_SECRET | "$NODE" contracts/scripts/auditor-key.mjs | tr -d '\r') ||
+  die "Could not prepare the auditor's key"
+read -r AUDITOR_SECRET AUDITOR_KEY <<<"$KEY"
+if CURRENT=$(view "$AUDITOR" get_key --auditor_id 0); then
+  [ "$CURRENT" = "$AUDITOR_KEY" ] ||
+    say "Warning: CONFIDENTIAL_AUDITOR_SECRET in .env is not this set's auditor key, so you can't open hidden amounts"
+else
+  grep -q 'Error(Contract' "$ERR" || die "Could not read the auditor registry"
+  env_set CONFIDENTIAL_AUDITOR_SECRET "$AUDITOR_SECRET"
+  invoke "Give the auditor a key to open hidden amounts" admin "$AUDITOR" \
+    register_key --auditor_id 0 --point "$AUDITOR_KEY" --operator "$ADMIN" >/dev/null
+fi
+
 # ── .env ──────────────────────────────────────────────────────────────────
 env_set DEMO_NEW_DESTINATION "$NEW_ADDRESS"
 env_set DEMO_ATTACKER_DESTINATION "$ATTACKER"
