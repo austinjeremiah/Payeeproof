@@ -547,72 +547,17 @@ message =
     utf8("PAYEEPROOF")               // 10 bytes, literal
   ‖ 0x01                             // version byte
   ‖ supplier_id                      // 32 bytes
-  ‖ strkey_bytes(new_destination)    // 32 bytes
+  ‖ address_commit(new_destination)  // 32 bytes
   ‖ be_bytes_u64(nonce)              // 8 bytes
   ‖ be_bytes_u32(network_id)         // 4 bytes, 0x00000002 = testnet
                                      // total: 87 bytes
 ```
 
-Reference TypeScript (lives in `packages/mldsa/src/message.ts`, Backend A writes it,
-Backend B imports it — **nobody reimplements this inline**):
+`address_commit(a) = sha256(xdr(ScVal::Address(a)))`, the same commitment as in 8.2.
 
-```ts
-import { StrKey } from '@stellar/stellar-sdk';
-
-export const DEST_CHANGE_CONTEXT = new TextEncoder().encode(
-  'PAYEEPROOF-DEST-CHANGE-V1',
-);
-
-export const NETWORK_ID_TESTNET = 2;
-
-/** Decode a G... or C... strkey to its raw 32-byte payload. */
-export function strkeyBytes(address: string): Uint8Array {
-  if (StrKey.isValidEd25519PublicKey(address)) {
-    return StrKey.decodeEd25519PublicKey(address);
-  }
-  if (StrKey.isValidContract(address)) {
-    return StrKey.decodeContract(address);
-  }
-  throw new Error(`not a G... or C... address: ${address}`);
-}
-
-export function beU64(n: bigint): Uint8Array {
-  const b = new Uint8Array(8);
-  new DataView(b.buffer).setBigUint64(0, n, false);
-  return b;
-}
-
-export function beU32(n: number): Uint8Array {
-  const b = new Uint8Array(4);
-  new DataView(b.buffer).setUint32(0, n, false);
-  return b;
-}
-
-export function destChangeMessage(params: {
-  supplierId: Uint8Array;      // 32 bytes
-  newDestination: string;      // G... or C...
-  nonce: bigint;
-  networkId?: number;
-}): Uint8Array {
-  const { supplierId, newDestination, nonce, networkId = NETWORK_ID_TESTNET } = params;
-  if (supplierId.length !== 32) throw new Error('supplierId must be 32 bytes');
-
-  const parts = [
-    new TextEncoder().encode('PAYEEPROOF'),
-    Uint8Array.of(0x01),
-    supplierId,
-    strkeyBytes(newDestination),
-    beU64(nonce),
-    beU32(networkId),
-  ];
-
-  const total = parts.reduce((n, p) => n + p.length, 0);
-  const out = new Uint8Array(total);
-  let off = 0;
-  for (const p of parts) { out.set(p, off); off += p.length; }
-  return out; // 87 bytes
-}
-```
+The one TypeScript implementation is `packages/mldsa` (`destChangeMessage`,
+`signDestChange`, `addressCommit`). **Nobody reimplements this inline.** Its
+`test/vectors.json` is checked by both the TypeScript and the Rust contract tests.
 
 ### 8.4 ML-DSA-65 sizes — hard-coded everywhere
 
@@ -683,7 +628,8 @@ fn request_destination_change(
     signature: BytesN<3309>,
 ) -> Result<(), Error>;
 
-/// Buyer-initiated second factor. Requires the buyer smart account's auth.
+/// Buyer-initiated second factor. `approver` must be the account named by
+/// set_approver, and the supplier must not be suspended.
 fn approve_destination_change(
     env: Env,
     approver: Address,               // require_auth
@@ -700,7 +646,11 @@ fn get_approver(env: Env) -> Option<Address>;
 fn get_supplier(env: Env, supplier_id: BytesN<32>) -> Result<Supplier, Error>;
 fn get_destination(env: Env, supplier_id: BytesN<32>) -> Result<Address, Error>;
 fn get_pending_change(env: Env, supplier_id: BytesN<32>) -> Option<PendingChange>;
+/// Last nonce used, INCLUDING a pending request. Always sign with this + 1.
+/// A newer request replaces a pending one, whose signature is then dead.
 fn get_nonce(env: Env, supplier_id: BytesN<32>) -> u64;
+/// The exact 87 bytes of section 8.3, to check an off-chain signer against.
+fn dest_change_message(env: Env, supplier_id: BytesN<32>, new_destination: Address, nonce: u64) -> Bytes;
 fn registry_hash(env: Env, supplier_id: BytesN<32>) -> Result<BytesN<32>, Error>;
 ```
 
