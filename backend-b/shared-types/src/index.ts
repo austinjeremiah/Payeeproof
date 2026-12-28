@@ -199,6 +199,8 @@ export const CONTRACT_ERRORS: Record<number, string> = {
   22: 'POLICY_NOT_FOUND',
   23: 'INVALID_AMOUNT',
   24: 'INVOICE_MISMATCH',
+  25: 'TOKEN_NOT_ALLOWED',
+  26: 'TRANSFER_FAILED',
 };
 
 /** Pull a contract error code out of a thrown RPC/host error string. */

@@ -31,4 +31,6 @@ pub enum Error {
     PolicyNotFound = 22,
     InvalidAmount = 23,
     InvoiceMismatch = 24,
+    TokenNotAllowed = 25,
+    TransferFailed = 26,
 }
