@@ -6,3 +6,4 @@ dist/
 *.seed
 uploads/
 .DS_Store
+test_snapshots/
