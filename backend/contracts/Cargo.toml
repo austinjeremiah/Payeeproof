@@ -6,6 +6,7 @@ members = [
   "invoice-registry",
   "payment-policy",
   "settlement",
+  "confidential-settlement",
   "oracle-adapter",
   "treasury-adapter",
 ]
