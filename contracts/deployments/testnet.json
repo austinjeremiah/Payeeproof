@@ -1,6 +1,7 @@
 {
-  "_comment": "BOOTSTRAP PLACEHOLDER written by Backend B so packages/contract-clients can import something on day one, per 00-CONTRACT.md section 1 and phase A2.1. Backend A OWNS this file from here on — overwrite ours.* with real contract IDs as each one deploys (A4, A6, A7, A8, A10, A11, A12, A13) and the 'TODO' addresses in external once A11 is closed. Do not hand-edit ours.* from Backend B or Frontend.",
+  "_comment": "The address book. Written by contracts/scripts/deploy_all.sh. TODO_* means not deployed yet.",
   "network": "testnet",
+  "admin": "GDGYBVVEL5XMBH6FDCA2NCGU4J5XG5JP35WLVIKUMBOBEMYMNQHBTIF3",
   "passphrase": "Test SDF Network ; September 2015",
   "rpc": "https://soroban-testnet.stellar.org",
 
