@@ -32,6 +32,12 @@ need jq "Install it with your package manager."
 # book <jq path>: reads the address book
 book() { jq -r "$1 // empty" "$BOOK" | tr -d '\r'; }
 
+# save <jq path> <value>: writes one entry of the address book
+save() {
+  jq --arg value "$2" "$1 = \$value" "$BOOK" >"$TMP/book"
+  cat "$TMP/book" >"$BOOK"
+}
+
 # wallet <role>: its address, or fails if this machine doesn't have it
 wallet() { stellar keys address "payeeproof-$1" 2>/dev/null; }
 
