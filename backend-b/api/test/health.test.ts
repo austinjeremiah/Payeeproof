@@ -1,3 +1,4 @@
+import { EXTERNAL } from '@payeeproof/contract-clients';
 import type { FastifyInstance } from 'fastify';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildApp } from '../src/server.js';
@@ -47,7 +48,9 @@ describe('GET /api/v1/config', () => {
 
   it('exposes verified external addresses', async () => {
     const { external } = (await app.inject({ method: 'GET', url: '/api/v1/config' })).json().data;
-    expect(external.usdcSac).toBe('CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA');
+    // Not hardcoded: we pay with our own test USDC now and Circle's at the end.
+    expect(external.usdcSac).toMatch(/^C[A-Z2-7]{55}$/);
+    expect(external.usdcSac).toBe(EXTERNAL.usdc_sac);
     expect(external.webauthnVerifier).toMatch(/^C[A-Z2-7]{55}$/);
     expect(external.smartAccountWasmHash).toHaveLength(64);
   });
