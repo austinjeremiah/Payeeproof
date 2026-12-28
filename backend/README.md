@@ -11,7 +11,8 @@ transaction is in [`txs.md`](../contracts/deployments/txs.md).
 | `invoice-registry` | One record per invoice, keyed by a hash of its contents, so duplicates are rejected | Live |
 | `payment-policy` | Checks a recorded invoice against the live supplier record and stores a verdict | Live |
 | `settlement` | Pays an approved invoice, after checking again that nothing changed | Live |
-| `oracle-adapter` | Currency conversion | Not built yet |
+| `po-range-verifier` | Checks a zero-knowledge proof that an invoice fits its purchase order, without showing the amount | Live |
+| `oracle-adapter` | Converts other currencies to USDC with Reflector's live prices | Live |
 | `treasury-adapter` | Idle funds | Not built yet |
 
 ## Demo settings

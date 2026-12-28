@@ -160,6 +160,19 @@ and the proof is tied to one invoice, so it can't be copied to another.
 - **What it hides:** the proof doesn't show the amount, but `submit_invoice` stores it
   publicly. Don't call an amount private if that invoice is also in `invoice_registry`.
 
+### 1.7 Exchange rates (`GET /rates`)
+
+`oracle_adapter` reads Reflector's live testnet feed. It answers in US dollars and
+counts 1 USDC as 1 dollar.
+
+| Call | Returns |
+|---|---|
+| `price_of(currency)` | `(price, decimals, timestamp)`, for example `(106769963046915, 14, ...)` for EUR |
+| `to_usdc_minor(currency, amount_minor)` | the amount in USDC, rounded down. Both amounts have 7 decimals |
+
+- **Currencies:** EUR, GBP, CHF, CAD, MXN, ARS, BRL, THB and XAU.
+- **Error 20** means there is no price, or it is more than 15 minutes old.
+
 ---
 
 ## 2. Every change, and why
@@ -190,7 +203,9 @@ and the proof is tied to one invoice, so it can't be copied to another.
 | 22 | The circuit called `Poseidon2::hash` | The same hash, built from the public permutation | It's private in the pinned `nargo`, so the plan's circuit doesn't compile |
 | 23 | `ultrahonk_soroban_verifier` 0.1.0 | 0.1.1 | 0.1.0 was withdrawn for a security bug: it could accept some proofs without fully checking them |
 | 24 | `po_range_verifier` had an admin who could change its key | The key is part of the code, and there is no admin | A changed key could make forged proofs pass |
-| 25 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses stay in `contracts/deployments/` | Team decision |
+| 25 | `sep-40-oracle` crate | A small interface of our own with the same calls | The crate needs an older Soroban SDK |
+| 26 | `oracle_adapter` stored an admin it never used | No admin, and it can only be deployed on a feed in US dollars | Nobody can switch the feed, and another base currency would give wrong amounts without an error |
+| 27 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses stay in `contracts/deployments/` | Team decision |
 
 ---
 
