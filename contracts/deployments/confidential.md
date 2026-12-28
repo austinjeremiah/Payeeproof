@@ -24,7 +24,7 @@ security bug. `contracts/scripts/build_confidential.sh` rebuilds it from source.
   change is over.
 - **The money goes to the supplier's registered address.** The caller can't choose
   another one, and a proof made for another address is refused.
-- The same payment reference is never paid twice.
+- The same buyer never pays the same reference twice.
 - The invoice isn't in `invoice_registry`, where its amount would be public.
 
 It **can't** check the amount against the invoice or a limit, because it can't see it.

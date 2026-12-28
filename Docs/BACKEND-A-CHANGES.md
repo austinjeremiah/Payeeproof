@@ -198,7 +198,7 @@ What it hides and what it doesn't is in
 
 ```
 execute_confidential_payment(payer, payment_ref, supplier_id, data)   the payer signs
-is_paid(payment_ref)                                                  a read
+is_paid(payer, payment_ref)                                           a read
 ```
 
 - **Don't call `submit_invoice` or `evaluate` for these invoices.** Both make the amount
@@ -214,7 +214,10 @@ is_paid(payment_ref)                                                  a read
   address. After an address change, the new address needs one too.
 - **Use normal `G...` wallets.** The SDK makes an account's secret from a repeatable
   signature, and a passkey signs differently each time.
-- **Error 11** means that reference is already paid.
+- **Error 11** means this payer already paid that reference.
+- **Check the `payer`** when you read `confidential_payment` events or call `is_paid`.
+  Anyone can send the supplier a tiny payment under your reference, so only one from your
+  buyer counts.
 
 The SDK snippet in your B11.3 has the wrong arguments. This is what worked:
 

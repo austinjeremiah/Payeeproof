@@ -37,14 +37,16 @@ enum DataKey {
     /// the confidential token
     Token,
     Cooldown,
-    /// payment reference -> already paid
-    Paid(BytesN<32>),
+    /// payer and payment reference -> already paid. The payer is part of it so
+    /// that nobody can use up someone else's reference with a tiny payment.
+    Paid(Address, BytesN<32>),
 }
 
 #[contractevent(topics = ["payeeproof", "confidential_payment"], data_format = "vec")]
 pub struct ConfidentialPayment {
     pub payment_ref: BytesN<32>,
     pub supplier_id: BytesN<32>,
+    pub payer: Address,
 }
 
 #[contract]
@@ -68,7 +70,7 @@ impl ConfidentialSettlement {
         storage.set(&DataKey::Cooldown, &cooldown_secs);
     }
 
-    /// Pays the supplier once for `payment_ref`.
+    /// Pays the supplier. Each payer can use a `payment_ref` once.
     ///
     /// `payment_ref` is public. It should be a hash of the invoice and a random
     /// secret: with the invoice alone, anyone could guess the amount from it.
@@ -89,7 +91,7 @@ impl ConfidentialSettlement {
             Ok(_) => return Err(Error::InvoiceExists),
             Err(error) => return Err(error),
         }
-        let paid = DataKey::Paid(payment_ref.clone());
+        let paid = DataKey::Paid(payer.clone(), payment_ref.clone());
         if env.storage().persistent().has(&paid) {
             return Err(Error::InvoiceAlreadySettled);
         }
@@ -123,13 +125,16 @@ impl ConfidentialSettlement {
         ConfidentialPayment {
             payment_ref,
             supplier_id,
+            payer,
         }
         .publish(&env);
         Ok(())
     }
 
-    pub fn is_paid(env: Env, payment_ref: BytesN<32>) -> bool {
-        env.storage().persistent().has(&DataKey::Paid(payment_ref))
+    pub fn is_paid(env: Env, payer: Address, payment_ref: BytesN<32>) -> bool {
+        env.storage()
+            .persistent()
+            .has(&DataKey::Paid(payer, payment_ref))
     }
 
     /// The confidential token it pays with.

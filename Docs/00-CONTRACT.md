@@ -751,7 +751,7 @@ fn execute_confidential_payment(
     data: Bytes,                     // encrypted amount and proof, from the SDK
 ) -> Result<(), Error>;
 
-fn is_paid(env: Env, payment_ref: BytesN<32>) -> bool;
+fn is_paid(env: Env, payer: Address, payment_ref: BytesN<32>) -> bool;
 fn get_token(env: Env) -> Result<Address, Error>;
 ```
 
@@ -767,7 +767,7 @@ fn get_token(env: Env) -> Result<Address, Error>;
 ("payeeproof", "verdict_issued")        → (verdict_id, invoice_hash, allowed: bool)
 ("payeeproof", "payment_blocked")       → (invoice_hash, reason: Symbol)   // from payment_policy
 ("payeeproof", "payment_settled")       → (invoice_hash, amount_minor, token)
-("payeeproof", "confidential_payment")  → (payment_ref, supplier_id)       // from confidential_settlement
+("payeeproof", "confidential_payment")  → (payment_ref, supplier_id, payer)   // from confidential_settlement
 ```
 
 > ⚠️ Testnet RPC `getEvents` serves roughly **7 days** of history. The

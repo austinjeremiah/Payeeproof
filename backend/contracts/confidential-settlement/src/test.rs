@@ -134,7 +134,7 @@ impl World {
 #[test]
 fn pays_the_registered_address_and_announces_it() {
     let w = World::new(0);
-    assert!(!w.settlement.is_paid(&id(&w.env, 50)));
+    assert!(!w.settlement.is_paid(&w.payer, &id(&w.env, 50)));
     assert_eq!(w.pay(50), Ok(()));
     let topics = event_topics(&w.env);
     assert_eq!(topics, [["payeeproof", "confidential_payment"]]);
@@ -142,7 +142,7 @@ fn pays_the_registered_address_and_announces_it() {
         w.token.log(),
         vec![&w.env, (w.payer.clone(), w.payout.clone())]
     );
-    assert!(w.settlement.is_paid(&id(&w.env, 50)));
+    assert!(w.settlement.is_paid(&w.payer, &id(&w.env, 50)));
     assert_eq!(w.settlement.get_token(), w.token.address);
 }
 
@@ -162,6 +162,16 @@ fn a_reference_is_paid_only_once() {
     assert_eq!(w.pay(50), Err(Error::InvoiceAlreadySettled));
     assert_eq!(w.pay(51), Ok(()));
     assert_eq!(w.token.log().len(), 2);
+}
+
+#[test]
+fn a_stranger_cannot_use_up_the_buyers_reference() {
+    let mut w = World::new(0);
+    let buyer = core::mem::replace(&mut w.payer, Address::generate(&w.env));
+    assert_eq!(w.pay(50), Ok(()));
+    w.payer = buyer;
+    assert!(!w.settlement.is_paid(&w.payer, &id(&w.env, 50)));
+    assert_eq!(w.pay(50), Ok(()));
 }
 
 #[test]
@@ -209,7 +219,7 @@ fn a_refused_transfer_leaves_the_reference_unpaid() {
     let good = w.data.clone();
     w.data = Bytes::new(&w.env);
     assert_eq!(w.pay(50), Err(Error::TransferFailed));
-    assert!(!w.settlement.is_paid(&id(&w.env, 50)));
+    assert!(!w.settlement.is_paid(&w.payer, &id(&w.env, 50)));
     w.data = good;
     assert_eq!(w.pay(50), Ok(()));
 }
