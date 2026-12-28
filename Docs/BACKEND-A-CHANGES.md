@@ -173,6 +173,23 @@ counts 1 USDC as 1 dollar.
 - **Currencies:** EUR, GBP, CHF, CAD, MXN, ARS, BRL, THB and XAU.
 - **Error 20** means there is no price, or it is more than 15 minutes old.
 
+### 1.8 Treasury (`/treasury`)
+
+`treasury_adapter` lends idle money to the Blend pool and takes it back. Each call now
+names the asset, because the pool has several.
+
+| Call | Who signs | Returns |
+|---|---|---|
+| `supply(from, asset, amount)` | `from` | nothing |
+| `withdraw(to, asset, amount)` | `to` | what was really paid out |
+| `balance(owner, asset)` | nobody, it's a read | the position now, with interest: use it for `blendPosition` |
+
+- **Use `external.blend_xlm` as the asset for the demo.** Test XLM is free. The pool
+  doesn't accept our test USDC or Circle's, only `external.blend_usdc`, which comes
+  from the faucet on testnet.blend.capital.
+- **To take out everything,** ask for more than there is, for example 10^18.
+- **Error 26** means Blend refused: too little money, or not one of the pool's assets.
+
 ---
 
 ## 2. Every change, and why
@@ -205,7 +222,10 @@ counts 1 USDC as 1 dollar.
 | 24 | `po_range_verifier` had an admin who could change its key | The key is part of the code, and there is no admin | A changed key could make forged proofs pass |
 | 25 | `sep-40-oracle` crate | A small interface of our own with the same calls | The crate needs an older Soroban SDK |
 | 26 | `oracle_adapter` stored an admin it never used | No admin, and it can only be deployed on a feed in US dollars | Nobody can switch the feed, and another base currency would give wrong amounts without an error |
-| 27 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses stay in `contracts/deployments/` | Team decision |
+| 27 | `treasury_adapter` worked with one fixed asset | The asset is part of each call | Blend's faucet only serves its own site, so we demo with XLM and can use USDC later without redeploying |
+| 28 | `withdraw` returned nothing | It returns the amount paid out | Blend pays less than you ask for if you don't have enough, and reports success |
+| 29 | No way to read the position | `balance(owner, asset)` | `GET /treasury` needs it |
+| 30 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses stay in `contracts/deployments/` | Team decision |
 
 ---
 

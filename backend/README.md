@@ -13,7 +13,7 @@ transaction is in [`txs.md`](../contracts/deployments/txs.md).
 | `settlement` | Pays an approved invoice, after checking again that nothing changed | Live |
 | `po-range-verifier` | Checks a zero-knowledge proof that an invoice fits its purchase order, without showing the amount | Live |
 | `oracle-adapter` | Converts other currencies to USDC with Reflector's live prices | Live |
-| `treasury-adapter` | Idle funds | Not built yet |
+| `treasury-adapter` | Lends idle money to the Blend pool to earn interest, and takes it back | Live |
 
 ## Demo settings
 
