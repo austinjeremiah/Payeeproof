@@ -1,0 +1,21 @@
+{
+  "name": "payeeproof",
+  "private": true,
+  "packageManager": "pnpm@9.15.9",
+  "engines": { "node": ">=22.12.0" },
+  "scripts": {
+    "dev": "concurrently -n api,worker -c cyan,magenta \"pnpm -F @payeeproof/api dev\" \"pnpm -F @payeeproof/worker dev\"",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck",
+    "db:up": "docker compose up -d && pnpm -F @payeeproof/api db:migrate",
+    "chain:deploy": "bash contracts/scripts/deploy_all.sh",
+    "chain:seed": "bash contracts/scripts/seed.sh",
+    "demo": "bash scripts/demo.sh",
+    "demo:script": "node scripts/demo-script.mjs"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0",
+    "typescript": "^5.6.0"
+  }
+}

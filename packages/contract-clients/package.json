@@ -1,0 +1,19 @@
+{
+  "name": "@payeeproof/contract-clients",
+  "version": "0.1.0",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "bindings": "bash scripts/generate-bindings.sh",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "echo \"no tests in contract-clients\" && exit 0"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^17.4.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0"
+  }
+}

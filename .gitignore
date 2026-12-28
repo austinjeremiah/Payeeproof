@@ -1,0 +1,16 @@
+node_modules/
+.env
+.env.local
+*.wasm
+!contracts/vks/**/*.wasm
+target/
+.next/
+dist/
+uploads/
+*.seed
+.turbo/
+*.log
+.DS_Store
+coverage/
+services/worker/.venv/
+public/bb/
