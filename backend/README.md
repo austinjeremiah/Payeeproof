@@ -1,0 +1,33 @@
+# PAYEEPROOF contracts
+
+Soroban contracts (Rust, Protocol 30) that decide whether an invoice may be paid.
+Testnet only. Live addresses are in
+[`testnet.json`](../contracts/deployments/testnet.json) and every recorded
+transaction is in [`txs.md`](../contracts/deployments/txs.md).
+
+| Contract | What it does | Status |
+|---|---|---|
+| `supplier-registry` | Holds each supplier's payout address. Changing it needs the supplier's ML-DSA-65 signature and the buyer's approval | Live |
+| `invoice-registry` | One record per invoice, keyed by a hash of its contents, so duplicates are rejected | Live |
+| `payment-policy` | Checks a recorded invoice against the live supplier record and stores a verdict | Live |
+| `settlement` | Pays an approved invoice | Not built yet |
+| `oracle-adapter` | Currency conversion | Not built yet |
+| `treasury-adapter` | Idle funds | Not built yet |
+
+## Demo settings
+
+- **The cooldown is 0 for the demo supplier.** The policy can refuse payments for
+  a set time after a payout address changes. The rule is in the contract and
+  covered by tests, but the demo changes an address and pays it minutes later, so
+  it is switched off there. A real deployment should set `cooldown_secs` in
+  `set_policy`, for example to 86400 (24 hours).
+
+## Build and test
+
+Needs the Rust version pinned in `contracts/rust-toolchain.toml` and Stellar CLI 30.
+
+```sh
+cd backend/contracts
+stellar contract build
+cargo test --workspace
+```
