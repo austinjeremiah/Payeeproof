@@ -20,7 +20,7 @@ case "${1-}" in
 esac
 
 MAIN="supplier_registry invoice_registry payment_policy settlement"
-TOOLS="po_range_verifier oracle_adapter"
+TOOLS="po_range_verifier oracle_adapter treasury_adapter"
 
 # missing <names>: the ones that have no address yet
 missing() {
@@ -77,6 +77,9 @@ for name in $NEW_TOOLS; do
       ;;
     oracle_adapter) # Reflector updates every 5 minutes; 15 allows for a late one
       set -- --feed "$(book .external.reflector_fx)" --max_age_secs 900
+      ;;
+    treasury_adapter)
+      set -- --pool "$(book .external.blend_testnet_pool_v2)"
       ;;
   esac
   ID=$(deploy "$name" "$@")

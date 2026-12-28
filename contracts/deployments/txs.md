@@ -5,6 +5,10 @@ the README's verification section is built from this file.
 
 | When (UTC) | What | Tx hash | Explorer |
 |---|---|---|---|
+| 2026-12-28 19:51 | Treasury takes the rest back, with interest | `d3d674641049d538c0996d502f4c6c56178add6df74fdfb0a8f71b70a9c3f1ee` | [view](https://stellar.expert/explorer/testnet/tx/d3d674641049d538c0996d502f4c6c56178add6df74fdfb0a8f71b70a9c3f1ee) |
+| 2026-12-28 19:51 | Treasury takes 40 XLM back | `438ca9a3e5c82966feec9b345fca7b64b3dc966e753c8fdc9648b1a84091d384` | [view](https://stellar.expert/explorer/testnet/tx/438ca9a3e5c82966feec9b345fca7b64b3dc966e753c8fdc9648b1a84091d384) |
+| 2026-12-28 19:50 | Treasury lends 100 XLM to the Blend pool | `9a3babc7e2bc45293f5be33a325db3208178ad8b0f02db8ba5c88f55021210be` | [view](https://stellar.expert/explorer/testnet/tx/9a3babc7e2bc45293f5be33a325db3208178ad8b0f02db8ba5c88f55021210be) |
+| 2026-12-28 19:49 | Deploy `treasury_adapter` | `c3b2382927784e8eaaae31797ae4c7ce5544139d565d3918e760aca95b9a7507` | [view](https://stellar.expert/explorer/testnet/tx/c3b2382927784e8eaaae31797ae4c7ce5544139d565d3918e760aca95b9a7507) |
 | 2026-12-28 19:48 | Deploy `oracle_adapter` | `16a50121314080f7a12c7dd3fb5b0640101b0a8939f6a2ce4abc547dffaa6bee` | [view](https://stellar.expert/explorer/testnet/tx/16a50121314080f7a12c7dd3fb5b0640101b0a8939f6a2ce4abc547dffaa6bee) |
 | 2026-12-28 19:44 | **The verifier refuses the same proof with one byte changed** (failed on purpose) | `20a4faf397a8fc5555c3c8154d3d3389c9e6a2ab005bfa478e1ba8e65f4ddae5` | [view](https://stellar.expert/explorer/testnet/tx/20a4faf397a8fc5555c3c8154d3d3389c9e6a2ab005bfa478e1ba8e65f4ddae5) |
 | 2026-12-28 19:42 | The verifier accepts a real purchase order proof | `2bd49c999a6ecfe9f065b872c486a618262a6458f9c196628663f2db314f20f2` | [view](https://stellar.expert/explorer/testnet/tx/2bd49c999a6ecfe9f065b872c486a618262a6458f9c196628663f2db314f20f2) |
