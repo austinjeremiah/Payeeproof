@@ -5,6 +5,9 @@ the README's verification section is built from this file.
 
 | When (UTC) | What | Tx hash | Explorer |
 |---|---|---|---|
+| 2026-12-29 03:06 | The supplier takes 5,000 USDC out (this amount is public) | `d0db4c8842578e1d97596bf8338631694cb20aefdf76241e927288bc52d98541` | [view](https://stellar.expert/explorer/testnet/tx/d0db4c8842578e1d97596bf8338631694cb20aefdf76241e927288bc52d98541) |
+| 2026-12-29 03:05 | **The buyer pays the supplier, amount hidden, `confidential_payment`** (current contract) | `09e309f88469a95e686ad6398a7e57bf674d8511fe542aad8190c4f18c001849` | [view](https://stellar.expert/explorer/testnet/tx/09e309f88469a95e686ad6398a7e57bf674d8511fe542aad8190c4f18c001849) |
+| 2026-12-29 03:05 | A stranger sends an empty payment under the buyer's reference. It doesn't count as the buyer's | `23083a8f74a51c84263dd6cdc74b3e40a6492fe1e5e6d9203b57719422d61ecd` | [view](https://stellar.expert/explorer/testnet/tx/23083a8f74a51c84263dd6cdc74b3e40a6492fe1e5e6d9203b57719422d61ecd) |
 | 2026-12-28 20:12 | Deploy `confidential_settlement` | `946692da356e3c4f728b94d9c8ec116620c2f98537aa3e8672455f7cc6bc8c4b` | [view](https://stellar.expert/explorer/testnet/tx/946692da356e3c4f728b94d9c8ec116620c2f98537aa3e8672455f7cc6bc8c4b) |
 | 2026-12-28 20:07 | The supplier takes 5,000 USDC out (this amount is public) | `df5884533324da356434e90ef0fe358ecc8b5c9ddb633fa335cf4374f7c5a248` | [view](https://stellar.expert/explorer/testnet/tx/df5884533324da356434e90ef0fe358ecc8b5c9ddb633fa335cf4374f7c5a248) |
 | 2026-12-28 20:06 | **The buyer pays the supplier, amount hidden, `confidential_payment`** | `f4393880c1c037d8e383b05f57ecabdd00fe2633f8ef734ee78e5503a207571f` | [view](https://stellar.expert/explorer/testnet/tx/f4393880c1c037d8e383b05f57ecabdd00fe2633f8ef734ee78e5503a207571f) |

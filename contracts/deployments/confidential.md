@@ -42,9 +42,9 @@ The app does that before paying, and the auditor can check it afterwards.
 - **Not audited:** the TypeScript SDK has not been audited and lists known gaps. It
   doesn't check on-chain that the circuit keys are the right ones. Testnet only.
 
-## Tried on testnet, 28 December 2026
+## Tried on testnet, 28 and 29 December 2026
 
-The buyer put in 8,000 USDC and paid Northwind 5,000 of it.
+The buyer moved USDC in and paid Northwind 5,000 of it.
 
 | Check | Result |
 |---|---|
@@ -56,5 +56,6 @@ The buyer put in 8,000 USDC and paid Northwind 5,000 of it.
 | A proof made for the attacker's key | refused, error 26 |
 | A proof with one byte changed | refused, error 26 |
 | The same payment again | refused, error 11 |
+| A stranger sends an empty payment under the buyer's reference | it goes through, but only as the stranger's. The buyer's reference stays unpaid and the real payment works |
 | An unknown supplier | refused, error 4 |
 | A payer without a confidential account | refused, error 26 |

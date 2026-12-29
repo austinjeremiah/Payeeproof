@@ -259,8 +259,12 @@ ct.auditTransfer(BigInt('0x' + process.env.CONFIDENTIAL_AUDITOR_SECRET), event).
 - **Pin the SDK** to commit `aad17069714713bcb36fa376d0f2a87743e8e2a7`.
 - **It uses `@stellar/stellar-sdk` 14** and the API uses 17. Pass strings and raw values
   between them, not objects.
-- **Each proof takes about 5 seconds** on a laptop. Making one in a request is fine, but
+- **Each proof takes 5 to 10 seconds** on a laptop. Making one in a request is fine, but
   show a spinner.
+- **Give `StateEngine` a `fromLedger` before the account was opened,** and save its state
+  with the SDK's JSON store. It rebuilds balances from events and stops with
+  `StateDivergedError` if one is missing. Testnet deletes events after about 7 days.
+- **Retry when testnet answers `preflight queue full`.** The server is just busy.
 
 ---
 
