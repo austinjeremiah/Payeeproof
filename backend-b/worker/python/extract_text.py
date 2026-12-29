@@ -46,6 +46,30 @@ def from_image(path):
     return pytesseract.image_to_string(Image.open(path))
 
 
+def page_png_base64(path, mime, dpi=150, max_pages=1):
+    """Render the first page(s) to PNG for the vision model.
+
+    The LLM reads the rendered page, not only the text layer: layout carries
+    meaning on an invoice (which number is the total, which address is the
+    remittance destination) that a flat text dump loses.
+    """
+    import base64
+
+    images = []
+    if mime == "application/pdf" or path.lower().endswith(".pdf"):
+        import pymupdf
+
+        zoom = dpi / 72
+        with pymupdf.open(path) as doc:
+            for page in list(doc)[:max_pages]:
+                pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom))
+                images.append(base64.b64encode(pix.tobytes("png")).decode("ascii"))
+    else:
+        with open(path, "rb") as fh:
+            images.append(base64.b64encode(fh.read()).decode("ascii"))
+    return images
+
+
 def main():
     if len(sys.argv) < 2:
         print(json.dumps({"ok": False, "error": "usage: extract_text.py <path> [mime]"}))
@@ -64,7 +88,13 @@ def main():
         else:
             text = from_image(path)
             engine = "tesseract"
-        print(json.dumps({"ok": True, "engine": engine, "text": text}))
+
+        images = page_png_base64(path, mime)
+        print(
+            json.dumps(
+                {"ok": True, "engine": engine, "text": text, "pageImages": images}
+            )
+        )
     except Exception as e:  # noqa: BLE001
         print(json.dumps({"ok": False, "error": f"{type(e).__name__}: {e}"}))
         sys.exit(1)

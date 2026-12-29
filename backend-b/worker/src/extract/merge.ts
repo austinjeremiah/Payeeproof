@@ -1,5 +1,5 @@
 import { StrKey } from '@stellar/stellar-sdk';
-import type { LlmExtraction } from './llm.js';
+import type { ExtractedInvoice } from './agent.js';
 import type { RegexExtraction } from './regex.js';
 
 export interface MergedExtraction {
@@ -12,34 +12,56 @@ export interface MergedExtraction {
   confidence: number;
   engine: 'hybrid';
   ambiguousAddresses: string[];
+  /** Set when the model and the text layer disagree about the payout address. */
+  addressDisagreement: { model: string | null; text: string | null } | null;
 }
 
 const isStellarAddress = (a: string) =>
   StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a);
 
+/**
+ * The vision model supplies the fields; the text layer cross-checks the one
+ * that can lose money.
+ *
+ * A payout address is a 56-character base32 string with no redundancy, so a
+ * single transposed character is both undetectable by eye and fatal. PyMuPDF
+ * reproduces it exactly; a vision model can drop a character. Where the text
+ * layer found exactly one valid address, that spelling wins — and if the model
+ * read a *different* address, that disagreement is recorded and drops
+ * confidence, because it means the document is ambiguous about who gets paid.
+ */
 export function mergeExtraction(
-  llm: LlmExtraction,
+  llm: ExtractedInvoice,
   rx: RegexExtraction,
 ): MergedExtraction {
-  // The address is the security-critical field: regex wins when unambiguous,
-  // and an LLM-supplied address is only accepted if it actually parses.
-  const beneficiary =
-    rx.beneficiary ??
-    (llm.beneficiary && isStellarAddress(llm.beneficiary) ? llm.beneficiary : null);
+  const modelAddress =
+    llm.beneficiary && isStellarAddress(llm.beneficiary) ? llm.beneficiary : null;
+  const textAddress = rx.beneficiary;
 
-  // More than one address on the document is itself worth flagging.
+  const beneficiary = textAddress ?? modelAddress;
+
+  const disagreement =
+    modelAddress && textAddress && modelAddress !== textAddress
+      ? { model: modelAddress, text: textAddress }
+      : null;
+
   const ambiguous = rx.allAddresses.length > 1;
-  const baseConfidence = llm.confidence ?? (rx.beneficiary ? 0.6 : 0.3);
+
+  let confidence = llm.confidence;
+  if (ambiguous) confidence = Math.min(confidence, 0.4);
+  if (disagreement) confidence = Math.min(confidence, 0.3);
+  if (!beneficiary) confidence = Math.min(confidence, 0.2);
 
   return {
     invoiceNumber: llm.invoiceNumber ?? rx.invoiceNumber,
-    supplierNameRaw: llm.supplierName ?? null,
+    supplierNameRaw: llm.supplierName,
     amountRaw: llm.amount ?? rx.amountRaw,
     currency: (llm.currency ?? rx.currency ?? 'USDC').toUpperCase(),
     beneficiary,
     dueDate: llm.dueDate ?? rx.dueDate,
-    confidence: ambiguous ? Math.min(baseConfidence, 0.4) : baseConfidence,
+    confidence,
     engine: 'hybrid',
     ambiguousAddresses: rx.allAddresses,
+    addressDisagreement: disagreement,
   };
 }

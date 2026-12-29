@@ -1,6 +1,9 @@
-import './env.js';
+import { assertLlmConfigured } from './env.js';
 import { extractionWorker } from './workers/extraction.js';
 import { screeningWorker } from './workers/screening.js';
+
+// Refuse to start without the vision model rather than degrade silently.
+assertLlmConfigured();
 
 const workers = [extractionWorker, screeningWorker];
 
