@@ -84,6 +84,13 @@ BAD="${BAD:-GB6JBESSNWES4HL3BHJUCBJWKDQ2BZJHCGHEKKXMEQUYUTIHYLXHADX2}"
   backend/fixtures/invoices/northwind-tampered.pdf NW-2026-0481 "5,000.00" USDC "$BAD"  2027-01-28 >/dev/null
 echo "  clean + tampered invoices ready (they differ in one field: the payout address)"
 
+say "building the web app"
+# Built once, so pages open at once. These settings are fixed at build time.
+export NEXT_PUBLIC_API_MOCK=false NEXT_PUBLIC_API_URL=http://localhost:3001 NEXT_PUBLIC_WALLET_MODE=demo
+pnpm -F @payeeproof/web build > /tmp/payeeproof-web.log 2>&1 || {
+  echo "the web app did not build; see /tmp/payeeproof-web.log"; tail -20 /tmp/payeeproof-web.log; exit 1;
+}
+
 say "clearing anything left from a previous run"
 # tsx spawns a child whose command line starts with the node binary, so a
 # pattern match on the script path misses it. Clear the port, and stop any
@@ -103,8 +110,7 @@ WORKER_PID=$!
 # The web app, on the next free port if 3000 is taken. 3001 is the API's.
 WEB_PORT="$(pick_port 3000)"
 [ "$WEB_PORT" = "3001" ] && WEB_PORT="$(pick_port 3002)"
-NEXT_PUBLIC_API_MOCK=false NEXT_PUBLIC_API_URL=http://localhost:3001 NEXT_PUBLIC_WALLET_MODE=demo \
-  pnpm -F @payeeproof/web exec next dev -p "$WEB_PORT" > /tmp/payeeproof-web.log 2>&1 &
+pnpm -F @payeeproof/web exec next start -p "$WEB_PORT" >> /tmp/payeeproof-web.log 2>&1 &
 WEB_PID=$!
 cleanup() {
   kill "$API_PID" "$WORKER_PID" "$WEB_PID" 2>/dev/null || true
@@ -112,7 +118,8 @@ cleanup() {
   lsof -nP -iTCP:3001 -sTCP:LISTEN -t 2>/dev/null | xargs -r kill -9 2>/dev/null || true
   lsof -nP -iTCP:"$WEB_PORT" -sTCP:LISTEN -t 2>/dev/null | xargs -r kill -9 2>/dev/null || true
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT TERM
 
 say "waiting for the api"
 for _ in $(seq 1 90); do
