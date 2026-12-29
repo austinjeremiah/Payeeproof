@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import { AddressCard } from '@/components/suppliers/AddressCard';
+import { AutopilotCard } from '@/components/suppliers/AutopilotCard';
 import { HistoryCard } from '@/components/suppliers/HistoryCard';
 import { InvoicesCard } from '@/components/suppliers/InvoicesCard';
 import { KeyCard } from '@/components/suppliers/KeyCard';
@@ -36,8 +37,9 @@ function Loading() {
         <Card title="Authorised payout address" order={1} style={{ flex: '2 1 520px' }}><Lines count={6} /></Card>
         <Card title="Post-quantum key" order={2} style={{ flex: '1 1 320px' }}><Lines count={6} /></Card>
       </div>
-      <Card title="Destination change history" order={3}><Lines count={1} /></Card>
-      <Card title="Invoices" order={4}><Lines count={3} /></Card>
+      <Card title="Autopilot" order={3}><Lines count={3} /></Card>
+      <Card title="Destination change history" order={4}><Lines count={1} /></Card>
+      <Card title="Invoices" order={5}><Lines count={3} /></Card>
     </>
   );
 }
@@ -91,6 +93,7 @@ function SupplierView({ supplierId }: { supplierId: string }) {
         <AddressCard supplier={supplier} onChange={change} onSuspend={() => setOpen({ kind: 'suspend' })} onReactivate={() => setOpen({ kind: 'reactivate' })} />
         <KeyCard supplier={supplier} />
       </div>
+      <AutopilotCard supplier={supplier} />
       <HistoryCard supplier={supplier} />
       <InvoicesCard supplier={supplier} />
       {open?.kind === 'change' && <DestChangeDialog supplier={supplier} initialDestination={open.to} fromInvoice={fromInvoice} onClose={close} />}

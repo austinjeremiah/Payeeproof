@@ -1,3 +1,5 @@
+import { formatDisplay } from '../money.js';
+
 /**
  * The autopilot decision algebra.
  *
@@ -75,8 +77,15 @@ export interface DecisionInput {
 
 export interface Decision {
   outcome: Outcome;
-  /** Which gate produced the outcome — the first one that was not PAY. */
-  decidedBy: 'mandate' | 'rules' | 'agent' | 'all-clear';
+  /**
+   * Which gate produced the outcome — the first one that was not PAY.
+   *
+   * 'funds' is not a gate and never appears from decide(): the caller sets it
+   * when every gate cleared but the buyer cannot cover the invoice. Like
+   * everything downstream of this file it can only turn a PAY into a HOLD,
+   * never the reverse, so the invariant above still holds.
+   */
+  decidedBy: 'mandate' | 'rules' | 'agent' | 'all-clear' | 'funds';
   /** Short reasons, in the order they were found. For the audit row and the UI. */
   reasons: string[];
   /** True only when every gate agreed money may move. */
@@ -102,12 +111,12 @@ function mandateGate(input: DecisionInput): { outcome: Outcome; reasons: string[
     return { outcome: 'HOLD', reasons: ['no amount could be read from the invoice'] };
   }
   if (amountMinor <= 0n) {
-    return { outcome: 'BLOCK', reasons: [`invalid amount ${money(amountMinor)}`] };
+    return { outcome: 'BLOCK', reasons: [`invalid amount ${formatDisplay(amountMinor)}`] };
   }
   if (amountMinor > mandate.maxAmountMinor) {
     reasons.push(
-      `amount ${money(amountMinor)} is above the autopilot ceiling ` +
-        `${money(mandate.maxAmountMinor)}`,
+      `amount ${formatDisplay(amountMinor)} is above the autopilot ceiling ` +
+        `${formatDisplay(mandate.maxAmountMinor)}`,
     );
     return { outcome: 'HOLD', reasons };
   }
@@ -118,21 +127,6 @@ function mandateGate(input: DecisionInput): { outcome: Outcome; reasons: string[
     };
   }
   return { outcome: 'PAY', reasons: [] };
-}
-
-/**
- * Minor units are how money is stored; they are not how a reason should read.
- * These strings are shown to people and fed to the copilot, and a bare
- * 100000000000 invites both to misplace the decimal point — the copilot read
- * one as "$100,000.00" when the ceiling was 10,000.
- */
-function money(minor: bigint): string {
-  const neg = minor < 0n;
-  const abs = neg ? -minor : minor;
-  const whole = abs / 10_000_000n;
-  const frac = (abs % 10_000_000n) / 100_000n; // two decimal places
-  const grouped = whole.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
-  return `${neg ? '-' : ''}${grouped}.${frac.toString().padStart(2, '0')}`;
 }
 
 /** Gate 2 — the deterministic engine. A BLOCK here is final. */

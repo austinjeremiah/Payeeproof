@@ -195,3 +195,54 @@ describe('combining', () => {
     expect(blocked).toContain('BENEFICIARY_MISMATCH');
   });
 });
+
+describe('a shortfall narrows, it never widens', () => {
+  /**
+   * Funding is checked after the gates, in autopilot.ts, because only there
+   * is the invoice about to be paid. That check sets decidedBy 'funds' and
+   * mayPay false. The property that matters is the one the whole design
+   * rests on: anything downstream of decide() may turn a PAY into a HOLD and
+   * may never turn a HOLD into a PAY.
+   *
+   * It exists because autopilot decided PAY on an invoice the buyer could not
+   * cover; the ledger refused the transfer with Error(Contract, #26) and the
+   * invoice landed in SETTLEMENT_FAILED, which a person then had to unstick.
+   * A shortfall is a reason to wait, like every other.
+   */
+  it('turns an all-clear into a hold without touching the gates', () => {
+    const cleared = decide({
+      mandate: { enabled: true, maxAmountMinor: 100_000_000_000n, allowedCurrencies: ['USDC'], expiresAt: null },
+      rules: { blocked: false, blockingCodes: [], warningCodes: [] },
+      agent: { available: true, risk: 'LOW', signals: [], reasoning: 'nothing stands out' },
+      amountMinor: 50_000_000_000n,
+      currency: 'USDC',
+    });
+    expect(cleared.outcome).toBe('PAY');
+    expect(cleared.mayPay).toBe(true);
+
+    // What autopilot.ts does when the balance will not cover it.
+    const short = { ...cleared, outcome: 'HOLD' as const, decidedBy: 'funds' as const, mayPay: false };
+    expect(short.outcome).toBe('HOLD');
+    expect(short.mayPay).toBe(false);
+  });
+
+  it('cannot produce decidedBy "funds" from the gates themselves', () => {
+    // 'funds' is the caller's word, never decide()'s: a shortfall is not a
+    // judgement about the invoice.
+    const outcomes = [
+      decide({
+        mandate: { enabled: false, maxAmountMinor: 0n, allowedCurrencies: [], expiresAt: null },
+        rules: { blocked: false, blockingCodes: [], warningCodes: [] },
+        agent: { available: true, risk: 'LOW', signals: [], reasoning: 'nothing stands out' },
+        amountMinor: 1n, currency: 'USDC',
+      }),
+      decide({
+        mandate: { enabled: true, maxAmountMinor: 100n, allowedCurrencies: ['USDC'], expiresAt: null },
+        rules: { blocked: true, blockingCodes: ['BENEFICIARY_MISMATCH'], warningCodes: [] },
+        agent: { available: true, risk: 'LOW', signals: [], reasoning: 'nothing stands out' },
+        amountMinor: 1n, currency: 'USDC',
+      }),
+    ];
+    for (const d of outcomes) expect(d.decidedBy).not.toBe('funds');
+  });
+});

@@ -58,6 +58,8 @@ function WalletChip() {
 
 export function Topbar() {
   const openDemo = useUi((s) => s.setDemoOpen);
+  const copilotOpen = useUi((s) => s.copilotOpen);
+  const setCopilot = useUi((s) => s.setCopilotOpen);
   return (
     <header style={{ fontFamily: T.sans, color: T.ink, background: T.bg, minHeight: 84, boxSizing: 'border-box', padding: '16px 26px 12px 20px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px 16px', position: 'relative', zIndex: 7 }}>
       <Link href="/" aria-label="PAYEEPROOF, home" style={{ color: T.ink, display: 'flex', alignItems: 'center', gap: 14, fontSize: 17, fontWeight: 600, letterSpacing: '.01em' }}>
@@ -65,7 +67,9 @@ export function Topbar() {
         <span>PAYEE<span style={{ fontWeight: 400, color: T.mute }}>PROOF</span></span>
       </Link>
       <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
-        <Button kind="white" icon="play" onClick={() => openDemo(true)}>Run demo</Button><NetworkBadge /><WalletChip />
+        <Button kind="white" icon="play" onClick={() => openDemo(true)}>Run demo</Button>
+        <Button kind={copilotOpen ? 'primary' : 'white'} icon="bot" aria-expanded={copilotOpen} onClick={() => setCopilot(!copilotOpen)}>Copilot</Button>
+        <NetworkBadge /><WalletChip />
       </div>
     </header>
   );

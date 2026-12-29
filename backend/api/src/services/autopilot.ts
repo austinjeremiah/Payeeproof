@@ -1,5 +1,7 @@
 import type { Prisma } from '@prisma/client';
+import { buyerKeypair } from '../chain.js';
 import { prisma } from '../db.js';
+import { formatDisplay } from '../money.js';
 import { publish } from '../stream.js';
 import { audit } from './audit.js';
 import {
@@ -12,6 +14,8 @@ import {
 } from './decision.js';
 import { approveInvoice, payInvoice } from './settlement.js';
 import { sweepSurplus } from './treasury-agent.js';
+import { spendableUsdc } from './treasury.js';
+import { decodeContractError } from '@payeeproof/shared-types';
 
 /**
  * Autopilot: the autonomous settlement loop.
@@ -122,7 +126,39 @@ export async function runAutopilot(invoiceDbId: string): Promise<AutopilotResult
     return { ran: true, decision };
   }
 
-  // Every gate agreed. Approve on-chain, then settle.
+  // Every gate agreed — but agreeing to pay is not the same as being able to.
+  // The chain refuses a transfer it cannot fund, which leaves the invoice in
+  // SETTLEMENT_FAILED for a person to unstick. Ask first, and hold instead:
+  // a shortfall is a reason to wait, exactly like every other gate's.
+  const owed = inv.amountMinor ?? 0n;
+  const funds = await spendableUsdc(buyerKeypair().publicKey()).catch(() => null);
+  if (funds !== null && funds < owed) {
+    const short =
+      `Held for a human: the invoice is ${formatDisplay(owed)} and only ` +
+      `${formatDisplay(funds)} is available to pay it.`;
+    await prisma.invoice.update({
+      where: { id: inv.id },
+      data: { autopilotOutcome: 'HOLD', autopilotReason: short, autopilotDecidedAt: new Date() },
+    });
+    await audit(inv.id, 'autopilot', 'autopilot_held', {
+      reason: 'INSUFFICIENT_FUNDS',
+      owedMinor: owed.toString(),
+      availableMinor: funds.toString(),
+    });
+    await publish('autopilot.held', { invoiceId: inv.id, outcome: 'HOLD', summary: short });
+    return {
+      ran: true,
+      decision: {
+        ...decision,
+        outcome: 'HOLD',
+        decidedBy: 'funds',
+        mayPay: false,
+        reasons: [...decision.reasons, 'not enough USDC to cover the invoice'],
+      },
+    };
+  }
+
+  // Approve on-chain, then settle.
   try {
     const approval = await approveInvoice(inv.id);
     if (!approval.allowed) {
@@ -162,14 +198,18 @@ export async function runAutopilot(invoiceDbId: string): Promise<AutopilotResult
     };
   } catch (e) {
     const message = (e as Error).message;
+    // "HostError: Error(Contract, #26)" tells a person nothing. Name the
+    // refusal the contract actually made.
+    const code = decodeContractError(e);
+    const said = code ? `the ledger refused it: ${code}` : message;
     await prisma.invoice
-      .update({ where: { id: inv.id }, data: { autopilotReason: `settlement failed: ${message}` } })
+      .update({ where: { id: inv.id }, data: { autopilotReason: `Could not settle: ${said}` } })
       .catch(() => {});
-    await audit(inv.id, 'autopilot', 'autopilot_failed', { error: message });
+    await audit(inv.id, 'autopilot', 'autopilot_failed', { error: message, code });
     await publish('autopilot.held', {
       invoiceId: inv.id,
       outcome: 'HOLD',
-      summary: `Could not settle automatically: ${message}`,
+      summary: `Could not settle automatically — ${said}`,
     });
     return { ran: true, decision, error: message };
   }

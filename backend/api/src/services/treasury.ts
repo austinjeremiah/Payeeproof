@@ -26,6 +26,16 @@ const max0 = (n: bigint) => (n > 0n ? n : 0n);
 const balanceOf = async (token: string, owner: string) =>
   BigInt(await simulateRead<bigint>(token, 'balance', [address(owner)]));
 
+/**
+ * What the buyer can actually pay an invoice with, right now.
+ *
+ * Autopilot asks before it decides. A payment it cannot fund does not fail
+ * safely: the chain refuses the transfer, the invoice lands in
+ * SETTLEMENT_FAILED, and a person has to go and unstick it — strictly worse
+ * than the HOLD that any other shortfall produces.
+ */
+export const spendableUsdc = async (owner: string) => balanceOf(usdcSac(), owner);
+
 const lentValue = async (owner: string) =>
   BigInt(
     await simulateRead<bigint>(requireContract('treasury_adapter'), 'balance', [

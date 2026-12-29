@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../db.js';
+import { formatDisplay } from '../money.js';
 import { fail, invalid, ok } from '../reply.js';
 import { audit } from '../services/audit.js';
 
@@ -127,8 +128,9 @@ export async function autopilotRoutes(app: FastifyInstance) {
       expiresAt: saved.expiresAt?.toISOString() ?? null,
       // Say plainly what was just granted, so the UI can echo it back.
       summary: saved.enabled
-        ? `Autopilot may pay ${supplier.legalName} up to ${(Number(maxAmountMinor) / 1e7).toFixed(2)} ` +
-          `per invoice in ${allowedCurrencies.join(', ')}. Anything else still comes to you.`
+        ? `Autopilot may pay ${supplier.legalName} up to ` +
+          `${formatDisplay(BigInt(maxAmountMinor), allowedCurrencies[0] ?? 'USDC')} per invoice. ` +
+          'Anything else still comes to you.'
         : `Autopilot is off for ${supplier.legalName}. Every invoice comes to you.`,
     });
   });

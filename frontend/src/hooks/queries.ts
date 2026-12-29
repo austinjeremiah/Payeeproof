@@ -4,7 +4,7 @@ import { queryOptions, useQuery, type UseQueryOptions } from '@tanstack/react-qu
 import { api, ApiError, qs } from '@/lib/api';
 import { useLive } from '@/lib/query-context';
 import type {
-  AgentCatalog, AuditEntry, Config, DemoRun, Health, Invoice, InvoiceDetail, InvoiceStatus, Paged, Reconciliation, Supplier, SupplierStatus, Treasury,
+  AgentCatalog, AuditEntry, AutopilotPolicy, Config, DemoRun, Health, Invoice, InvoiceDetail, InvoiceStatus, Paged, Reconciliation, Supplier, SupplierStatus, Treasury,
 } from '@/types/api';
 
 /** Query keys live here so mutations, screens and the landing preview cannot drift apart. */
@@ -15,6 +15,7 @@ export const keys = {
   audit: (invoiceId?: string) => ['audit', invoiceId ?? 'all'] as const,
   reconciliation: (from?: string, to?: string) => ['reconciliation', from ?? '', to ?? ''] as const,
   treasury: ['treasury'] as const, agentCatalog: ['agent', 'catalog'] as const, demo: ['demo'] as const,
+  autopilot: (supplierId: string) => ['autopilot', supplierId] as const,
 };
 
 function useApiQuery<T>(o: UseQueryOptions<T, ApiError, T, readonly unknown[]>) {
@@ -75,6 +76,18 @@ export const useAgentCatalog = () => useApiQuery<AgentCatalog>({ queryKey: keys.
 /** The guided demo's current run. A reset starts a new one. */
 export const demoQuery = queryOptions<DemoRun, ApiError>({ queryKey: keys.demo, queryFn: () => api('/demo') });
 export const useDemoRun = () => useApiQuery<DemoRun>({ queryKey: keys.demo, queryFn: () => api('/demo') });
+
+/**
+ * The mandate for one supplier, and what it has decided lately. Polled, so a
+ * decision made by the worker a second ago shows up without a reload — the
+ * point of the page is watching it happen.
+ */
+export const useAutopilot = (supplierId: string | null | undefined) =>
+  useApiQuery<AutopilotPolicy>({
+    queryKey: keys.autopilot(supplierId ?? ''),
+    queryFn: () => api(`/suppliers/${supplierId}/autopilot`),
+    enabled: Boolean(supplierId), refetchInterval: 5000,
+  });
 
 /** One hour, the contract default, until /config has loaded. */
 export const useCooldownSecs = () => useConfig().data?.policy.cooldownSecs ?? 3600;

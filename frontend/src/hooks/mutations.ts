@@ -6,7 +6,7 @@ import { useWalletStore, wallet } from '@/lib/wallet';
 import { keys } from './queries';
 import { useSigner, type Signer } from './signer';
 import type {
-  ApproveResult, CctpStatus, CreateSupplierBody, DemoRun, PayMode, PayResult, PendingChange, PreparedInvocation, ScreenResult, Supplier, UploadResult,
+  ApproveResult, AutopilotBody, AutopilotPolicy, CctpStatus, CopilotAnswer, CreateSupplierBody, DemoRun, PayMode, PayResult, PendingChange, PreparedInvocation, ScreenResult, Supplier, UploadResult,
 } from '@/types/api';
 
 const FIXED = ['config', 'agent', 'demo'];
@@ -39,6 +39,26 @@ export const useUploadInvoice = () => useWrite((v: { file: File; supplierId?: st
   return api<UploadResult>('/invoices', { method: 'POST', body: f });
 });
 export const useScreenInvoice = () => useWrite((id: string) => post<ScreenResult>(`/invoices/${id}/screen`));
+
+/**
+ * Grant or revoke autopilot's authority over one supplier. This is the only
+ * place a human hands it the power to spend; everything downstream can only
+ * narrow what this allows.
+ */
+export const useSetAutopilot = () =>
+  useWrite((v: { supplierId: string } & AutopilotBody) => {
+    const { supplierId, ...body } = v;
+    return post<AutopilotPolicy>(`/suppliers/${supplierId}/autopilot`, body);
+  });
+
+/**
+ * Ask the copilot. Not a useWrite: it changes nothing, so refreshing every
+ * query after each question would be a lie about what asking does.
+ */
+export const useAskCopilot = () =>
+  useMutation<CopilotAnswer, ApiError, { question: string; history?: Array<{ role: 'user' | 'assistant'; content: string }> }>({
+    mutationFn: (v) => post<CopilotAnswer>('/copilot/ask', v),
+  });
 
 export const useTreasurySupply = () => useWrite((amountMinor: string) => post<{ txHash: string; amountMinor?: string }>('/treasury/supply', { amountMinor }));
 export const useTreasuryWithdraw = () => useWrite((amountMinor: string) => post<{ txHash: string; amountMinor?: string }>('/treasury/withdraw', { amountMinor }));

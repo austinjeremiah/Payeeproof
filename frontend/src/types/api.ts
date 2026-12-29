@@ -41,6 +41,42 @@ export interface Invoice {
   amountMinor: string | null; currency: string | null; beneficiary: string | null; dueDate: string | null;
   docSha256: string; fileName: string; status: InvoiceStatus; verdictId: string | null;
   settlementTxHash: string | null; createdAt: string;
+  /** What autopilot decided, or null when it never looked at this invoice. */
+  autopilot: AutopilotDecision | null;
+}
+
+/** Autopilot's three outcomes. Only PAY moves money; the other two escalate. */
+export type AutopilotOutcome = 'PAY' | 'HOLD' | 'BLOCK';
+
+export interface AutopilotDecision {
+  outcome: AutopilotOutcome;
+  /** Plain English: which gate decided, and what it saw. */
+  reason: string | null;
+  decidedAt: string | null;
+}
+
+/** The authority a buyer grants autopilot over one supplier. */
+export interface AutopilotPolicy {
+  supplierId: string; legalName: string; enabled: boolean;
+  /** Ceiling per invoice, integer minor units as a decimal string. */
+  maxAmountMinor: string; allowedCurrencies: string[];
+  expiresAt: string | null; grantedBy: string | null;
+  recentDecisions: Array<{
+    invoiceId: string; invoiceNumber: string | null; amountMinor: string | null;
+    outcome: AutopilotOutcome; reason: string | null; decidedAt: string | null; txHash: string | null;
+  }>;
+  /** One sentence a person can read back before granting it. */
+  summary?: string;
+}
+
+export interface AutopilotBody {
+  enabled: boolean; maxAmountMinor?: string; allowedCurrencies?: string[]; expiresAt?: string;
+}
+
+/** An answer from the copilot, with the tools it called so it can be checked. */
+export interface CopilotAnswer {
+  answer: string;
+  steps: Array<{ tool: string; input: unknown }>;
 }
 
 export interface Verdict {
