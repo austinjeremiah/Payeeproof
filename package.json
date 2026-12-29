@@ -13,8 +13,7 @@
     "db:up": "docker compose up -d && pnpm -F @payeeproof/api db:migrate",
     "chain:deploy": "bash backend/contracts/scripts/deploy_all.sh",
     "chain:seed": "bash backend/contracts/scripts/seed.sh",
-    "demo": "bash backend/scripts/demo.sh",
-    "demo:script": "node scripts/demo-script.mjs"
+    "demo": "bash backend/scripts/demo.sh"
   },
   "devDependencies": {
     "concurrently": "^9.1.0",

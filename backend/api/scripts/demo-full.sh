@@ -29,17 +29,15 @@ settled() {
   echo TIMEOUT
 }
 
-step "0. Render a fresh invoice pair for this run"
-NUM="NW-2026-$(date +%H%M%S)"
-VENV="$ROOT/backend/worker/.venv/bin/python"
-GOOD="GB74GYKRVFTUQHZ4EHELX37CVEE2SJ6GIOS2G3KF75CBESEPDK3E4ZG5"
-BAD="$(grep -E '^DEMO_ATTACKER_DESTINATION=' "$ROOT/.env" | cut -d= -f2)"
+step "0. A fresh invoice pair for this run"
 RUNDIR="$(mktemp -d)"
-"$VENV" "$ROOT/backend/worker/python/make_invoice.py" "$RUNDIR/clean.pdf" \
-  "$NUM" "5,000.00" USDC "$GOOD" 2027-01-28 >/dev/null
-"$VENV" "$ROOT/backend/worker/python/make_invoice.py" "$RUNDIR/tampered.pdf" \
-  "$NUM" "5,000.00" USDC "$BAD" 2027-01-28 >/dev/null
-echo "   invoice number $NUM — the pair differs only in the payout address"
+trap 'rm -rf "$RUNDIR"' EXIT
+RUN="$(curl -sf -X POST "$BASE/demo/reset")" || {
+  echo "   could not make the demo invoices: $(curl -s -X POST "$BASE/demo/reset")"; exit 1; }
+field() { printf '%s' "$RUN" | python3 -c "import json,sys; print(json.load(sys.stdin)['data']['$1'])"; }
+curl -sf "$BASE/demo/samples/$(field cleanFile)" -o "$RUNDIR/clean.pdf"
+curl -sf "$BASE/demo/samples/$(field tamperedFile)" -o "$RUNDIR/tampered.pdf"
+echo "   invoice number $(field invoiceNumber) — the pair differs only in the payout address"
 
 step "1. Upload the legitimate invoice"
 C="$(upload "$RUNDIR/clean.pdf")"
@@ -91,7 +89,7 @@ print("   refused:", d["error"]["code"]) if not d.get("ok") else print("   UNEXP
 
 step "7. Supplier moves its payout address, signed with ML-DSA-65"
 SID="$(curl -s "$BASE/invoices/$C" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["supplierId"])')"
-NEW="$(grep -E '^DEMO_NEW_DESTINATION=' "$ROOT/.env" | cut -d= -f2)"
+NEW="$(curl -s "$BASE/invoices/$T" | python3 -c 'import json,sys; print(json.load(sys.stdin)["data"]["beneficiary"])')"
 D="$(curl -s -X POST "$BASE/suppliers/$SID/destination-change" \
       -H 'content-type: application/json' -d "{\"newDestination\":\"$NEW\"}")"
 echo "$D" | python3 -c '
@@ -100,14 +98,22 @@ d=json.load(sys.stdin)
 print("   ERR", d["error"]["code"], d["error"]["message"][:90]) if not d.get("ok") else print("   pending ->", d["data"]["pending"]["newDestination"])'
 tx "$(echo "$D" | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["data"]["txHash"] if d.get("ok") else "")' 2>/dev/null)"
 
-step "8. Reconciliation — document vs registry vs ledger"
+step "8. The buyer accepts the new address, and only then does it count"
+A2="$(curl -s -X POST "$BASE/suppliers/$SID/destination-change/approve" -H 'content-type: application/json' -d '{}')"
+echo "$A2" | python3 -c '
+import json,sys
+d=json.load(sys.stdin)
+print("   ERR", d["error"]["code"], d["error"]["message"][:90]) if not d.get("ok") else print("   registry now pays", d["data"]["destination"])'
+tx "$(echo "$A2" | python3 -c 'import json,sys;d=json.load(sys.stdin);print(d["data"]["txHash"] if d.get("ok") else "")' 2>/dev/null)"
+
+step "9. Reconciliation — document vs registry vs ledger"
 curl -s "$BASE/reconciliation" | python3 -c '
 import json, sys
 s = json.load(sys.stdin)["data"]["summary"]
 print("   invoices", s["total"], "| settled", s["settled"], "| blocked", s["blocked"])
 print("   value protected:", format(int(s["valueProtectedMinor"]) / 10**7, ",.2f"), "USDC")'
 
-step "9. Audit trail"
+step "10. Audit trail"
 curl -s "$BASE/audit" | python3 -c '
 import json,sys
 for e in json.load(sys.stdin)["data"]["entries"][:8]:
@@ -115,5 +121,4 @@ for e in json.load(sys.stdin)["data"]["entries"][:8]:
     print("  ", e["createdAt"][11:19], e["action"].ljust(28), h)'
 
 echo
-rm -rf "$RUNDIR"
 echo "Done. Every hash above is verifiable on stellar.expert."

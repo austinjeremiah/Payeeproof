@@ -28,6 +28,7 @@ const ROUTES: Array<[string, string, unknown?]> = [
   ['POST', `/api/v1/suppliers/${SID}/destination-change`, { newDestination: DEST, nonce: 1 }],
   ['POST', `/api/v1/suppliers/${SID}/destination-change/approve`, {}],
   ['POST', `/api/v1/suppliers/${SID}/suspend`, {}],
+  ['POST', `/api/v1/suppliers/${SID}/reactivate`, {}],
   ['GET', '/api/v1/invoices'],
   ['GET', `/api/v1/invoices/${CLEAN}`],
   ['GET', `/api/v1/invoices/${CLEAN}/document`],
@@ -44,6 +45,9 @@ const ROUTES: Array<[string, string, unknown?]> = [
   ['GET', '/api/v1/reconciliation'],
   ['GET', '/api/v1/audit'],
   ['GET', '/api/v1/agent/catalog'],
+  ['GET', '/api/v1/demo'],
+  ['GET', '/api/v1/demo/samples/northwind-clean.pdf'],
+  ['POST', '/api/v1/demo/reset'],
 ];
 
 describe('every §10 route is registered', () => {
@@ -84,6 +88,14 @@ describe('the block', () => {
     // address is itself the first fraud signal.
     expect(clean.invoiceHash).not.toBe(bad.invoiceHash);
     expect(clean.invoiceHash).toMatch(/^[0-9a-f]{64}$/);
+  });
+});
+
+describe('private payments', () => {
+  it('are refused, not quietly paid in public', async () => {
+    const res = await app.inject({ method: 'POST', url: `/api/v1/invoices/${CLEAN}/pay`, payload: { mode: 'confidential' } });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe('CONFIDENTIAL_UNAVAILABLE');
   });
 });
 

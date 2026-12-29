@@ -63,6 +63,7 @@ check POST "/suppliers/$SUPPLIER_ID/keys" 200 '{}'
 check POST "/suppliers/$SUPPLIER_ID/destination-change" 200 "{\"newDestination\":\"$DEST\",\"nonce\":1}"
 check POST "/suppliers/$SUPPLIER_ID/destination-change/approve" 200 '{}'
 check POST "/suppliers/$SUPPLIER_ID/suspend" 200 '{}'
+check POST "/suppliers/$SUPPLIER_ID/reactivate" 200 '{}'
 
 echo "-- invoices --"
 SMOKE_PDF="$(mktemp -t smoke-invoice).pdf"
@@ -100,6 +101,8 @@ check GET  "/audit?invoiceId=$CLEAN_INVOICE" 200
 
 echo "-- agent payments --"
 check GET  "/agent/catalog" 200
+check GET  "/demo" 200
+check POST "/demo/reset" 200 '{}'
 check GET  "/agent/supplier-verification/$SUPPLIER_ID" 402
 check GET  "/agent/supplier-verification/$SUPPLIER_ID" 200 "" -H 'x-payment: smoke-receipt'
 

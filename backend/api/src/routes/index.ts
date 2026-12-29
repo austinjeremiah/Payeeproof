@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { agentRoutes } from './agent.js';
 import { auditRoutes } from './audit.js';
 import { configRoutes } from './config.js';
+import { demoRoutes } from './demo.js';
 import { invoiceRoutes } from './invoices.js';
 import { rateRoutes } from './rates.js';
 import { reconRoutes } from './reconciliation.js';
@@ -23,5 +24,6 @@ export async function registerRoutes(app: FastifyInstance) {
     auditRoutes(app),
     agentRoutes(app),
     streamRoutes(app),
+    demoRoutes(app),
   ]);
 }

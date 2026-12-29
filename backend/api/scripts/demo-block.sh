@@ -8,13 +8,21 @@
 set -uo pipefail
 
 BASE="${API_BASE:-http://localhost:3001/api/v1}"
-ROOT="$(cd "$(dirname "$0")/../../.." && pwd)"
-CLEAN="$ROOT/backend/fixtures/invoices/northwind-clean.pdf"
-TAMPERED="$ROOT/backend/fixtures/invoices/northwind-tampered.pdf"
+DIR="$(mktemp -d)"
+trap 'rm -rf "$DIR"' EXIT
+CLEAN="$DIR/clean.pdf"
+TAMPERED="$DIR/tampered.pdf"
 
-for f in "$CLEAN" "$TAMPERED"; do
-  [ -f "$f" ] || { echo "missing $f — run the invoice generator first"; exit 1; }
-done
+# A new invoice number each time: the registry on-chain accepts each one once.
+RUN="$(curl -sf -X POST "$BASE/demo/reset")" || {
+  echo "could not make the demo invoices. Is the API running? $(curl -s -X POST "$BASE/demo/reset")"; exit 1; }
+sample() {
+  local name
+  name="$(printf '%s' "$RUN" | python3 -c "import json,sys; print(json.load(sys.stdin)['data']['$1'])")"
+  curl -sf "$BASE/demo/samples/$name" -o "$2"
+}
+sample cleanFile "$CLEAN"
+sample tamperedFile "$TAMPERED"
 
 upload() {
   curl -s -F "file=@$1;type=application/pdf" "$BASE/invoices" |
@@ -51,7 +59,7 @@ C="$(upload "$CLEAN")"; CS="$(wait_settled "$C")"
 echo "  status: $CS"; show "$C"
 
 echo
-echo "▸ uploading the tampered copy — same supplier, same amount, attacker's address"
+echo "▸ uploading the tampered copy — same supplier, same amount, another address"
 T="$(upload "$TAMPERED")"; TS="$(wait_settled "$T")"
 echo "  status: $TS"; show "$T"
 
