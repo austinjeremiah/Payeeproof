@@ -52,10 +52,17 @@ the API and the worker. Nothing else to configure — the committed
 Then, to watch the fraud block happen:
 
 ```bash
-pnpm -F @payeeproof/api demo:block     # uploads both invoices, asserts the result
+pnpm -F @payeeproof/api demo:full      # the whole story, printing every tx hash
+pnpm -F @payeeproof/api demo:block     # just the block, with assertions
 pnpm -F @payeeproof/api smoke          # every route in the API contract
 pnpm test                              # the full test suite
 ```
+
+`demo:full` walks all nine steps against live testnet contracts: upload,
+approve, pay, upload the tampered copy, watch it refused at both approve and
+pay, move the payout address with an ML-DSA-65 signature, then reconcile. It
+renders a fresh invoice number each run, so it is repeatable — reusing one is
+correctly rejected as a duplicate by the on-chain registry.
 
 ### Environment variables
 
@@ -94,6 +101,8 @@ The transactions that matter, newest first. Full logs:
 |---|---|
 | **Payout address change signed with ML-DSA-65, verified on-chain** | [`d39d4f09…`](https://stellar.expert/explorer/testnet/tx/d39d4f09fda46084844532e3fa12ac1ccc125d44756b3940654283523439c890) |
 | **The same change, signed from TypeScript by this API** | [`da6f8895…`](https://stellar.expert/explorer/testnet/tx/da6f889587c6e4db745c2a418fcaf64f499ab9d2c4830927c1caf747ff83b247) |
+| **Invoice approved by this API — `payment_policy.evaluate`** | [`e004f066…`](https://stellar.expert/explorer/testnet/tx/e004f066b55d7d1ee9290916893ec968cd5270d2dbe296f94d943d6a2a27f1dd) |
+| **5,000.00 USDC settled by this API — `settlement.execute_payment`** | [`b1fad096…`](https://stellar.expert/explorer/testnet/tx/b1fad09616e1be990cd2bf6d48f346035b912ce787ee105239dfde8d9fb154de) |
 | Buyer approves the payout address change | [`0439c448…`](https://stellar.expert/explorer/testnet/tx/0439c44892cc6a1dd415ab47592ebd3800785091099078a152a60e23343d87ea) |
 | **Policy refuses the tampered invoice, `BENEFICIARY_MISMATCH`** | [`dcf9f31b…`](https://stellar.expert/explorer/testnet/tx/dcf9f31bf3c4f982e6f9d9faae916ab339b8a94656b2eae5177314e5c3d456e3) |
 | Policy allows the clean $5,000 invoice | [`2579f29c…`](https://stellar.expert/explorer/testnet/tx/2579f29c06ed7cf4f872b186c52182e164ca35f4f33c4e9930837be0e7415675) |
