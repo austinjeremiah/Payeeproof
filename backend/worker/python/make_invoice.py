@@ -5,63 +5,147 @@ The clean and tampered copies must differ in EXACTLY ONE field — the payout
 address — so the demo is honest: real invoice fraud is a one-field change.
 
   python make_invoice.py out.pdf NW-2026-0481 "5,000.00" USDC G... 2027-01-28
+
+The layout matters for the demo: the payout address sits in its own boxed
+"Remittance" block, so an audience can see at a glance which field differs
+between the two copies without reading the whole page.
 """
 import sys
 
 import pymupdf
 
-W, H = 595, 842  # A4 points
+W, H = 595, 842  # A4
+MARGIN = 54
+RIGHT = W - MARGIN
+
+INK = (0.09, 0.11, 0.15)
+MUTED = (0.42, 0.46, 0.53)
+RULE = (0.84, 0.86, 0.90)
+ACCENT = (0.05, 0.36, 0.72)
+PANEL = (0.96, 0.97, 0.99)
+
+SUPPLIER = "Northwind Components Ltd"
+ADDRESS = ["Unit 4, Fenchurch Industrial Estate", "Manchester M12 4AB, United Kingdom"]
+TAX_ID = "GB-1234567"
+
+LINES = [
+    ("Precision bearing assemblies, type NW-440", "200", "21.00", "4,200.00"),
+    ("Hardened steel housings, type NW-118", "40", "16.25", "650.00"),
+    ("Freight and handling", "1", "150.00", "150.00"),
+]
 
 
 def render(path, number, amount, currency, beneficiary, due):
     doc = pymupdf.open()
     page = doc.new_page(width=W, height=H)
-    x = 56
-    y = 72
 
-    def line(text, size=10, dy=16, bold=False):
-        nonlocal y
-        page.insert_text(
-            (x, y), text, fontsize=size,
-            fontname="hebo" if bold else "helv",
-        )
-        y += dy
+    def text(x, y, s, size=9.5, bold=False, color=INK, align=None):
+        """align='right' right-aligns at x; otherwise x is the left edge."""
+        font = "hebo" if bold else "helv"
+        if align == "right":
+            x -= pymupdf.get_text_length(s, fontname=font, fontsize=size)
+        page.insert_text((x, y), s, fontsize=size, fontname=font, color=color)
 
-    line("Northwind Components Ltd", 18, 26, bold=True)
-    line("Unit 4, Fenchurch Industrial Estate, Manchester M12 4AB, United Kingdom")
-    line("VAT / Tax ID: GB-1234567")
+    def rule(y, x0=MARGIN, x1=RIGHT, color=RULE, width=0.7):
+        page.draw_line(pymupdf.Point(x0, y), pymupdf.Point(x1, y), color=color, width=width)
+
+    # ── header band ──────────────────────────────────────────────────────
+    page.draw_rect(pymupdf.Rect(0, 0, W, 6), color=None, fill=ACCENT)
+
+    y = 86
+    text(MARGIN, y, SUPPLIER, 17, bold=True)
+    text(RIGHT, y, "INVOICE", 17, bold=True, color=ACCENT, align="right")
+    y += 17
+    for ln in ADDRESS:
+        text(MARGIN, y, ln, 8.5, color=MUTED)
+        y += 11
+    text(MARGIN, y, f"VAT / Tax ID: {TAX_ID}", 8.5, color=MUTED)
+
+    # ── meta block, right ────────────────────────────────────────────────
+    my = 112
+    for label, value in (
+        ("Invoice number", number),
+        ("Invoice date", "2026-12-28"),
+        ("Due date", due),
+    ):
+        text(RIGHT - 108, my, label, 8.5, color=MUTED)
+        text(RIGHT, my, value, 9.5, bold=(label == "Invoice number"), align="right")
+        my += 14
+
+    y = 176
+    rule(y)
+
+    # ── bill to ──────────────────────────────────────────────────────────
+    y += 20
+    text(MARGIN, y, "BILL TO", 8, bold=True, color=MUTED)
     y += 14
+    text(MARGIN, y, "PayeeProof Demo Buyer Ltd", 10, bold=True)
+    y += 12
+    text(MARGIN, y, "1 Finsbury Avenue, London EC2M 2PF", 8.5, color=MUTED)
 
-    line("INVOICE", 14, 22, bold=True)
-    line(f"Invoice Number: {number}")
-    line("Invoice Date: 2026-12-28")
-    line(f"Due Date: {due}")
+    # ── line items ───────────────────────────────────────────────────────
+    y += 34
+    col_qty, col_unit, col_amt = RIGHT - 210, RIGHT - 120, RIGHT
+    text(MARGIN, y, "DESCRIPTION", 8, bold=True, color=MUTED)
+    text(col_qty, y, "QTY", 8, bold=True, color=MUTED, align="right")
+    text(col_unit, y, "UNIT", 8, bold=True, color=MUTED, align="right")
+    text(col_amt, y, "AMOUNT", 8, bold=True, color=MUTED, align="right")
+    y += 7
+    rule(y)
+
+    for desc, qty, unit, amt in LINES:
+        y += 19
+        text(MARGIN, y, desc, 9.5)
+        text(col_qty, y, qty, 9.5, align="right")
+        text(col_unit, y, unit, 9.5, align="right")
+        text(col_amt, y, amt, 9.5, align="right")
+
+    y += 13
+    rule(y)
+
+    # ── total ────────────────────────────────────────────────────────────
+    y += 24
+    page.draw_rect(
+        pymupdf.Rect(RIGHT - 250, y - 17, RIGHT, y + 11), color=None, fill=PANEL
+    )
+    text(RIGHT - 238, y, "TOTAL PAYABLE", 9, bold=True, color=MUTED)
+    text(RIGHT - 12, y, f"{currency} {amount}", 13, bold=True, color=ACCENT, align="right")
+
+    # ── remittance panel: the field the demo is about ────────────────────
+    y += 52
+    panel_top = y - 18
+    panel_bottom = y + 74
+    page.draw_rect(
+        pymupdf.Rect(MARGIN, panel_top, RIGHT, panel_bottom),
+        color=RULE, fill=(0.995, 0.995, 1.0), width=0.8,
+    )
+    page.draw_line(
+        pymupdf.Point(MARGIN, panel_top), pymupdf.Point(MARGIN, panel_bottom),
+        color=ACCENT, width=2.5,
+    )
+
+    text(MARGIN + 14, y, "REMITTANCE DETAILS", 8, bold=True, color=MUTED)
+    y += 16
+    text(MARGIN + 14, y, "Settlement currency", 8.5, color=MUTED)
+    text(MARGIN + 150, y, currency, 9.5)
     y += 14
-
-    line("Bill To:", 10, 16, bold=True)
-    line("PayeeProof Demo Buyer Ltd")
-    line("1 Finsbury Avenue, London EC2M 2PF")
-    y += 18
-
-    line("Description                                      Qty        Amount", 10, 18, bold=True)
-    page.draw_line(pymupdf.Point(x, y - 6), pymupdf.Point(W - x, y - 6))
-    line("Precision bearing assemblies, type NW-440          200     4,200.00")
-    line("Hardened steel housings, type NW-118                40       650.00")
-    line("Freight and handling                                 1       150.00")
-    page.draw_line(pymupdf.Point(x, y + 2), pymupdf.Point(W - x, y + 2))
+    text(MARGIN + 14, y, "Network", 8.5, color=MUTED)
+    text(MARGIN + 150, y, "Stellar", 9.5)
     y += 14
-    line(f"Total Payable: {currency} {amount}", 12, 24, bold=True)
-
-    y += 10
-    line("Remittance Details", 10, 18, bold=True)
-    line(f"Settlement Currency: {currency}")
-    line("Network: Stellar")
-    line("Payment Destination:", 10, 14)
+    text(MARGIN + 14, y, "Payment destination", 8.5, color=MUTED)
+    y += 15
     # The one field that differs between the clean and tampered copies.
-    line(beneficiary, 9, 20)
-    y += 8
-    line("Please settle by the due date. Reference the invoice number with payment.", 8)
-    line("Registered in England and Wales. Company No. 04418872.", 8)
+    text(MARGIN + 14, y, beneficiary, 9, bold=True)
+
+    # ── footer ───────────────────────────────────────────────────────────
+    y = H - 74
+    rule(y)
+    y += 16
+    text(MARGIN, y, "Please settle by the due date and quote the invoice number with payment.",
+         8, color=MUTED)
+    y += 11
+    text(MARGIN, y, "Northwind Components Ltd · Registered in England and Wales · Company No. 04418872",
+         7.5, color=MUTED)
 
     doc.save(path)
     doc.close()
