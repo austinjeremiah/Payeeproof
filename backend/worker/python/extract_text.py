@@ -6,6 +6,9 @@ Tesseract only when the text layer is effectively empty. Most real invoices are
 digital PDFs with a text layer, and running Tesseract on those is both slower
 and *less* accurate.
 
+Without the Tesseract program, a scan comes back with no text and engine
+"vision": the page image is still there for the vision model to read.
+
 Note: imports `pymupdf`, not the legacy `fitz` alias, which PyMuPDF 2.3
 deprecates with a FutureWarning.
 """
@@ -46,6 +49,15 @@ def from_image(path):
     return pytesseract.image_to_string(Image.open(path))
 
 
+def ocr(read, path):
+    import pytesseract
+
+    try:
+        return read(path), "tesseract"
+    except pytesseract.TesseractNotFoundError:
+        return "", "vision"
+
+
 def page_png_base64(path, mime, dpi=150, max_pages=1):
     """Render the first page(s) to PNG for the vision model.
 
@@ -83,11 +95,9 @@ def main():
             text = from_pdf_text_layer(path)
             engine = "pymupdf"
             if len(text.strip()) < MIN_CHARS:
-                text = from_pdf_ocr(path)
-                engine = "tesseract"
+                text, engine = ocr(from_pdf_ocr, path)
         else:
-            text = from_image(path)
-            engine = "tesseract"
+            text, engine = ocr(from_image, path)
 
         images = page_png_base64(path, mime)
         print(

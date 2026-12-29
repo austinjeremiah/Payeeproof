@@ -62,7 +62,7 @@ export const Extraction = z.object({
   beneficiary: z.string().nullable(),
   dueDate: z.string().nullable(),
   confidence: z.number().min(0).max(1),
-  engine: z.enum(['pymupdf', 'tesseract', 'hybrid']),
+  engine: z.enum(['pymupdf', 'tesseract', 'vision', 'hybrid']),
   rawText: z.string().optional(),
 });
 export type Extraction = z.infer<typeof Extraction>;

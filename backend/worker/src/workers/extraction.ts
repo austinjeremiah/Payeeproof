@@ -42,6 +42,9 @@ export async function extractText(filePath: string, mimeType: string) {
     | { ok: true; engine: string; text: string; pageImages: string[] }
     | { ok: false; error: string };
   if (!parsed.ok) throw new Error(`text extraction failed: ${parsed.error}`);
+  if (parsed.engine === 'vision' && !hasVisionModel()) {
+    throw new Error('this document is a picture: install Tesseract or set LLM_API_KEY to read it');
+  }
   return parsed;
 }
 

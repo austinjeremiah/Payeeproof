@@ -23,9 +23,9 @@ const isStellarAddress = (a: string) =>
  * The vision model supplies the fields; the text layer cross-checks the one
  * that can lose money.
  *
- * A payout address is a 56-character base32 string with no redundancy, so a
- * single transposed character is both undetectable by eye and fatal. PyMuPDF
- * reproduces it exactly; a vision model can drop a character. Where the text
+ * A payout address is 56 base32 characters that nobody can check by eye.
+ * PyMuPDF reproduces it exactly; a vision model can misread one. The address
+ * carries a checksum, so a misread one is dropped, never paid. Where the text
  * layer found exactly one valid address, that spelling wins — and if the model
  * read a *different* address, that disagreement is recorded and drops
  * confidence, because it means the document is ambiguous about who gets paid.
