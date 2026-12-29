@@ -2280,6 +2280,9 @@ attestation. Payment tx hash recorded.
 
 ## Phase B10 — Prover service (UltraHonk) ⟂
 
+> ⚠️ **The circuit's inputs are different now,** and the commitment is an output: see
+> [`BACKEND-A-CHANGES.md`](BACKEND-A-CHANGES.md) section 1.6.
+
 ### B10.1 Keep proving out of the API process
 
 Proof generation is CPU-heavy and will block the event loop. Run it in the worker,
@@ -2382,6 +2385,10 @@ export async function verifyOnChain(proofHex: string, publicInputsHex: string) {
 ---
 
 ## Phase B11 — Confidential token flows ⟂
+
+> ⚠️ **Pay through `confidential_settlement`, and don't submit these invoices on-chain.**
+> The code in B11.3 has the wrong arguments. A version that works is in
+> [`BACKEND-A-CHANGES.md`](BACKEND-A-CHANGES.md) section 1.9.
 
 **Cut this first if the clock is against you.** If you keep it, keep it narrow:
 `register` → `deposit` → `confidential_transfer`, plus an auditor read.
