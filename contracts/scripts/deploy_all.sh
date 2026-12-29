@@ -6,8 +6,8 @@
 #                           project, or to start the demo again from zero
 #
 # The four main contracts belong together, so their addresses are saved only
-# after all of them are deployed and connected. The same goes for the confidential
-# ones. If a run fails halfway, just run it again.
+# after all of them are deployed and connected. If a run fails halfway, just run it
+# again.
 #
 # The tools have no owner and hold no data, so --fresh keeps using the same ones.
 . "$(dirname "$0")/lib.sh"
@@ -35,7 +35,8 @@ missing() {
 {
   NEW_MAIN=${FRESH:-$(missing $MAIN)}
   NEW_TOOLS=$(missing $TOOLS)
-  NEW_CONFIDENTIAL=${NEW_MAIN:-$(missing $CONFIDENTIAL)}
+  NEW_CONFIDENTIAL=$(missing $CONFIDENTIAL)
+  [ -z "$NEW_MAIN" ] || NEW_CONFIDENTIAL=$CONFIDENTIAL
 }
 
 if [ -z "$NEW_MAIN$NEW_TOOLS$NEW_CONFIDENTIAL" ]; then
@@ -134,26 +135,30 @@ fi
 
 # ── Payments with hidden amounts ──────────────────────────────────────────
 # The auditor registry and the token are OpenZeppelin's, already uploaded by
-# build_confidential.sh. The token wraps our USDC, one to one.
-if [ -n "$NEW_CONFIDENTIAL" ]; then
-  AUDITOR=$(send "Deploy \`confidential_auditor\`" contract deploy \
-    --wasm-hash "$(book .external.confidential_auditor_wasm_hash)" --source payeeproof-admin \
-    -- --admin "$ADMIN" --manager "$ADMIN")
-  # sac_passthrough: whoever the USDC issuer freezes can't use this token either
-  TOKEN=$(send "Deploy \`confidential_token\`" contract deploy \
-    --wasm-hash "$(book .external.confidential_compliant_token_wasm_hash)" --source payeeproof-admin \
-    -- --admin "$ADMIN" --underlying_asset "$(book .external.usdc_sac)" \
-    --verifier "$(book .ours.confidential_verifier)" --auditor "$AUDITOR" \
-    --compliance '{"policy":null,"sac_passthrough":true}')
-  # Cooldown 0 for the demo, like the payment policy (see backend/README.md)
-  PAYMENTS=$(deploy confidential_settlement --registry "$(book .ours.supplier_registry)" \
-    --invoices "$(book .ours.invoice_registry)" --token "$TOKEN" --cooldown_secs 0)
-  jq --arg auditor "$AUDITOR" --arg token "$TOKEN" --arg payments "$PAYMENTS" '
-    .ours.confidential_auditor = $auditor
-    | .ours.confidential_token = $token
-    | .ours.confidential_settlement = $payments' "$BOOK" >"$TMP/book"
-  cat "$TMP/book" >"$BOOK"
-fi
+# build_confidential.sh. The token wraps our USDC, one to one. Each contract needs
+# the one before it, and each is saved right away.
+for name in $NEW_CONFIDENTIAL; do
+  case $name in
+    confidential_auditor)
+      ID=$(send "Deploy \`$name\`" contract deploy --source payeeproof-admin \
+        --wasm-hash "$(book .external.confidential_auditor_wasm_hash)" \
+        -- --admin "$ADMIN" --manager "$ADMIN")
+      ;;
+    confidential_token) # sac_passthrough: a wallet the USDC issuer freezes can't use this either
+      ID=$(send "Deploy \`$name\`" contract deploy --source payeeproof-admin \
+        --wasm-hash "$(book .external.confidential_compliant_token_wasm_hash)" \
+        -- --admin "$ADMIN" --underlying_asset "$(book .external.usdc_sac)" \
+        --verifier "$(book .ours.confidential_verifier)" --auditor "$(book .ours.confidential_auditor)" \
+        --compliance '{"policy":null,"sac_passthrough":true}')
+      ;;
+    confidential_settlement) # Cooldown 0 for the demo, like the payment policy
+      ID=$(deploy "$name" --registry "$(book .ours.supplier_registry)" \
+        --invoices "$(book .ours.invoice_registry)" \
+        --token "$(book .ours.confidential_token)" --cooldown_secs 0)
+      ;;
+  esac
+  save ".ours.$name" "$ID"
+done
 
 say "Deployed. Run contracts/scripts/seed.sh next."
 [ -z "$FRESH" ] || say "$BOOK now points to your new set. Commit it only if the whole team should switch."

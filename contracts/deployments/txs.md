@@ -5,6 +5,7 @@ the README's verification section is built from this file.
 
 | When (UTC) | What | Tx hash | Explorer |
 |---|---|---|---|
+| 2026-12-28 20:12 | Deploy `confidential_settlement` | `946692da356e3c4f728b94d9c8ec116620c2f98537aa3e8672455f7cc6bc8c4b` | [view](https://stellar.expert/explorer/testnet/tx/946692da356e3c4f728b94d9c8ec116620c2f98537aa3e8672455f7cc6bc8c4b) |
 | 2026-12-28 20:07 | The supplier takes 5,000 USDC out (this amount is public) | `df5884533324da356434e90ef0fe358ecc8b5c9ddb633fa335cf4374f7c5a248` | [view](https://stellar.expert/explorer/testnet/tx/df5884533324da356434e90ef0fe358ecc8b5c9ddb633fa335cf4374f7c5a248) |
 | 2026-12-28 20:06 | **The buyer pays the supplier, amount hidden, `confidential_payment`** | `f4393880c1c037d8e383b05f57ecabdd00fe2633f8ef734ee78e5503a207571f` | [view](https://stellar.expert/explorer/testnet/tx/f4393880c1c037d8e383b05f57ecabdd00fe2633f8ef734ee78e5503a207571f) |
 | 2026-12-28 20:06 | The buyer moves 8,000 USDC into the confidential token (this amount is public) | `da24d0037e64745e693461d76a487f986bf6d0909d34320cbf0a3b271050307c` | [view](https://stellar.expert/explorer/testnet/tx/da24d0037e64745e693461d76a487f986bf6d0909d34320cbf0a3b271050307c) |
