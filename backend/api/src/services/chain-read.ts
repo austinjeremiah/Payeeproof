@@ -9,7 +9,7 @@ import {
 } from '@stellar/stellar-sdk';
 import { NETWORK_PASSPHRASE, server } from '../chain.js';
 import { env } from '../env.js';
-import { withTimeout } from '../util/timeout.js';
+import { retryWhenBusy, withTimeout } from '../util/timeout.js';
 
 /**
  * Read-only views of Backend A's contracts.
@@ -44,7 +44,19 @@ export class ContractCallError extends Error {
   }
 }
 
-function bytes32(hex: string) {
+/** Sent, but not confirmed in time. It may still go through. */
+export class ChainTimeoutError extends ContractCallError {
+  constructor(readonly txHash: string) {
+    super(`timed out waiting for ${txHash}`, null);
+  }
+}
+
+export function contractErrorCode(error: string): number | null {
+  const code = error.match(/Error\(Contract,\s*#(\d+)\)/)?.[1];
+  return code ? Number(code) : null;
+}
+
+export function bytes32(hex: string) {
   const buf = Buffer.from(hex, 'hex');
   if (buf.length !== 32) throw new Error(`expected 32-byte hex, got ${buf.length} bytes`);
   return nativeToScVal(buf, { type: 'bytes' });
@@ -65,15 +77,12 @@ export async function simulateRead<T>(
     .setTimeout(30)
     .build();
 
-  const sim = await withTimeout(
-    server.simulateTransaction(tx),
-    SIM_TIMEOUT_MS,
-    `${method} simulation`,
+  const sim = await retryWhenBusy(() =>
+    withTimeout(server.simulateTransaction(tx), SIM_TIMEOUT_MS, `${method} simulation`),
   );
 
   if (rpc.Api.isSimulationError(sim)) {
-    const code = sim.error.match(/Error\(Contract,\s*#(\d+)\)/)?.[1];
-    throw new ContractCallError(sim.error, code ? Number(code) : null);
+    throw new ContractCallError(sim.error, contractErrorCode(sim.error));
   }
   const retval = sim.result?.retval;
   if (!retval) throw new ContractCallError(`${method} returned nothing`, null);
@@ -128,6 +137,25 @@ export const registryRead = {
     }
   },
 
+  /** The change the supplier signed and the buyer has not approved yet. */
+  async getPendingChange(
+    supplierIdHex: string,
+  ): Promise<{ newDestination: string; nonce: bigint; requestedAt: Date } | null> {
+    if (!this.available()) return null;
+    const raw = await simulateRead<Record<string, unknown> | null>(
+      requireContract('supplier_registry'),
+      'get_pending_change',
+      [bytes32(supplierIdHex)],
+    );
+    return raw
+      ? {
+          newDestination: String(raw.new_destination),
+          nonce: BigInt(String(raw.nonce)),
+          requestedAt: new Date(Number(raw.requested_at) * 1000),
+        }
+      : null;
+  },
+
   async getDestination(supplierIdHex: string): Promise<string | null> {
     if (!this.available()) return null;
     try {
@@ -161,5 +189,14 @@ export const invoiceRead = {
       // A read failure must not masquerade as "this is a duplicate".
       return false;
     }
+  },
+
+  async settled(invoiceHashHex: string): Promise<boolean> {
+    const raw = await simulateRead<Record<string, unknown>>(
+      requireContract('invoice_registry'),
+      'get_invoice',
+      [bytes32(invoiceHashHex)],
+    );
+    return Boolean(raw.settled);
   },
 };

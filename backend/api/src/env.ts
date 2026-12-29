@@ -33,6 +33,8 @@ const schema = z.object({
   REDIS_URL: z.string(),
 
   PLATFORM_SECRET_KEY: z.string().startsWith('S').optional().or(z.literal('')),
+  BUYER_SECRET_KEY: z.string().startsWith('S').optional().or(z.literal('')),
+  AGENT_SECRET_KEY: z.string().startsWith('S').optional().or(z.literal('')),
 
   LLM_API_KEY: z.string().optional().or(z.literal('')),
   LLM_MODEL: z.string().default('claude-sonnet-4-5'),
@@ -51,7 +53,7 @@ const schema = z.object({
   DEMO_SUPPLIER_SEED: z.string().optional().or(z.literal('')),
   DEMO_ATTACKER_DESTINATION: z.string().optional().or(z.literal('')),
   DEMO_NEW_DESTINATION: z.string().optional().or(z.literal('')),
-  DEMO_SIGNER_MODE: z.enum(['passkey', 'platform']).default('passkey'),
+  DEMO_SIGNER_MODE: z.enum(['passkey', 'platform']).default('platform'),
 
   /**
    * Overrides the usdc_sac in backend/contracts/deployments/testnet.json. §6 calls

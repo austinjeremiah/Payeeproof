@@ -8,12 +8,33 @@ export const server = new rpc.Server(env.STELLAR_RPC_URL, {
 
 export const NETWORK_PASSPHRASE = env.STELLAR_NETWORK_PASSPHRASE;
 
-/** The platform account. Testnet only — pays fees and sponsors deploys. */
-export function platformKeypair(): Keypair {
-  if (!env.PLATFORM_SECRET_KEY) {
-    throw new Error('PLATFORM_SECRET_KEY is not set — run scripts/bootstrap-keys.mjs');
+/** This server can read the chain but has no key to sign this with. */
+export class SignerMissingError extends Error {
+  constructor(name: string) {
+    super(`${name} is not set in .env. backend/contracts/scripts/seed.sh writes it.`);
   }
-  return Keypair.fromSecret(env.PLATFORM_SECRET_KEY);
+}
+
+function keypairFrom(name: 'PLATFORM_SECRET_KEY' | 'BUYER_SECRET_KEY' | 'AGENT_SECRET_KEY'): Keypair {
+  const secret = env[name];
+  if (!secret) throw new SignerMissingError(name);
+  return Keypair.fromSecret(secret);
+}
+
+/** Administers the contracts. Testnet only, like the other two. */
+export const platformKeypair = () => keypairFrom('PLATFORM_SECRET_KEY');
+/** The company that pays invoices. Its key stands in for the buyer's passkey in the demo. */
+export const buyerKeypair = () => keypairFrom('BUYER_SECRET_KEY');
+/** The demo's AI agent, which pays for supplier checks from its own wallet. */
+export const agentKeypair = () => keypairFrom('AGENT_SECRET_KEY');
+
+/** The address behind a key, or null if this server doesn't have it. */
+export function addressOf(keypair: () => Keypair): string | null {
+  try {
+    return keypair().publicKey();
+  } catch {
+    return null;
+  }
 }
 
 export type ChainHealth = {

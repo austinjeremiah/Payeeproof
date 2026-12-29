@@ -1,9 +1,9 @@
 import {
-  CONTRACT_ERRORS,
   CreateSupplierBody,
   DestinationChangeBody,
   type Supplier,
 } from '@payeeproof/shared-types';
+import { StrKey } from '@stellar/stellar-sdk';
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '../db.js';
 import { env } from '../env.js';
@@ -12,14 +12,32 @@ import {
   SUPPLIER_ACME,
   SUPPLIER_NORTHWIND,
 } from '../fixtures/index.js';
-import { fail, invalid, notImplemented, ok } from '../reply.js';
+import { chainFail, fail, invalid, ok } from '../reply.js';
 import { audit } from '../services/audit.js';
-import { ContractCallError } from '../services/chain-read.js';
+import { registryRead } from '../services/chain-read.js';
 import { supplierId } from '@payeeproof/mldsa';
-import { nextNonce, signDestinationChange, submitDestinationChange } from '../services/supplier-keys.js';
+import {
+  SupplierKeyMissingError,
+  generateDemoKey,
+  nextNonce,
+  signDestinationChange,
+  submitDestinationChange,
+} from '../services/supplier-keys.js';
+import {
+  approveChange,
+  metadataHash,
+  registerOnChain,
+  setSuspended,
+  syncOrCached,
+} from '../services/suppliers.js';
 import { publish } from '../stream.js';
 
 const ALL: Supplier[] = [SUPPLIER_NORTHWIND, SUPPLIER_ACME];
+
+const isAddress = (a: string) => StrKey.isValidEd25519PublicKey(a) || StrKey.isValidContract(a);
+/** An ML-DSA-65 public key: 1,952 bytes. */
+const isMldsaKey = (key: string) => Buffer.from(key, 'base64url').length === 1952;
+const fixtureTx = 'd39d4f09fda46084844532e3fa12ac1ccc125d44756b3940654283523439c890';
 
 export async function supplierRoutes(app: FastifyInstance) {
   app.post('/api/v1/suppliers', async (req, reply) => {
@@ -28,23 +46,46 @@ export async function supplierRoutes(app: FastifyInstance) {
     if (env.USE_FIXTURES) {
       return ok(reply, { ...SUPPLIER_NORTHWIND, ...pickOverrides(body.data) }, 201);
     }
-    const sid = supplierId(body.data.legalName, body.data.taxId);
-    const existing = await prisma.supplier.findUnique({ where: { supplierId: sid } });
-    if (existing) return fail(reply, 409, 'SUPPLIER_EXISTS', 'Supplier already registered');
+    const { legalName, taxId, payoutDestination, generateKey } = body.data;
+    if (!isAddress(payoutDestination)) {
+      return fail(reply, 422, 'VALIDATION_FAILED', 'The payout address is not a valid Stellar address');
+    }
+    if (body.data.mldsaPublicKey && !isMldsaKey(body.data.mldsaPublicKey)) {
+      return fail(reply, 422, 'VALIDATION_FAILED', 'An ML-DSA-65 public key has 1,952 bytes');
+    }
 
-    const row = await prisma.supplier.create({
-      data: {
-        supplierId: sid,
-        legalName: body.data.legalName,
-        taxId: body.data.taxId,
-        payoutDestination: body.data.payoutDestination,
-        mldsaPublicKey: body.data.mldsaPublicKey ?? null,
-        metadataHash: '00'.repeat(32),
-        status: 'ACTIVE',
-      },
-    });
-    await audit(null, 'system', 'supplier_created', { supplierId: sid });
-    return ok(reply, toSupplierDto(row), 201);
+    const sid = supplierId(legalName, taxId);
+    const existing = await prisma.supplier.findUnique({ where: { supplierId: sid } });
+    if (existing && existing.status !== 'PENDING') {
+      return fail(reply, 409, 'SUPPLIER_EXISTS', 'Supplier already registered');
+    }
+    try {
+      // Registered on-chain but unknown here, for example after a database reset.
+      const onChain = registryRead.available() ? await registryRead.getSupplier(sid) : null;
+      if (onChain && onChain.payoutDestination !== payoutDestination) {
+        return fail(reply, 409, 'SUPPLIER_EXISTS',
+          'This supplier is already registered on-chain with another payout address.');
+      }
+      const mldsaPublicKey =
+        onChain?.mldsaPublicKey ??
+        body.data.mldsaPublicKey ??
+        existing?.mldsaPublicKey ??
+        (generateKey ? await generateDemoKey(sid) : null);
+
+      const data = { payoutDestination, mldsaPublicKey, metadataHash: metadataHash(legalName, taxId) };
+      const row = await prisma.supplier.upsert({
+        where: { supplierId: sid },
+        create: { supplierId: sid, legalName, taxId, status: 'PENDING', ...data },
+        update: data,
+      });
+      if (!existing) await audit(null, 'system', 'supplier_created', { supplierId: sid });
+      if (!mldsaPublicKey) return ok(reply, toSupplierDto(row), 201);
+
+      const { supplier, txHash } = await registerOnChain(row);
+      return ok(reply, { ...toSupplierDto(supplier), txHash }, 201);
+    } catch (e) {
+      return chainFail(reply, e);
+    }
   });
 
   app.get('/api/v1/suppliers', async (req, reply) => {
@@ -84,7 +125,8 @@ export async function supplierRoutes(app: FastifyInstance) {
       }),
       prisma.supplier.count({ where }),
     ]);
-    return ok(reply, { items: rows.map(toSupplierDto), total });
+    const items = (await Promise.all(rows.map(syncOrCached))).map(toSupplierDto);
+    return ok(reply, { items, total });
   });
 
   app.get('/api/v1/suppliers/:supplierId', async (req, reply) => {
@@ -95,20 +137,30 @@ export async function supplierRoutes(app: FastifyInstance) {
     }
     const row = await prisma.supplier.findUnique({ where: { supplierId } });
     if (!row) return fail(reply, 404, 'SUPPLIER_NOT_FOUND', 'Supplier is not registered');
-    return ok(reply, toSupplierDto(row));
+    return ok(reply, toSupplierDto(await syncOrCached(row)));
   });
 
-  /** Dev only — generates a demo ML-DSA-65 keypair. Real suppliers hold their own. */
+  /** Demo only: makes a signing key here and registers the supplier with it. Real suppliers hold their own. */
   app.post('/api/v1/suppliers/:supplierId/keys', async (req, reply) => {
     const { supplierId } = req.params as { supplierId: string };
     if (env.USE_FIXTURES) {
-      return ok(reply, {
-        supplierId,
-        mldsaPublicKey: SUPPLIER_NORTHWIND.mldsaPublicKey,
-        seedRef: `demo:${supplierId}`,
-      });
+      return ok(reply, { ...SUPPLIER_NORTHWIND, supplierId, txHash: fixtureTx });
     }
-    return notImplemented(reply, 'B4', 'Demo keypair generation');
+    const found = await prisma.supplier.findUnique({ where: { supplierId } });
+    if (!found) return fail(reply, 404, 'SUPPLIER_NOT_FOUND', 'Supplier is not registered');
+    const row = await syncOrCached(found);
+    if (row.mldsaPublicKey && row.status !== 'PENDING') {
+      return fail(reply, 409, 'SUPPLIER_EXISTS', 'This supplier already has a signing key');
+    }
+    try {
+      const mldsaPublicKey = row.mldsaPublicKey ?? (await generateDemoKey(supplierId));
+      const { supplier, txHash } = await registerOnChain(
+        await prisma.supplier.update({ where: { id: row.id }, data: { mldsaPublicKey } }),
+      );
+      return ok(reply, { ...toSupplierDto(supplier), txHash });
+    } catch (e) {
+      return chainFail(reply, e);
+    }
   });
 
   app.post('/api/v1/suppliers/:supplierId/destination-change', async (req, reply) => {
@@ -117,20 +169,25 @@ export async function supplierRoutes(app: FastifyInstance) {
     if (env.USE_FIXTURES) {
       return ok(reply, {
         pending: {
+          oldDestination: SUPPLIER_NORTHWIND.payoutDestination,
           newDestination: body.data.newDestination,
           nonce: String(body.data.nonce ?? 1),
           requestedAt: new Date().toISOString(),
         },
         // A real ML-DSA-65 destination-change tx Backend A landed on testnet.
-        txHash: 'd39d4f09fda46084844532e3fa12ac1ccc125d44756b3940654283523439c890',
+        txHash: fixtureTx,
       });
     }
 
     const { supplierId: sid } = req.params as { supplierId: string };
-    const supplier = await prisma.supplier.findUnique({ where: { supplierId: sid } });
-    if (!supplier) {
+    const found = await prisma.supplier.findUnique({ where: { supplierId: sid } });
+    if (!found) {
       return fail(reply, 404, 'SUPPLIER_NOT_FOUND', 'Supplier is not registered');
     }
+    if (!isAddress(body.data.newDestination)) {
+      return fail(reply, 422, 'VALIDATION_FAILED', 'The new payout address is not a valid Stellar address');
+    }
+    const supplier = await syncOrCached(found);
 
     try {
       // Always from the chain, never Postgres: the contract demands
@@ -143,8 +200,8 @@ export async function supplierRoutes(app: FastifyInstance) {
         signature = new Uint8Array(Buffer.from(body.data.signature, 'base64url'));
       } else {
         ({ signature } = await signDestinationChange({
-          supplierDbId: supplier.id,
           supplierIdHex: sid,
+          mldsaPublicKey: supplier.mldsaPublicKey,
           newDestination: body.data.newDestination,
           nonce,
         }));
@@ -170,6 +227,7 @@ export async function supplierRoutes(app: FastifyInstance) {
 
       await audit(null, 'system', 'destination_change_requested', {
         supplierId: sid,
+        oldDestination: supplier.payoutDestination,
         newDestination: body.data.newDestination,
         nonce: nonce.toString(),
         signatureBytes: signature.length,
@@ -181,6 +239,7 @@ export async function supplierRoutes(app: FastifyInstance) {
 
       return ok(reply, {
         pending: {
+          oldDestination: change.oldDestination,
           newDestination: change.newDestination,
           nonce: change.nonce.toString(),
           requestedAt: change.createdAt.toISOString(),
@@ -188,39 +247,50 @@ export async function supplierRoutes(app: FastifyInstance) {
         txHash,
       });
     } catch (e) {
-      const code = e instanceof ContractCallError && e.contractErrorCode
-        ? CONTRACT_ERRORS[e.contractErrorCode] ?? 'CHAIN_ERROR'
-        : 'CHAIN_ERROR';
-      return fail(reply, 409, code, (e as Error).message);
-    }
-  });
-
-  app.post(
-    '/api/v1/suppliers/:supplierId/destination-change/approve',
-    async (_req, reply) => {
-      if (env.USE_FIXTURES) {
-        return ok(reply, {
-          destination: DEMO.attackerDestination,
-          txHash: '0439c44892cc6a1dd415ab47592ebd3800785091099078a152a60e23343d87ea',
-        });
+      if (e instanceof SupplierKeyMissingError) {
+        return fail(reply, 409, 'SUPPLIER_KEY_MISSING', e.message);
       }
-      return notImplemented(reply, 'B8', 'Destination change approval');
-    },
-  );
-
-  app.post('/api/v1/suppliers/:supplierId/suspend', async (_req, reply) => {
-    if (env.USE_FIXTURES) {
-      return ok(reply, { ...SUPPLIER_NORTHWIND, status: 'SUSPENDED' });
+      return chainFail(reply, e);
     }
-    const { supplierId: sid } = _req.params as { supplierId: string };
-    const row = await prisma.supplier.update({
-      where: { supplierId: sid },
-      data: { status: 'SUSPENDED' },
-    }).catch(() => null);
-    if (!row) return fail(reply, 404, 'SUPPLIER_NOT_FOUND', 'Supplier is not registered');
-    await audit(null, 'system', 'supplier_suspended', { supplierId: sid });
-    return ok(reply, toSupplierDto(row));
   });
+
+  app.post('/api/v1/suppliers/:supplierId/destination-change/approve', async (req, reply) => {
+    if (env.USE_FIXTURES) {
+      return ok(reply, {
+        destination: DEMO.attackerDestination,
+        txHash: '0439c44892cc6a1dd415ab47592ebd3800785091099078a152a60e23343d87ea',
+      });
+    }
+    const { supplierId: sid } = req.params as { supplierId: string };
+    const row = await prisma.supplier.findUnique({ where: { supplierId: sid } });
+    if (!row) return fail(reply, 404, 'SUPPLIER_NOT_FOUND', 'Supplier is not registered');
+    try {
+      const approved = await approveChange(row);
+      await publish('supplier.change_approved', { supplierId: sid, newDestination: approved.destination });
+      return ok(reply, approved);
+    } catch (e) {
+      return chainFail(reply, e);
+    }
+  });
+
+  for (const action of ['suspend', 'reactivate'] as const) {
+    const suspended = action === 'suspend';
+    app.post(`/api/v1/suppliers/:supplierId/${action}`, async (req, reply) => {
+      if (env.USE_FIXTURES) {
+        const status = suspended ? 'SUSPENDED' : 'ACTIVE';
+        return ok(reply, { ...SUPPLIER_NORTHWIND, status, txHash: fixtureTx });
+      }
+      const { supplierId: sid } = req.params as { supplierId: string };
+      const row = await prisma.supplier.findUnique({ where: { supplierId: sid } });
+      if (!row) return fail(reply, 404, 'SUPPLIER_NOT_FOUND', 'Supplier is not registered');
+      try {
+        const { supplier, txHash } = await setSuspended(row, suspended);
+        return ok(reply, { ...toSupplierDto(supplier), txHash });
+      } catch (e) {
+        return chainFail(reply, e);
+      }
+    });
+  }
 }
 
 /** Echo back what the caller sent so the UI sees its own input, not Northwind. */

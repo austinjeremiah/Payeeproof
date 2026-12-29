@@ -25,3 +25,16 @@ export async function probe(
     return false;
   }
 }
+
+/** The public testnet RPC refuses calls when it is busy. Those are worth repeating. */
+export async function retryWhenBusy<T>(call: () => Promise<T>): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await call();
+    } catch (e) {
+      const text = `${(e as Error)?.message ?? ''} ${JSON.stringify(e)}`;
+      if (attempt === 5 || !/queue full|retry later|too many|\b(429|502|503)\b|ECONNRESET|fetch failed/i.test(text)) throw e;
+      await new Promise((r) => setTimeout(r, attempt * 700));
+    }
+  }
+}

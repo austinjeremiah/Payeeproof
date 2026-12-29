@@ -1,4 +1,7 @@
+import { CONTRACT_ERRORS } from '@payeeproof/shared-types';
 import type { FastifyReply } from 'fastify';
+import { SignerMissingError } from './chain.js';
+import { ChainTimeoutError, ContractCallError } from './services/chain-read.js';
 
 // The ApiResponse envelope from 00-CONTRACT §10, enforced in one place so no
 // route can invent its own shape.
@@ -25,18 +28,15 @@ export function fail(
   });
 }
 
-/**
- * The route exists and its contract is frozen, but the live implementation
- * lands in a later phase. A 501 with the owning phase is honest and tells
- * Frontend to keep using fixtures; a 404 would imply we had not built it.
- */
-export function notImplemented(reply: FastifyReply, phase: string, what: string) {
-  return fail(
-    reply,
-    501,
-    'NOT_IMPLEMENTED',
-    `${what} is not wired to live data yet (phase ${phase}). Run with USE_FIXTURES=true.`,
-  );
+/** What a failed chain call means to the caller, in the codes of 00-CONTRACT §12. */
+export function chainFail(reply: FastifyReply, e: unknown, details?: unknown) {
+  const message = (e as Error).message;
+  if (e instanceof SignerMissingError) return fail(reply, 503, 'SIGNER_NOT_CONFIGURED', message, details);
+  if (e instanceof ChainTimeoutError) {
+    return fail(reply, 504, 'CHAIN_TIMEOUT', message, { txHash: e.txHash });
+  }
+  const code = e instanceof ContractCallError ? e.contractErrorCode : null;
+  return fail(reply, 409, (code && CONTRACT_ERRORS[code]) || 'CHAIN_ERROR', message, details);
 }
 
 /** Validation failure, shaped per 00-CONTRACT §10 rule 4: HTTP 422 + zod flatten. */

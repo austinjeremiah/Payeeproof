@@ -1,3 +1,6 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { requireContract } from '@payeeproof/contract-clients';
 import {
   destChangeMessage,
@@ -24,40 +27,38 @@ import { submitWithPlatformKey } from './chain-write.js';
  * a design claim, and it is stated as such in the README and the UI.
  */
 
-const PK_BYTES = 1952;
 const SIG_BYTES = 3309;
 const MSG_BYTES = 87;
 
-/** Process-local. Seeds never go to Postgres — only a reference does. */
-const demoSeeds = new Map<string, string>();
+/** Demo signing keys, one file per supplier. Git ignores *.seed, and they never go to Postgres. */
+const KEY_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../../demo-keys');
+const seedFile = (supplierIdHex: string) => join(KEY_DIR, `${supplierIdHex}.seed`);
+const savedSeed = (supplierIdHex: string) =>
+  readFile(seedFile(supplierIdHex), 'utf8').catch(() => null);
 
-export async function generateDemoKey(supplierDbId: string) {
-  const { seed, verifyingKey } = newSupplierKeypair();
-  if (verifyingKey.length !== PK_BYTES) {
-    throw new Error(`bad ML-DSA-65 verifying key length: ${verifyingKey.length}`);
-  }
-  demoSeeds.set(supplierDbId, seed);
-  await prisma.supplier.update({
-    where: { id: supplierDbId },
-    data: {
-      mldsaPublicKey: Buffer.from(verifyingKey).toString('base64url'),
-      mldsaSeedRef: `demo:${supplierDbId}`,
-    },
-  });
-  return { verifyingKey };
+const publicKeyOf = (seed: string) => Buffer.from(verifyingKeyOf(seed)).toString('base64url');
+
+/** The supplier signs its own changes and this server doesn't have its key. */
+export class SupplierKeyMissingError extends Error {}
+
+/** Makes a signing key for a demo supplier and returns the public half. Keeps an existing one. */
+export async function generateDemoKey(supplierIdHex: string): Promise<string> {
+  const saved = await savedSeed(supplierIdHex);
+  if (saved) return publicKeyOf(saved);
+  const { seed } = newSupplierKeypair();
+  await mkdir(KEY_DIR, { recursive: true });
+  await writeFile(seedFile(supplierIdHex), seed, { mode: 0o600, flag: 'wx' });
+  return publicKeyOf(seed);
 }
 
-export function demoSeedFor(supplierDbId: string): string {
-  const seed = demoSeeds.get(supplierDbId) ?? env.DEMO_SUPPLIER_SEED;
-  if (!seed) {
-    throw new Error('no demo seed available — set DEMO_SUPPLIER_SEED or call /keys');
+/** The demo key that belongs to this supplier's registered public key. */
+async function demoSeedFor(supplierIdHex: string, mldsaPublicKey: string | null): Promise<string> {
+  for (const seed of [await savedSeed(supplierIdHex), env.DEMO_SUPPLIER_SEED]) {
+    if (seed && publicKeyOf(seed) === mldsaPublicKey) return seed;
   }
-  return seed;
-}
-
-/** The public key for the demo seed, so we can check it matches the registry. */
-export function demoVerifyingKey(supplierDbId: string): Uint8Array {
-  return verifyingKeyOf(demoSeedFor(supplierDbId));
+  throw new SupplierKeyMissingError(
+    "This server does not hold the supplier's signing key, so the supplier has to send the signature.",
+  );
 }
 
 /**
@@ -94,8 +95,8 @@ export interface SignedDestChange {
  * an opaque host panic; failing here says why.
  */
 export async function signDestinationChange(params: {
-  supplierDbId: string;
   supplierIdHex: string;
+  mldsaPublicKey: string | null;
   newDestination: string;
   nonce: bigint;
 }): Promise<SignedDestChange> {
@@ -108,7 +109,7 @@ export async function signDestinationChange(params: {
     throw new Error(`message must be ${MSG_BYTES} bytes, got ${message.length}`);
   }
 
-  const seed = demoSeedFor(params.supplierDbId);
+  const seed = await demoSeedFor(params.supplierIdHex, params.mldsaPublicKey);
   const signature = signDestChange(seed, message);
   if (signature.length !== SIG_BYTES) {
     throw new Error(`signature must be ${SIG_BYTES} bytes, got ${signature.length}`);
