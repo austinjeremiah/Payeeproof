@@ -42,15 +42,25 @@ git clone <repo> && cd payeeproof
 pnpm demo
 ```
 
-Requires **Node 22.12+**, **pnpm 9**, **Docker**, and Python 3.11+ for the OCR
-step. Takes about three minutes on a cold clone. `pnpm demo` installs, brings
-up Postgres and Redis, migrates, seeds, renders the demo invoices, and starts
-the API and the worker. The committed `.env.example` carries testnet values only.
+Requires **Node 22.12+**, **pnpm 9**, **Docker**, and Python 3.11+ to read PDFs.
+Takes about three minutes on a cold clone. `pnpm demo` installs, brings up
+Postgres and Redis, migrates, seeds, renders the demo invoices, and starts the
+API, the worker and the web app. The committed `.env.example` carries testnet
+values only.
+
+Then open **http://localhost:3000** and press **Run demo**: seven steps that
+upload a real invoice and a tampered copy, show the block, let the supplier sign
+a new address, and pay. The steps up to the block work without keys.
 
 **What works without any keys:** uploading, reading and screening invoices
 against the live contracts, so you can see the fraud block. Invoices are then
 read from the PDF's own text. Add an OpenAI key as `LLM_API_KEY` to have a
-vision model read the page as well, which scans need.
+vision model read the page as well: that is one paid request per uploaded invoice.
+
+**Scans and photos** have no text to read. Install
+[Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) for them.
+With only an AI key the model reads the page, but in our tests it misread the
+56-character address. Its checksum gives that away, so the invoice is blocked.
 
 **Approving and paying needs signing keys.** Ours are not in the repo. To get
 your own contracts, wallets and test USDC in one go, with Rust and the
@@ -62,9 +72,13 @@ pnpm chain:seed                 # wallets, test USDC, the demo supplier; fills i
 ```
 
 > If ports 5432 or 6379 are already in use on your machine, `pnpm demo` picks
-> the next free ports and writes them into `.env` for you.
+> the next free ports and writes them into `.env` for you. If 3000 is taken, the
+> web app moves too: the banner at the end shows its address.
 
-Then, to watch the fraud block happen:
+**Just want to look at the web app?** It also runs alone on sample data, with no
+Docker, keys or chain: see [`frontend/README.md`](frontend/README.md).
+
+The same story from the terminal:
 
 ```bash
 pnpm -F @payeeproof/api demo:full      # the whole story, printing every tx hash
@@ -186,10 +200,11 @@ gap.
   Rust and TypeScript against shared test vectors.
 - ✅ **AI invoice extraction with a vision model.** The page is rendered and
   read by an OpenAI model through Mastra, with the PDF text layer supplied
-  alongside it. The text layer decides the *spelling* of the payout address —
-  56 base32 characters with no checksum, where one transposed character is
-  invisible and fatal — while the model decides *which* address is the payment
-  destination. A disagreement between them lowers confidence and is recorded.
+  alongside it. The text layer decides the *spelling* of the payout address, 56
+  characters that nobody can check by eye, while the model decides *which*
+  address is the payment destination. An address that fails Stellar's checksum is
+  dropped, so a misread one is never paid. A disagreement between them lowers
+  confidence and is recorded.
 - ✅ **Fraud screening, all seven finding codes**, screened against live chain
   state.
 - ✅ **The block**: a tampered invoice is refused off-chain and on-chain.
@@ -200,6 +215,12 @@ gap.
   that pool does not take our test USDC.
 - ✅ **Reconciliation and a verifiable audit trail** — every row with a
   transaction hash links to the explorer.
+- ✅ **Web app**: suppliers, invoices, approvals, treasury, agent payments,
+  reconciliation and audit trail, all reading the live API and testnet.
+- ⚠️ **Approving with a passkey**: the web app has the passkey wallet code, but
+  the API has no routes for browser-signed transactions yet. In the demo the
+  server signs with the buyer's testnet key, and the app says "demo key" wherever
+  that happens.
 - ⚠️ **Confidential payments**: amounts are hidden from the ledger; **sender
   and recipient addresses stay public by design**, for compliance. This
   release's verifier accepts the **non-zero-knowledge** UltraHonk form, so we
@@ -215,9 +236,6 @@ gap.
   `^0.6`, so the two cannot share a process.
 - ⚠️ **CCTP**: the API looks up Circle's attestation and can mint on Stellar. The
   burn leg needs funds on a second chain, so no full transfer was made.
-- ❌ **Web frontend**: not built. The API is complete and documented, and every
-  route returns typed fixtures with `USE_FIXTURES=true`, but there is no UI in
-  this repo. Use the API and the demo scripts.
 - ❌ **Not built**: multi-tenant auth, mainnet deployment, audited key custody.
 
 Key custody in the demo is a demo affordance, not a design claim. The server
@@ -229,6 +247,7 @@ own.
 
 ```
 backend/        contracts, API, worker, prover and shared packages (backend/README.md)
+frontend/       the web app, Next.js (frontend/README.md)
 Docs/           00-CONTRACT.md: what the three parts agreed on
 ```
 

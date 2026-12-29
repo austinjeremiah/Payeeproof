@@ -9,8 +9,15 @@ pnpm demo
 ```
 
 Installs, starts Postgres + Redis, migrates, seeds, renders the demo invoices,
-starts the API on :3001 and the worker. Needs Node 22.12+, pnpm 9, Docker,
-Python 3.11+.
+starts the API on :3001, the worker, and the web app on :3000 (or the next free
+port, printed at the end). Needs Node 22.12+, pnpm 9, Docker, Python 3.11+.
+
+The web app alone, on sample data, without Docker or keys:
+
+```bash
+pnpm install && cp frontend/.env.example frontend/.env.local
+pnpm -F @payeeproof/web dev      # http://localhost:3000
+```
 
 No keys are needed to upload and screen. Approving, paying and changing suppliers
 needs the signing keys that `pnpm chain:seed` writes to `.env`; without them those
@@ -62,6 +69,7 @@ pnpm typecheck     # whole workspace
 | Frozen API/ABI contract | `Docs/00-CONTRACT.md` |
 | API source | `backend/api/src` |
 | Worker source | `backend/worker/src` |
+| Web app | `frontend/src` (its API types: `frontend/src/types/api.ts`) |
 | Demo invoices | `backend/fixtures/invoices/` |
 
 ## API shape

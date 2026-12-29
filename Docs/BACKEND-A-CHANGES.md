@@ -356,6 +356,8 @@ changes to the services since Backend B finished them.
 | `/treasury`, `/rates`, `/verdicts/:id` | 501 | Live. The treasury lends XLM, because Blend's pool doesn't take our USDC |
 | `/treasury/cctp/:hash` | Asked about one chain | Asks about seven, since a hash doesn't say where it is from |
 | Reading PDFs without an AI key | Worker refused to start | Reads the PDF's text, with confidence capped at 0.6 |
+| Scans without Tesseract installed | Reading failed | The vision model reads the page. If it misreads the address, the checksum shows it and the invoice is blocked. `extraction.engine` can now be `vision` |
+| Supplier's `lastChangeAt` | Also moved when a supplier was reactivated | Only when the payout address moved. The paid supplier check uses the same date |
 | New routes | | `GET /demo`, `POST /demo/reset`, `GET /demo/samples/:fileName`, `POST /agent/demo-purchase` |
 | `GET /config` | | Also has `policy`, `wallets`, `mode.signer` and `mode.extraction` |
 
@@ -363,6 +365,10 @@ changes to the services since Backend B finished them.
 them from Backend A in private. Without them, approving and paying answer 503
 `SIGNER_NOT_CONFIGURED`. The contracts were redeployed too, so pull
 `testnet.json`.
+
+**`LLM_API_KEY` costs money:** with it set, every uploaded invoice is one paid
+request, also in `pnpm demo` and the test scripts that upload. Leave it empty for
+everyday work.
 
 ---
 
