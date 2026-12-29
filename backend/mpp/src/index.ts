@@ -1,5 +1,8 @@
+import { stellar as stellarClient } from '@stellar/mpp/charge/client';
 import { stellar } from '@stellar/mpp/charge/server';
-import { Challenge } from 'mppx';
+import { Keypair } from '@stellar/stellar-sdk';
+import { Challenge, Credential } from 'mppx';
+import { Mppx as MppxClient } from 'mppx/client';
 import { Mppx, Store } from 'mppx/server';
 
 /**
@@ -135,7 +138,7 @@ export function createChargeServer(config: ChargeServerConfig) {
         // `reference` is the settled transaction hash.
         return {
           settled: receipt.status === 'success' || receipt.status === undefined,
-          payer: (receipt.payer as string) ?? null,
+          payer: payerOf(credentialHeader),
           txHash: (receipt.reference as string) ?? null,
           receipt,
         };
@@ -150,6 +153,19 @@ export function createChargeServer(config: ChargeServerConfig) {
       }
     },
   };
+}
+
+/** The credential names its payer as did:pkh:stellar:testnet:G... */
+const payerOf = (credentialHeader: string) =>
+  Credential.deserialize(credentialHeader).source?.split(':').pop() ?? null;
+
+/** The paying side: fetches a URL, and if it answers 402, pays from this account and asks again. */
+export function payAndFetch(url: string, secretKey: string): Promise<Response> {
+  const client = MppxClient.create({
+    methods: [stellarClient({ keypair: Keypair.fromSecret(secretKey) })],
+    polyfill: false,
+  });
+  return client.fetch(url);
 }
 
 export type ChargeServer = ReturnType<typeof createChargeServer>;

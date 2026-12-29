@@ -1,6 +1,7 @@
 import cors from '@fastify/cors';
 import multipart from '@fastify/multipart';
 import Fastify from 'fastify';
+import { pathToFileURL } from 'node:url';
 import { chainHealth } from './chain.js';
 import { dbHealth } from './db.js';
 import { env } from './env.js';
@@ -71,7 +72,7 @@ export async function buildApp() {
 
 // Only listen when run directly, so tests can import buildApp() and use
 // app.inject() without binding a port.
-if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const app = await buildApp();
   await app.listen({ port: env.PORT, host: '0.0.0.0' });
   app.log.info(`api on :${env.PORT}`);

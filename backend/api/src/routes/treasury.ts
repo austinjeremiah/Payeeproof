@@ -2,47 +2,56 @@ import { EXTERNAL } from '@payeeproof/contract-clients';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { env } from '../env.js';
-import { fail, invalid, notImplemented, ok } from '../reply.js';
+import { chainFail, fail, invalid, ok } from '../reply.js';
 import { fetchAttestation, mintAndForward } from '../services/cctp.js';
+import { LEND_CURRENCY, TreasuryAmountError, moveTreasury, readTreasury } from '../services/treasury.js';
 import { confidentialAvailable, confidentialBalanceOf, depositConfidential, versionMatrix } from '../services/confidential.js';
 
 const AmountBody = z.object({ amountMinor: z.string().regex(/^\d+$/) });
 
-const MintBody = z.object({
-  message: z.string().min(2),
-  attestation: z.string().min(2),
-});
+const hexBytes = z.string().regex(/^(0x)?([0-9a-fA-F]{2})+$/);
+const MintBody = z.object({ message: hexBytes, attestation: hexBytes });
 
 export async function treasuryRoutes(app: FastifyInstance) {
   app.get('/api/v1/treasury', async (_req, reply) => {
     if (env.USE_FIXTURES) {
       return ok(reply, {
-        balances: { usdcMinor: '124500000000', xlmMinor: '100000000000' },
+        balances: [
+          { currency: 'USDC', amountMinor: '124500000000' },
+          { currency: LEND_CURRENCY, amountMinor: '100000000000' },
+        ],
+        lendCurrency: LEND_CURRENCY,
+        lendableMinor: '99900000000',
         blendPosition: {
-          pool: EXTERNAL.blend_testnet_pool_v2,
+          poolId: EXTERNAL.blend_testnet_pool_v2,
+          currency: LEND_CURRENCY,
           suppliedMinor: '80000000000',
           earnedMinor: '142000000',
           bTokenMinor: '79800000000',
         },
-        yieldApy: 4.2,
+        yieldApy: 0.042,
       });
     }
-    return notImplemented(reply, 'B12', 'Treasury balances');
+    try {
+      return ok(reply, await readTreasury());
+    } catch (e) {
+      return chainFail(reply, e);
+    }
   });
 
-  app.post('/api/v1/treasury/supply', async (req, reply) => {
-    const body = AmountBody.safeParse(req.body);
-    if (!body.success) return invalid(reply, body.error, 'Invalid amount');
-    if (env.USE_FIXTURES) return ok(reply, { txHash: 'f1'.repeat(32) });
-    return notImplemented(reply, 'B12', 'Blend supply');
-  });
-
-  app.post('/api/v1/treasury/withdraw', async (req, reply) => {
-    const body = AmountBody.safeParse(req.body);
-    if (!body.success) return invalid(reply, body.error, 'Invalid amount');
-    if (env.USE_FIXTURES) return ok(reply, { txHash: 'f2'.repeat(32) });
-    return notImplemented(reply, 'B12', 'Blend withdraw');
-  });
+  for (const kind of ['supply', 'withdraw'] as const) {
+    app.post(`/api/v1/treasury/${kind}`, async (req, reply) => {
+      const body = AmountBody.safeParse(req.body);
+      if (!body.success) return invalid(reply, body.error, 'Invalid amount');
+      if (env.USE_FIXTURES) return ok(reply, { txHash: 'f1'.repeat(32) });
+      try {
+        return ok(reply, await moveTreasury(kind, BigInt(body.data.amountMinor)));
+      } catch (e) {
+        if (e instanceof TreasuryAmountError) return fail(reply, 422, 'INVALID_AMOUNT', e.message);
+        return chainFail(reply, e);
+      }
+    });
+  }
 
   app.get('/api/v1/treasury/cctp/:txHash', async (req, reply) => {
     const { txHash } = req.params as { txHash: string };
@@ -53,6 +62,9 @@ export async function treasuryRoutes(app: FastifyInstance) {
         attestation: `0x${'ab'.repeat(32)}`,
         message: `0x${'cd'.repeat(64)}`,
       });
+    }
+    if (!/^(0x)?[0-9a-fA-F]{64}$/.test(txHash)) {
+      return fail(reply, 422, 'VALIDATION_FAILED', 'A transaction hash has 64 hex characters');
     }
     try {
       const result = await fetchAttestation(txHash);

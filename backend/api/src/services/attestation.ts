@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto';
 import { Keypair } from '@stellar/stellar-sdk';
 import { prisma } from '../db.js';
-import { env } from '../env.js';
 import { platformKeypair } from '../chain.js';
+import { audit } from './audit.js';
 import { registryRead } from './chain-read.js';
 
 /**
@@ -123,6 +123,7 @@ export async function recordAgentPayment(params: {
   amountMinor: bigint;
   txHash?: string | null;
   receipt?: unknown;
+  supplierId: string;
 }) {
   await prisma.agentPayment.create({
     data: {
@@ -134,6 +135,10 @@ export async function recordAgentPayment(params: {
       receipt: (params.receipt ?? undefined) as never,
     },
   });
+  await audit(null, params.payer, 'agent_payment', {
+    protocol: params.protocol,
+    payer: params.payer,
+    amountMinor: params.amountMinor.toString(),
+    supplierId: params.supplierId,
+  }, params.txHash);
 }
-
-export const AGENT_PRICE_USDC = () => env.MPP_PRICE_USDC;

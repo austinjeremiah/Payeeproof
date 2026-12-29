@@ -1,8 +1,10 @@
 import { EXTERNAL } from '@payeeproof/contract-clients';
-import { nativeToScVal } from '@stellar/stellar-sdk';
+import { StrKey, nativeToScVal } from '@stellar/stellar-sdk';
 import { prisma } from '../db.js';
 import { env } from '../env.js';
+import { platformKeypair } from '../chain.js';
 import { withTimeout } from '../util/timeout.js';
+import { audit } from './audit.js';
 import { submitWithPlatformKey } from './chain-write.js';
 
 /**
@@ -35,18 +37,25 @@ export interface AttestationResult {
   raw?: unknown;
 }
 
+/** Where the USDC can come from: Ethereum, Avalanche, OP, Arbitrum, Base, Polygon and Stellar. */
+const SOURCE_DOMAINS = [0, 1, 2, 3, 6, 7, STELLAR_DOMAIN];
+
 /**
- * Poll Circle's attestation API for a burn.
- *
- * ⚠️ A Stellar transaction hash goes in AS-IS, with no `0x` prefix. Adding one
- * returns an empty result that looks exactly like "the attestation is not
- * ready yet", which is a long way to debug.
+ * Look for a burn in Circle's attestation API. A hash doesn't say which chain
+ * it is from, so ask about each.
  */
-export async function fetchAttestation(
-  sourceTxHash: string,
-  sourceDomain: number = STELLAR_DOMAIN,
-): Promise<AttestationResult> {
-  const hash = sourceTxHash.replace(/^0x/, '');
+export async function fetchAttestation(sourceTxHash: string): Promise<AttestationResult> {
+  const answers = await Promise.allSettled(SOURCE_DOMAINS.map((d) => fetchFrom(d, sourceTxHash)));
+  const found = answers.flatMap((a) => (a.status === 'fulfilled' ? [a.value] : []));
+  if (!found.length) throw (answers[0] as PromiseRejectedResult).reason;
+  return found.find((a) => a.state !== 'not_found') ?? found[0]!;
+}
+
+async function fetchFrom(sourceDomain: number, sourceTxHash: string): Promise<AttestationResult> {
+  // Stellar hashes are written without 0x, all others with it. The wrong form
+  // looks exactly like an attestation that isn't ready.
+  const bare = sourceTxHash.replace(/^0x/, '');
+  const hash = sourceDomain === STELLAR_DOMAIN ? bare : `0x${bare}`;
   const url =
     `${env.CCTP_ATTESTATION_API}/v2/messages/${sourceDomain}` +
     `?transactionHash=${encodeURIComponent(hash)}`;
@@ -100,9 +109,15 @@ export function buildHookData(recipientStrkey: string): Buffer {
 export function forwarderAs32Bytes(): Buffer {
   // Both mintRecipient and destinationCaller must be THIS value. A G… or M…
   // here loses the funds permanently.
-  const raw = Buffer.from(FORWARDER, 'utf8');
-  return raw;
+  return Buffer.from(StrKey.decodeContract(FORWARDER));
 }
+
+/** Where the amount sits in a CCTP V2 message, and one more decimal place: Stellar's USDC has 7, not 6. */
+const AMOUNT_OFFSET = 148 + 4 + 32 + 32;
+const mintedMinor = (message: Buffer) =>
+  message.length < AMOUNT_OFFSET + 32
+    ? 0n
+    : BigInt(`0x${message.subarray(AMOUNT_OFFSET, AMOUNT_OFFSET + 32).toString('hex')}`) * 10n;
 
 export interface MintResult {
   txHash: string;
@@ -128,27 +143,14 @@ export async function mintAndForward(params: {
   await prisma.treasuryEvent.create({
     data: {
       kind: 'cctp_mint',
-      amountMinor: 0n,
+      amountMinor: mintedMinor(message),
       txHash: res.txHash,
-      meta: { messageBytes: message.length, eventNonceKnown: false },
     },
   });
+  await audit(null, platformKeypair().publicKey(), 'treasury_cctp_mint', {
+    amountMinor: mintedMinor(message).toString(),
+    currency: 'USDC',
+  }, res.txHash, res.ledger);
 
   return res;
-}
-
-/** Poll until the attestation is signed, or give up. */
-export async function waitForAttestation(
-  sourceTxHash: string,
-  opts: { attempts?: number; delayMs?: number; sourceDomain?: number } = {},
-): Promise<AttestationResult> {
-  const attempts = opts.attempts ?? 20;
-  const delayMs = opts.delayMs ?? 5_000;
-  let last: AttestationResult = { state: 'pending', sourceTxHash };
-  for (let i = 0; i < attempts; i++) {
-    last = await fetchAttestation(sourceTxHash, opts.sourceDomain);
-    if (last.state === 'complete') return last;
-    await new Promise((r) => setTimeout(r, delayMs));
-  }
-  return last;
 }

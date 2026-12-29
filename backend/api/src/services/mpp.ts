@@ -1,8 +1,9 @@
 import { EXTERNAL } from '@payeeproof/contract-clients';
-import { createChargeServer, type ChargeServer } from '@payeeproof/mpp';
-import { platformKeypair } from '../chain.js';
+import { createChargeServer, payAndFetch, type ChargeServer } from '@payeeproof/mpp';
+import { SignerMissingError, addressOf, agentKeypair, buyerKeypair } from '../chain.js';
 import { env } from '../env.js';
 import { redis } from '../queue.js';
+import { inTurn } from './chain-write.js';
 
 /**
  * Thin binding to the isolated MPP charge server (see @payeeproof/mpp for why
@@ -13,10 +14,11 @@ export function usdcSac(): string {
   return env.USDC_SAC_ID ?? EXTERNAL.usdc_sac;
 }
 
-/** Who gets paid. Falls back to the platform account so the demo works unset. */
+/** Who gets paid. Never the platform account: it issues our test USDC, so money sent to it disappears. */
 export function chargeRecipient(): string {
-  if (env.MPP_RECIPIENT_PUBLIC_KEY) return env.MPP_RECIPIENT_PUBLIC_KEY;
-  return platformKeypair().publicKey();
+  const recipient = env.MPP_RECIPIENT_PUBLIC_KEY ?? addressOf(buyerKeypair);
+  if (!recipient) throw new SignerMissingError('MPP_RECIPIENT_PUBLIC_KEY');
+  return recipient;
 }
 
 export const AGENT_REALM = process.env.MPP_REALM ?? `http://localhost:${env.PORT}`;
@@ -44,6 +46,14 @@ export async function buildChallenge(description: string) {
 
 export async function settleCredential(credentialHeader: string) {
   return charge().settle(credentialHeader);
+}
+
+/** Plays the AI agent: asks for a supplier check, pays the price from its own wallet, and gets the answer. */
+export async function buyAsAgent(supplierId: string) {
+  const agent = agentKeypair();
+  const url = `http://localhost:${env.PORT}/api/v1/agent/${AGENT_RESOURCE}/${supplierId}`;
+  const response = await inTurn(agent.publicKey(), () => payAndFetch(url, agent.secret()));
+  return { agent: agent.publicKey(), response };
 }
 
 export type { SettledPayment } from '@payeeproof/mpp';

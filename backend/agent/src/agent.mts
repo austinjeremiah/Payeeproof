@@ -21,8 +21,8 @@ loadDotenv({ path: resolve(here, '../../../.env') });
 const API = process.env.API_BASE ?? 'http://localhost:3001/api/v1';
 
 async function main() {
-  const secret = process.env.AGENT_SECRET_KEY ?? process.env.PLATFORM_SECRET_KEY;
-  if (!secret) throw new Error('set AGENT_SECRET_KEY or PLATFORM_SECRET_KEY in .env');
+  const secret = process.env.AGENT_SECRET_KEY;
+  if (!secret) throw new Error('AGENT_SECRET_KEY is not set in .env. `pnpm chain:seed` writes it.');
   const keypair = Keypair.fromSecret(secret);
   console.log('agent account:', keypair.publicKey());
 

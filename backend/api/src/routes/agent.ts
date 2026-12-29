@@ -1,9 +1,9 @@
-import { EXTERNAL } from '@payeeproof/contract-clients';
 import type { FastifyInstance } from 'fastify';
 import { prisma } from '../db.js';
 import { env } from '../env.js';
 import { SUPPLIER_NORTHWIND } from '../fixtures/index.js';
-import { ok } from '../reply.js';
+import { SignerMissingError } from '../chain.js';
+import { chainFail, fail, ok } from '../reply.js';
 import {
   buildAttestation,
   recordAgentPayment,
@@ -12,6 +12,7 @@ import {
 import {
   AGENT_RESOURCE,
   buildChallenge,
+  buyAsAgent,
   chargeRecipient,
   settleCredential,
   usdcSac,
@@ -81,6 +82,9 @@ export async function agentRoutes(app: FastifyInstance) {
    */
   app.get('/api/v1/agent/supplier-verification/:supplierId', async (req, reply) => {
     const { supplierId } = req.params as { supplierId: string };
+    if (!/^[0-9a-f]{64}$/.test(supplierId)) {
+      return fail(reply, 422, 'VALIDATION_FAILED', 'A supplier id has 64 hex characters');
+    }
     // MPP returns the credential in `Authorization: Payment <credential>`,
     // the counterpart to the WWW-Authenticate challenge we issued. x-payment
     // is accepted too, since the catalog advertises x402 alongside.
@@ -162,6 +166,7 @@ export async function agentRoutes(app: FastifyInstance) {
       amountMinor: parseAmountToMinor(env.MPP_PRICE_USDC),
       txHash: payment.txHash,
       receipt: payment.receipt,
+      supplierId,
     });
 
     return ok(reply, {
@@ -169,5 +174,35 @@ export async function agentRoutes(app: FastifyInstance) {
       settlementVerified: true,
       payment: { protocol: 'mpp', txHash: payment.txHash, payer: payment.payer },
     });
+  });
+
+  /** The demo's AI agent makes the purchase above, paying from its own wallet. */
+  app.post('/api/v1/agent/demo-purchase', async (req, reply) => {
+    const { supplierId } = (req.body ?? {}) as { supplierId?: unknown };
+    if (typeof supplierId !== 'string' || !/^[0-9a-f]{64}$/.test(supplierId)) {
+      return fail(reply, 422, 'VALIDATION_FAILED', 'A supplier id has 64 hex characters');
+    }
+    try {
+      const { agent, response } = await buyAsAgent(supplierId);
+      const body = (await response.json()) as {
+        data?: { attestation: unknown; signature: unknown; payment: { txHash: string } };
+        error?: { code: string; message: string; details?: unknown };
+      };
+      if (!body.data) {
+        return fail(reply, 409, 'PAYMENT_INVALID',
+          body.error?.message ?? 'The payment did not go through.', body.error?.details);
+      }
+      return ok(reply, {
+        agent,
+        amount: env.MPP_PRICE_USDC,
+        currency: 'USDC',
+        txHash: body.data.payment.txHash,
+        attestation: body.data.attestation,
+        signature: body.data.signature,
+      });
+    } catch (e) {
+      if (e instanceof SignerMissingError) return chainFail(reply, e);
+      return fail(reply, 409, 'PAYMENT_INVALID', (e as Error).message);
+    }
   });
 }

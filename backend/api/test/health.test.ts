@@ -74,7 +74,8 @@ describe('GET /api/v1/config', () => {
     ).json().data;
     const live = (k: string) => !String(contracts[k]).startsWith('TODO_');
 
-    expect(features.confidential).toBe(live('confidential_token'));
+    // Live as contracts, but this app can't pay with them yet.
+    expect(features.confidential).toBe(false);
     expect(features.proofs).toBe(live('po_range_verifier'));
     expect(features.treasury).toBe(live('treasury_adapter'));
   });
