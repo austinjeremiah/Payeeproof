@@ -153,8 +153,12 @@ gap.
 - ✅ **ML-DSA-65 supplier authorization, verified on-chain.** 87-byte message,
   3,309-byte signature, 25-byte domain-separation context, signed from both
   Rust and TypeScript against shared test vectors.
-- ✅ **AI invoice extraction** — and it works with no LLM key at all, on the
-  regex backstop alone.
+- ✅ **AI invoice extraction with a vision model.** The page is rendered and
+  read by an OpenAI model through Mastra, with the PDF text layer supplied
+  alongside it. The text layer decides the *spelling* of the payout address —
+  56 base32 characters with no checksum, where one transposed character is
+  invisible and fatal — while the model decides *which* address is the payment
+  destination. A disagreement between them lowers confidence and is recorded.
 - ✅ **Fraud screening, all seven finding codes**, screened against live chain
   state.
 - ✅ **The block**: a tampered invoice is refused off-chain and on-chain.
@@ -168,8 +172,11 @@ gap.
   only.
 - ⚠️ **Oracle**: a SEP-40 adapter. Pyth Pro is swappable behind the same
   interface but needs a subscription key we do not have.
-- ⚠️ **Agent payments (x402/MPP)**: the 402 gate and service catalog are
-  implemented and respond; the live settlement leg is not exercised.
+- ⚠️ **Agent payments**: MPP charge mode is implemented and was settled on
+  testnet (tx `e52cbf27…`, ledger 6,499,828). x402 is **not** implemented and
+  is no longer advertised: it needs a facilitator key we do not have, and
+  `@x402/*` requires `mppx >=0.17` while `@stellar/mpp` is built against
+  `^0.6`, so the two cannot share a process.
 - ⚠️ **CCTP**: route shapes implemented; the burn leg needs funds on a second
   chain and was not exercised.
 - ❌ **Web frontend**: not built. The API is complete and documented, and every
