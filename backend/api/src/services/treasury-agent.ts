@@ -57,12 +57,14 @@ export async function sweepSurplus(): Promise<SweepResult | null> {
     return { moved: false, reason: 'surplus is too small to be worth a transaction' };
   }
 
-  // moveTreasury already records the movement. Mark that row as the agent's
-  // rather than adding a second one, or the treasury ledger counts it twice.
+  // moveTreasury already records the movement; a second row would count the
+  // sweep twice. Mark whose it was in `meta` and leave `kind` alone — the
+  // kind is what principal() sums, and a row filed under a new kind drops out
+  // of that sum and is reported as yield. See MOVEMENT_KINDS in treasury.ts.
   const { txHash } = await moveTreasury('supply', surplus);
   await prisma.treasuryEvent.updateMany({
     where: { txHash, kind: 'supply' },
-    data: { kind: 'autopilot_supply', meta: { float: BUFFER_MINOR.toString() } },
+    data: { meta: { by: 'autopilot', float: BUFFER_MINOR.toString() } },
   });
   await audit(null, 'treasury-agent', 'treasury_swept', {
     amountMinor: surplus.toString(),
@@ -96,7 +98,7 @@ export async function ensureLiquidity(neededMinor: bigint): Promise<SweepResult 
   const { txHash } = await moveTreasury('withdraw', shortfall);
   await prisma.treasuryEvent.updateMany({
     where: { txHash, kind: 'withdraw' },
-    data: { kind: 'autopilot_withdraw', meta: { neededMinor: neededMinor.toString() } },
+    data: { meta: { by: 'autopilot', neededMinor: neededMinor.toString() } },
   });
   await audit(null, 'treasury-agent', 'treasury_recalled', { amountMinor: shortfall.toString() }, txHash);
   await publish('treasury.recalled', { amountMinor: shortfall.toString(), txHash });

@@ -57,10 +57,20 @@ export function supplyRate({ config, data }: Reserve, backstopRate: number): num
   return borrowRate * used * (1 - backstopRate / 1e7);
 }
 
+/**
+ * The kinds of TreasuryEvent that move principal. Yield is inferred as the
+ * gap between the position's value and this sum, so a movement missing from
+ * here is not merely uncounted — it is reported as profit. Record WHO moved
+ * money in `meta`, never by inventing a kind: a run where the agent's sweep
+ * was filed as `autopilot_supply` left 8,979 XLM of principal outside this
+ * list and the API called it earnings.
+ */
+export const MOVEMENT_KINDS = ['opening', 'supply', 'withdraw'] as const;
+
 /** What was put in and not yet taken out, going by our own records. */
 async function principal(): Promise<bigint | null> {
   const events = await prisma.treasuryEvent.findMany({
-    where: { kind: { in: ['opening', 'supply', 'withdraw'] } },
+    where: { kind: { in: [...MOVEMENT_KINDS] } },
     orderBy: { createdAt: 'asc' },
   });
   if (!events.length) return null;

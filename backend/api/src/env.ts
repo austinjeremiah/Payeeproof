@@ -9,6 +9,18 @@ import { z } from 'zod';
 const here = dirname(fileURLToPath(import.meta.url));
 loadDotenv({ path: resolve(here, '../../../.env') });
 
+// The Vercel AI SDK reads OPENAI_API_KEY; 00-CONTRACT §6 names the variable
+// LLM_API_KEY. Bridge the two here rather than having two keys in .env, and
+// here rather than in each service: the worker's risk analyst and the API's
+// copilot both need it, and a bridge that exists in only one of them is a
+// feature that works in one process and 503s in the other.
+if (process.env.LLM_API_KEY && !process.env.OPENAI_API_KEY) {
+  process.env.OPENAI_API_KEY = process.env.LLM_API_KEY;
+}
+if (process.env.LLM_BASE_URL && !process.env.OPENAI_BASE_URL) {
+  process.env.OPENAI_BASE_URL = process.env.LLM_BASE_URL;
+}
+
 /**
  * z.coerce.boolean() is a trap: it is just Boolean(value), so the string
  * "false" coerces to TRUE. MOCK_CHAIN=false would silently stay on. Parse the

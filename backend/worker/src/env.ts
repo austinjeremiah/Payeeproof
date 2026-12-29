@@ -10,14 +10,9 @@ export const REPO_ROOT = resolve(here, '../../..');
 
 loadDotenv({ path: resolve(REPO_ROOT, '.env') });
 
-// The Vercel AI SDK reads OPENAI_API_KEY; 00-CONTRACT §6 names the variable
-// LLM_API_KEY. Bridge the two rather than having two keys in .env.
-if (process.env.LLM_API_KEY && !process.env.OPENAI_API_KEY) {
-  process.env.OPENAI_API_KEY = process.env.LLM_API_KEY;
-}
-if (process.env.LLM_BASE_URL && !process.env.OPENAI_BASE_URL) {
-  process.env.OPENAI_BASE_URL = process.env.LLM_BASE_URL;
-}
+// Importing the API's env for its side effect: it bridges LLM_API_KEY to the
+// OPENAI_API_KEY the AI SDK reads. Kept in one place so both services agree.
+import '@payeeproof/api/src/env.js';
 
 export { PYTHON_BIN } from '@payeeproof/api/src/python.js';
 export const EXTRACT_SCRIPT = pythonScript('extract_text.py');
