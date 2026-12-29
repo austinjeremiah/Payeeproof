@@ -1,7 +1,4 @@
-// Phase B1: datasource + generator only, so @prisma/client exists and
-// /health can run `SELECT 1`. Phase B3 adds the models from BACKEND-B §B3.1
-// (Supplier, DestinationChange, Invoice, Extraction, FraudFinding,
-// AuditEntry, AgentPayment, TreasuryEvent) and the first migration.
+// Field names mirror 00-CONTRACT §7 exactly. Money is BigInt, never Float.
 
 generator client {
   provider = "prisma-client-js"
@@ -10,4 +7,192 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum SupplierStatus {
+  PENDING
+  ACTIVE
+  SUSPENDED
+}
+
+enum InvoiceStatus {
+  UPLOADED
+  EXTRACTED
+  EXTRACTION_FAILED
+  VERIFIED
+  BLOCKED
+  APPROVED
+  SETTLED
+  SETTLEMENT_FAILED
+}
+
+enum FindingCode {
+  BENEFICIARY_MISMATCH
+  UNREGISTERED_SUPPLIER
+  AMOUNT_OVER_POLICY
+  DUPLICATE_INVOICE
+  SUPPLIER_SUSPENDED
+  DESTINATION_RECENTLY_CHANGED
+  CURRENCY_MISMATCH
+}
+
+enum Severity {
+  BLOCK
+  WARN
+  INFO
+}
+
+model Supplier {
+  id                String         @id @default(uuid())
+  supplierId        String         @unique // hex32, derived per §8.1
+  legalName         String
+  taxId             String
+  payoutDestination String
+  mldsaPublicKey    String? // base64url
+  mldsaSeedRef      String? // key id, NOT the seed
+  status            SupplierStatus @default(PENDING)
+  metadataHash      String
+  nonce             BigInt         @default(0)
+  lastChangeAt      DateTime?
+  onChain           Boolean        @default(false)
+  registerTxHash    String?
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+
+  invoices Invoice[]
+  changes  DestinationChange[]
+  policy   Policy?
+
+  @@index([legalName])
+  @@index([status])
+}
+
+/// Per-supplier payment policy. Mirrors payment_policy.set_policy on-chain so
+/// the fraud engine can screen before paying for a chain round-trip.
+model Policy {
+  id                String   @id @default(uuid())
+  supplier          Supplier @relation(fields: [supplierDbId], references: [id])
+  supplierDbId      String   @unique
+  maxAmountMinor    BigInt
+  allowedCurrencies String[]
+  cooldownSecs      Int      @default(3600)
+  policyHash        String?
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model DestinationChange {
+  id             String    @id @default(uuid())
+  supplier       Supplier  @relation(fields: [supplierDbId], references: [id])
+  supplierDbId   String
+  oldDestination String
+  newDestination String
+  nonce          BigInt
+  signature      String // base64url, 3309 bytes
+  requestTxHash  String?
+  approveTxHash  String?
+  approvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  @@index([supplierDbId, createdAt])
+}
+
+model Invoice {
+  id               String        @id @default(uuid())
+  invoiceHash      String?       @unique
+  supplier         Supplier?     @relation(fields: [supplierDbId], references: [id])
+  supplierDbId     String?
+  supplierId       String?
+  invoiceNumber    String?
+  amountMinor      BigInt?
+  currency         String?
+  beneficiary      String?
+  dueDate          DateTime?
+  docSha256        String
+  fileName         String
+  filePath         String
+  mimeType         String
+  status           InvoiceStatus @default(UPLOADED)
+  verdictId        String?
+  submitTxHash     String?
+  settlementTxHash String?
+  settledAmount    BigInt?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  extraction Extraction?
+  findings   FraudFinding[]
+  audit      AuditEntry[]
+
+  @@index([status])
+  @@index([supplierId])
+  @@index([docSha256])
+}
+
+model Extraction {
+  id              String    @id @default(uuid())
+  invoice         Invoice   @relation(fields: [invoiceDbId], references: [id])
+  invoiceDbId     String    @unique
+  invoiceNumber   String?
+  supplierNameRaw String?
+  amountRaw       String?
+  amountMinor     BigInt?
+  currency        String?
+  beneficiary     String?
+  dueDate         DateTime?
+  confidence      Float     @default(0)
+  engine          String
+  rawText         String?   @db.Text
+  llmResponse     Json?
+  createdAt       DateTime  @default(now())
+}
+
+model FraudFinding {
+  id          String      @id @default(uuid())
+  invoice     Invoice     @relation(fields: [invoiceDbId], references: [id])
+  invoiceDbId String
+  code        FindingCode
+  severity    Severity
+  expected    String
+  observed    String
+  detail      String      @db.Text
+  createdAt   DateTime    @default(now())
+
+  @@index([invoiceDbId])
+  @@index([code])
+}
+
+model AuditEntry {
+  id          String   @id @default(uuid())
+  invoice     Invoice? @relation(fields: [invoiceDbId], references: [id])
+  invoiceDbId String?
+  actor       String // G.../C... or "system"
+  action      String
+  detail      Json?
+  txHash      String?
+  ledger      Int?
+  createdAt   DateTime @default(now())
+
+  @@index([invoiceDbId, createdAt])
+  @@index([action])
+}
+
+model AgentPayment {
+  id          String   @id @default(uuid())
+  protocol    String // "mpp" | "x402"
+  resource    String
+  payer       String
+  amountMinor BigInt
+  txHash      String?
+  receipt     Json?
+  createdAt   DateTime @default(now())
+}
+
+model TreasuryEvent {
+  id          String   @id @default(uuid())
+  kind        String // supply|withdraw|cctp_burn|cctp_mint
+  amountMinor BigInt
+  txHash      String?
+  meta        Json?
+  createdAt   DateTime @default(now())
 }
