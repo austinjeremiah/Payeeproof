@@ -63,6 +63,9 @@ importers:
       '@types/node':
         specifier: ^22.10.0
         version: 22.20.8
+      dotenv-cli:
+        specifier: ^11.1.0
+        version: 11.1.0
       prisma:
         specifier: ^6.0.0
         version: 6.19.3(typescript@5.9.3)
@@ -85,6 +88,52 @@ importers:
       typescript:
         specifier: ^5.6.0
         version: 5.9.3
+
+  backend-b/worker:
+    dependencies:
+      '@payeeproof/api':
+        specifier: workspace:*
+        version: link:../api
+      '@payeeproof/contract-clients':
+        specifier: workspace:*
+        version: link:../../packages/contract-clients
+      '@payeeproof/mldsa':
+        specifier: workspace:*
+        version: link:../../packages/mldsa
+      '@payeeproof/shared-types':
+        specifier: workspace:*
+        version: link:../shared-types
+      '@prisma/client':
+        specifier: ^6.0.0
+        version: 6.19.3(prisma@6.19.3(typescript@5.9.3))(typescript@5.9.3)
+      '@stellar/stellar-sdk':
+        specifier: ^17.4.0
+        version: 17.5.0
+      bullmq:
+        specifier: ^5.0.0
+        version: 5.81.6
+      dotenv:
+        specifier: ^16.4.5
+        version: 16.6.1
+      ioredis:
+        specifier: ^5.4.0
+        version: 5.11.1
+      zod:
+        specifier: ^3.23.0
+        version: 3.25.76
+    devDependencies:
+      '@types/node':
+        specifier: ^22.10.0
+        version: 22.20.8
+      tsx:
+        specifier: ^4.19.0
+        version: 4.23.16
+      typescript:
+        specifier: ^5.6.0
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.0
+        version: 2.1.9(@types/node@22.20.8)
 
   packages/contract-clients:
     dependencies:
@@ -941,8 +990,20 @@ packages:
     resolution: {integrity: sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ==}
     engines: {node: '>=8'}
 
+  dotenv-cli@11.1.0:
+    resolution: {integrity: sha512-YUBODAS0puvSc9bGdu07o1GSouVn63xDazqZqvT99Hta4nPqZ1jTdBcz12dDdxSC9jYbVlpWlnu0IJaMR8TIEQ==}
+    hasBin: true
+
+  dotenv-expand@12.0.3:
+    resolution: {integrity: sha512-uc47g4b+4k/M/SeaW1y4OApx+mtLWl92l5LMPP0GNXctZqELk+YGgOPIIC5elYmUH4OuoK3JLhuRUYegeySiFA==}
+    engines: {node: '>=12'}
+
   dotenv@16.6.1:
     resolution: {integrity: sha512-uBq4egWHTcTt33a72vpSG0z3HnPuIl6NqYcTrKEg2azoEyl2hpW0zqlxysq2pK9HlDIHyHyakeYaYnSAwd8bow==}
+    engines: {node: '>=12'}
+
+  dotenv@17.4.2:
+    resolution: {integrity: sha512-nI4U3TottKAcAD9LLud4Cb7b2QztQMUEfHbvhTH09bqXTxnSie8WnjPALV/WMCrJZ6UV/qHJ6L03OqO3LcdYZw==}
     engines: {node: '>=12'}
 
   dunder-proto@1.0.1:
@@ -2265,7 +2326,20 @@ snapshots:
   detect-libc@2.1.2:
     optional: true
 
+  dotenv-cli@11.1.0:
+    dependencies:
+      cross-spawn: 7.1.2
+      dotenv: 17.4.2
+      dotenv-expand: 12.0.3
+      minimist: 1.2.8
+
+  dotenv-expand@12.0.3:
+    dependencies:
+      dotenv: 16.6.1
+
   dotenv@16.6.1: {}
+
+  dotenv@17.4.2: {}
 
   dunder-proto@1.0.1:
     dependencies:

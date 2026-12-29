@@ -19,7 +19,8 @@ export async function configRoutes(app: FastifyInstance) {
       },
       contracts: OURS,
       external: {
-        usdcSac: EXTERNAL.usdc_sac,
+        // Prefer the env override: it is the SAC the services actually pay with.
+        usdcSac: env.USDC_SAC_ID ?? EXTERNAL.usdc_sac,
         smartAccountWasmHash: env.SMART_ACCOUNT_WASM_HASH,
         webauthnVerifier: env.WEBAUTHN_VERIFIER_ADDRESS,
         cctpForwarder: EXTERNAL.cctp_forwarder,

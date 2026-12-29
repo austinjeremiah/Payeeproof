@@ -50,7 +50,16 @@ const schema = z.object({
 
   DEMO_SUPPLIER_SEED: z.string().optional().or(z.literal('')),
   DEMO_ATTACKER_DESTINATION: z.string().optional().or(z.literal('')),
+  DEMO_NEW_DESTINATION: z.string().optional().or(z.literal('')),
   DEMO_SIGNER_MODE: z.enum(['passkey', 'platform']).default('passkey'),
+
+  /**
+   * Overrides the usdc_sac in contracts/deployments/testnet.json. §6 calls
+   * these one-off testing overrides, but payments must use whatever SAC
+   * Backend A actually wired, so the services prefer this when set.
+   */
+  USDC_SAC_ID: z.string().startsWith('C').optional().or(z.literal('')),
+  CONFIDENTIAL_AUDITOR_SECRET: z.string().optional().or(z.literal('')),
 
   MOCK_CHAIN: envBool(false),
   USE_FIXTURES: envBool(false),

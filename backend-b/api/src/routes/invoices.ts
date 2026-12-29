@@ -1,6 +1,13 @@
 import { ApproveInvoiceBody, PayInvoiceBody } from '@payeeproof/shared-types';
 import type { FastifyInstance } from 'fastify';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { basename, join } from 'node:path';
+import { prisma } from '../db.js';
 import { env } from '../env.js';
+import { extractionQueue } from '../queue.js';
+import { audit } from '../services/audit.js';
+import { publish } from '../stream.js';
 import {
   EXTRACTION_CLEAN,
   EXTRACTION_TAMPERED,
@@ -38,7 +45,62 @@ export async function invoiceRoutes(app: FastifyInstance) {
         201,
       );
     }
-    return notImplemented(reply, 'B5', 'Invoice upload and extraction');
+
+    const file = await req.file();
+    if (!file) return fail(reply, 422, 'NO_FILE', 'Upload a PDF or image');
+
+    const buf = await file.toBuffer();
+    const docSha256 = createHash('sha256').update(buf).digest('hex');
+
+    // Same bytes uploaded twice means the same document: surface it as a
+    // signal rather than silently reprocessing.
+    const dupe = await prisma.invoice.findFirst({ where: { docSha256 } });
+
+    const dir = join(process.cwd(), 'uploads');
+    await mkdir(dir, { recursive: true });
+    const filePath = join(dir, `${docSha256}-${basename(file.filename)}`);
+    await writeFile(filePath, buf);
+
+    const supplierIdField = (file.fields as Record<string, unknown> | undefined)?.supplierId;
+    const supplierIdValue =
+      supplierIdField && typeof supplierIdField === 'object' && 'value' in supplierIdField
+        ? String((supplierIdField as { value: unknown }).value)
+        : null;
+
+    const invoice = await prisma.invoice.create({
+      data: {
+        docSha256,
+        fileName: file.filename,
+        filePath,
+        mimeType: file.mimetype,
+        status: 'UPLOADED',
+        supplierId: supplierIdValue,
+      },
+    });
+
+    const job = await extractionQueue.add(
+      'extract',
+      { invoiceId: invoice.id },
+      { attempts: 2, backoff: { type: 'exponential', delay: 2000 } },
+    );
+
+    await audit(invoice.id, 'system', 'invoice_uploaded', {
+      fileName: file.filename,
+      docSha256,
+      duplicateOf: dupe?.id ?? null,
+    });
+    await publish('invoice.uploaded', { invoiceId: invoice.id });
+
+    return ok(
+      reply,
+      {
+        invoiceId: invoice.id,
+        status: 'UPLOADED',
+        jobId: job.id,
+        duplicateOf: dupe?.id ?? null,
+      },
+      201,
+    );
   });
 
   app.get('/api/v1/invoices', async (req, reply) => {
@@ -49,7 +111,23 @@ export async function invoiceRoutes(app: FastifyInstance) {
       if (supplierId) items = items.filter((i) => i.supplierId === supplierId);
       return ok(reply, { items, total: items.length });
     }
-    return notImplemented(reply, 'B5', 'Invoice list');
+
+    const page = Math.max(1, Number((req.query as { page?: string }).page ?? 1));
+    const take = 50;
+    const where = {
+      ...(status ? { status: status.toUpperCase() as never } : {}),
+      ...(supplierId ? { supplierId } : {}),
+    };
+    const [rows, total] = await Promise.all([
+      prisma.invoice.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip: (page - 1) * take,
+        take,
+      }),
+      prisma.invoice.count({ where }),
+    ]);
+    return ok(reply, { items: rows.map(toInvoiceDto), total });
   });
 
   app.get('/api/v1/invoices/:invoiceId', async (req, reply) => {
@@ -63,7 +141,38 @@ export async function invoiceRoutes(app: FastifyInstance) {
         verdict: tampered ? null : VERDICT_ALLOWED,
       });
     }
-    return notImplemented(reply, 'B5', 'Invoice detail');
+
+    const inv = await prisma.invoice.findUnique({
+      where: { id: invoiceId },
+      include: { extraction: true, findings: { orderBy: { createdAt: 'asc' } } },
+    });
+    if (!inv) return fail(reply, 404, 'INVOICE_NOT_FOUND', 'Invoice not found');
+
+    return ok(reply, {
+      ...toInvoiceDto(inv),
+      findings: inv.findings.map((f) => ({
+        findingId: f.id,
+        code: f.code,
+        severity: f.severity,
+        expected: f.expected,
+        observed: f.observed,
+        detail: f.detail,
+      })),
+      extraction: inv.extraction
+        ? {
+            invoiceNumber: inv.extraction.invoiceNumber,
+            supplierNameRaw: inv.extraction.supplierNameRaw,
+            amountRaw: inv.extraction.amountRaw,
+            amountMinor: inv.extraction.amountMinor?.toString() ?? null,
+            currency: inv.extraction.currency,
+            beneficiary: inv.extraction.beneficiary,
+            dueDate: inv.extraction.dueDate?.toISOString().slice(0, 10) ?? null,
+            confidence: inv.extraction.confidence,
+            engine: inv.extraction.engine,
+          }
+        : null,
+      verdict: null,
+    });
   });
 
   app.get('/api/v1/invoices/:invoiceId/document', async (_req, reply) => {
@@ -82,7 +191,19 @@ export async function invoiceRoutes(app: FastifyInstance) {
         .header('content-disposition', `inline; filename="${INVOICE_CLEAN.fileName}"`)
         .send(pdf);
     }
-    return notImplemented(reply, 'B5', 'Document download');
+
+    const { invoiceId } = _req.params as { invoiceId: string };
+    const inv = await prisma.invoice.findUnique({ where: { id: invoiceId } });
+    if (!inv) return fail(reply, 404, 'INVOICE_NOT_FOUND', 'Invoice not found');
+    try {
+      const bytes = await readFile(inv.filePath);
+      return reply
+        .header('content-type', inv.mimeType || 'application/octet-stream')
+        .header('content-disposition', `inline; filename="${inv.fileName}"`)
+        .send(bytes);
+    } catch {
+      return fail(reply, 410, 'DOCUMENT_GONE', 'The stored document is no longer on disk');
+    }
   });
 
   app.post('/api/v1/invoices/:invoiceId/screen', async (req, reply) => {
@@ -148,4 +269,30 @@ export async function invoiceRoutes(app: FastifyInstance) {
     }
     return notImplemented(reply, 'B8', 'Payment execution');
   });
+}
+
+/** Prisma row -> the Invoice shape in 00-CONTRACT §7 / shared-types. */
+function toInvoiceDto(i: {
+  id: string; invoiceHash: string | null; supplierId: string | null;
+  invoiceNumber: string | null; amountMinor: bigint | null; currency: string | null;
+  beneficiary: string | null; dueDate: Date | null; docSha256: string;
+  fileName: string; status: string; verdictId: string | null;
+  settlementTxHash: string | null; createdAt: Date;
+}) {
+  return {
+    invoiceId: i.id,
+    invoiceHash: i.invoiceHash,
+    supplierId: i.supplierId,
+    invoiceNumber: i.invoiceNumber,
+    amountMinor: i.amountMinor?.toString() ?? null,
+    currency: i.currency,
+    beneficiary: i.beneficiary,
+    dueDate: i.dueDate?.toISOString().slice(0, 10) ?? null,
+    docSha256: i.docSha256,
+    fileName: i.fileName,
+    status: i.status,
+    verdictId: i.verdictId,
+    settlementTxHash: i.settlementTxHash,
+    createdAt: i.createdAt.toISOString(),
+  };
 }

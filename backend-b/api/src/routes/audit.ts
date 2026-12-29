@@ -1,7 +1,8 @@
 import type { FastifyInstance } from 'fastify';
+import { prisma } from '../db.js';
 import { env } from '../env.js';
 import { AUDIT_ENTRIES } from '../fixtures/index.js';
-import { notImplemented, ok } from '../reply.js';
+import { ok } from '../reply.js';
 
 export async function auditRoutes(app: FastifyInstance) {
   app.get('/api/v1/audit', async (req, reply) => {
@@ -12,6 +13,23 @@ export async function auditRoutes(app: FastifyInstance) {
         : AUDIT_ENTRIES;
       return ok(reply, { entries });
     }
-    return notImplemented(reply, 'B13', 'Audit trail');
+
+    const rows = await prisma.auditEntry.findMany({
+      where: invoiceId ? { invoiceDbId: invoiceId } : {},
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+    return ok(reply, {
+      entries: rows.map((e) => ({
+        id: e.id,
+        invoiceId: e.invoiceDbId,
+        actor: e.actor,
+        action: e.action,
+        detail: e.detail,
+        txHash: e.txHash,
+        ledger: e.ledger,
+        createdAt: e.createdAt.toISOString(),
+      })),
+    });
   });
 }

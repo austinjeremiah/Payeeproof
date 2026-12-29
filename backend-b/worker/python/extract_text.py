@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Extract text from a PDF or image. Prints JSON to stdout.
+
+Strategy: try the PDF text layer first (fast, exact). Fall back to rasterise +
+Tesseract only when the text layer is effectively empty. Most real invoices are
+digital PDFs with a text layer, and running Tesseract on those is both slower
+and *less* accurate.
+
+Note: imports `pymupdf`, not the legacy `fitz` alias, which PyMuPDF 2.3
+deprecates with a FutureWarning.
+"""
+import io
+import json
+import sys
+
+MIN_CHARS = 40
+DPI = 200
+
+
+def from_pdf_text_layer(path):
+    import pymupdf
+
+    with pymupdf.open(path) as doc:
+        return "\n".join(page.get_text("text") for page in doc)
+
+
+def from_pdf_ocr(path):
+    import pymupdf
+    import pytesseract
+    from PIL import Image
+
+    zoom = DPI / 72
+    out = []
+    with pymupdf.open(path) as doc:
+        for page in doc:
+            pix = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom))
+            img = Image.open(io.BytesIO(pix.tobytes("png")))
+            out.append(pytesseract.image_to_string(img))
+    return "\n".join(out)
+
+
+def from_image(path):
+    import pytesseract
+    from PIL import Image
+
+    return pytesseract.image_to_string(Image.open(path))
+
+
+def main():
+    if len(sys.argv) < 2:
+        print(json.dumps({"ok": False, "error": "usage: extract_text.py <path> [mime]"}))
+        sys.exit(2)
+
+    path = sys.argv[1]
+    mime = sys.argv[2] if len(sys.argv) > 2 else ""
+
+    try:
+        if mime == "application/pdf" or path.lower().endswith(".pdf"):
+            text = from_pdf_text_layer(path)
+            engine = "pymupdf"
+            if len(text.strip()) < MIN_CHARS:
+                text = from_pdf_ocr(path)
+                engine = "tesseract"
+        else:
+            text = from_image(path)
+            engine = "tesseract"
+        print(json.dumps({"ok": True, "engine": engine, "text": text}))
+    except Exception as e:  # noqa: BLE001
+        print(json.dumps({"ok": False, "error": f"{type(e).__name__}: {e}"}))
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
