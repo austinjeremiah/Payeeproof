@@ -56,9 +56,24 @@ T="$(upload "$TAMPERED")"; TS="$(wait_settled "$T")"
 echo "  status: $TS"; show "$T"
 
 echo
-if [ "$CS" = "VERIFIED" ] && [ "$TS" = "BLOCKED" ]; then
-  echo "CP2 OK — the legitimate invoice is payable, the tampered copy is refused."
+# Assert the REASON, not just the status. "BLOCKED for some other reason" is a
+# false pass: it would hide a broken supplier match behind a green result.
+CODE="$(curl -s "$BASE/invoices/$T" | python3 -c '
+import json, sys
+fs = json.load(sys.stdin)["data"]["findings"]
+blocks = [f["code"] for f in fs if f["severity"] == "BLOCK"]
+print(blocks[0] if blocks else "NONE")
+')"
+
+fail=0
+[ "$CS" = "VERIFIED" ] || { echo "  FAIL clean invoice is $CS, expected VERIFIED"; fail=1; }
+[ "$TS" = "BLOCKED" ]  || { echo "  FAIL tampered invoice is $TS, expected BLOCKED"; fail=1; }
+[ "$CODE" = "BENEFICIARY_MISMATCH" ] || {
+  echo "  FAIL tampered invoice blocked as $CODE, expected BENEFICIARY_MISMATCH"; fail=1; }
+
+if [ "$fail" -eq 0 ]; then
+  echo "CP2 OK — legitimate invoice payable; tampered copy refused as BENEFICIARY_MISMATCH."
 else
-  echo "CP2 FAILED — expected VERIFIED/BLOCKED, got $CS/$TS"
+  echo "CP2 FAILED"
   exit 1
 fi
