@@ -1,0 +1,14 @@
+{
+  "supplier": {
+    "legalName": "Northwind Components Ltd",
+    "taxId": "GB-1234567",
+    "payoutDestination": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5"
+  },
+  "invoiceNumber": "NW-2026-0481",
+  "amountMinor": "50000000000",
+  "currency": "USDC",
+  "dueDate": "2027-01-28",
+  "cleanFile": "northwind-NW-2026-0481.pdf",
+  "tamperedFile": "northwind-NW-2026-0481-REVISED.pdf",
+  "attackerDestination": "GDEMOQ4T6RWBTQ2LHC5ZMYAE3UJFVK7DOSN4PL6XEB3RJWFHJGFYX7Q2"
+}

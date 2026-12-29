@@ -1,0 +1,22 @@
+/* Landing page only. Imported CSS stays loaded after client navigation, so every rule is scoped to .L. */
+.L a:focus-visible,.L button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+.L .b{transition:transform .35s cubic-bezier(.2,.9,.25,1.2),box-shadow .35s}.L .b:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(40,36,30,.2)}.L .b:active{transform:scale(.97)}
+.L .ul{background:linear-gradient(currentColor,currentColor) 0 calc(50% + .7em)/100% 1.5px no-repeat;transition:background-size .45s cubic-bezier(.16,.9,.25,1)}.L .ul:hover{background-size:0 1.5px;background-position:100% calc(50% + .7em)}
+.L p .ul{background-position:0 100%}.L p .ul:hover{background-position:100% 100%}
+.L .trk{position:relative}.L .pin{position:relative;min-height:900px;overflow:hidden;overflow:clip}
+.L[data-live] .trk{height:calc(var(--len)*1vh);height:calc(var(--len)*1svh)}.L[data-live] .pin{position:sticky;top:0;height:100vh;height:100svh;min-height:0}
+.L[data-live] [data-frame]{height:min(640px,calc(100vh - 190px))!important}.L .stc{transform:translateY(var(--y))}.L .stl{padding-bottom:56px!important}
+.L .says,.L .ck{display:none!important}.L[data-live] .says{display:block!important}.L[data-live] .ck{display:grid!important}
+.L .sl{position:absolute;left:clamp(20px,5vw,80px);top:50%;transform:translateY(-50%)}.L .sr{position:absolute;right:clamp(20px,5vw,80px);top:50%;transform:translateY(-50%);text-align:right}
+.L .cap{transition:color .4s,opacity .4s;opacity:.62}.L .cap:hover{opacity:1;transform:none!important;box-shadow:none!important}.L .cap[data-on="1"]{opacity:1}
+@keyframes L-lup{from{transform:translateY(112%)}}@keyframes L-lup2{from{opacity:0;transform:translateY(30px)}}@keyframes L-swing{from{opacity:0;transform:translateY(180px) rotate(9deg)}}@keyframes L-ndrop{from{transform:translateY(-90px)}}
+.L .up{animation:L-lup 1.1s cubic-bezier(.16,.95,.25,1) backwards}.L .up2{animation:L-lup2 1s cubic-bezier(.16,.95,.25,1) .55s backwards}.L .swing{animation:L-swing 1.5s cubic-bezier(.16,.95,.25,1) .2s backwards}.L .navin{animation:L-ndrop 1s cubic-bezier(.16,.95,.25,1) .3s backwards}
+@media(min-width:760px) and (max-height:760px){.L[data-live] .stc>div{min-height:380px!important;padding:20px!important}.L[data-live] .stc svg{max-width:130px!important}}
+@media(max-width:1080px) and (min-width:760px){.L .stc>div{padding:18px!important}.L .stc p{font-size:15px!important}}
+@media(max-width:759px){.L .navl{display:none!important}
+.L .stl{flex-direction:column;padding-bottom:0!important}.L .stc{transform:none;position:sticky;top:84px}.L .stc>div{min-height:400px!important}.L .stc svg{max-width:150px!important}
+.L[data-live] .trkd{height:auto}.L .pind{position:relative!important;height:auto!important;min-height:0!important;overflow:visible!important;padding-top:30px;padding-bottom:60px}
+.L .hpa{margin:0 auto!important}.L[data-live] .hpa{height:180px}.L .htx{flex-basis:100%!important}
+.L .sl{top:86px;transform:none;display:grid;grid-template-columns:auto auto;gap:0 14px;width:calc(100% - 40px)}.L .sr{top:auto;bottom:26px;transform:none;text-align:left;right:auto;left:20px}.L .nb{display:none}
+.L .pl,.L .pr{flex:1 1 100%!important}.L [data-frame],.L[data-live] [data-frame]{height:min(380px,42vh)!important}.L .cap{padding:10px 0!important}.L .cap[data-on="0"] .capd{display:none!important}.L .scin{width:760px!important}}
+@media(prefers-reduced-motion:no-preference){html:has(.L){scroll-behavior:smooth}}

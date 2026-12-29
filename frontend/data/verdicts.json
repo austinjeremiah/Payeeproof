@@ -1,0 +1,110 @@
+{
+  "26c757ae-e4a5-4643-b08c-fc315e6f98b4": {
+    "verdictId": "4a96c2a92670c404307ed3162ed29ab12f33edd3cad3b713525b115e992ede3c",
+    "invoiceHash": "6646d3042a2f51a7604bb2e306148771869bb5901f8a56764ff6d2772b56aa56",
+    "supplierId": "f780d60e10a6c530cfd05e78c0d4c8af7ceb9be76b888068a4a9bb19bf93fde8",
+    "policyHash": "ae1cd33015b06703de2302e02280e51085c5a1748a8404f5a51ff3f239891d36",
+    "intentHash": "2db608c65bb379a42baed1eebcc3b5f8d9825ee4f85ca6714f344c4f1ea0929d",
+    "registryHash": "f5b5ac5c4974d49b22d83850f2fa71c6a67112739528cae65fdc0bca09253d13",
+    "contextHash": "28870761d21dbb0042afc2bccc5d5937e6ecc3a1cf96bc495b29bfabba3e3ee6",
+    "allowed": true,
+    "reason": "allowed",
+    "expiry": "1798477184"
+  },
+  "aaadcdbb-2155-4d65-b996-a6914b23050c": {
+    "verdictId": "eb85b8519f4ef5e5e0b6ce00e81a0420c2bae936376efc1fa48d2c55d17f22b6",
+    "invoiceHash": "bc43e5ae2f9221b7123c3fe2ebbc6d67d04cc925e5c2037d76d162d0d8aaf406",
+    "supplierId": "7b23c44b584865b583c699ac4ebdf1a1ed0d0f1abe2cc8979568a5ce05c01c68",
+    "policyHash": "ae1cd33015b06703de2302e02280e51085c5a1748a8404f5a51ff3f239891d36",
+    "intentHash": "5ad91dd0059c348351fe8f514ab5c89799d5ecfe232b5768f4dd98ad34b40c99",
+    "registryHash": "5ccdf1ce69998684a7b639c5375eb9f728db2c3247713491e07ab637fa4aa43d",
+    "contextHash": "73966a98319d50d02be17ed992cf0161ffb43704a9af6e1de582f1649dbd5735",
+    "allowed": true,
+    "reason": "allowed",
+    "expiry": "1798477184"
+  },
+  "621b3709-b240-4252-967b-a4683099473d": {
+    "verdictId": "9356899b76504e8428d46a328e04f4a8ff00a72fd5ae63337f79c99d534fdcb6",
+    "invoiceHash": "45a054d74c1a6db809498ab1d93ef626f194788a67aae7051af3bf22fb9b9e07",
+    "supplierId": "f780d60e10a6c530cfd05e78c0d4c8af7ceb9be76b888068a4a9bb19bf93fde8",
+    "policyHash": "ae1cd33015b06703de2302e02280e51085c5a1748a8404f5a51ff3f239891d36",
+    "intentHash": "d9dd20b3784c037c82425300a68fe39beab9667d0cc6f8e99ee1963bca08b62a",
+    "registryHash": "f5b5ac5c4974d49b22d83850f2fa71c6a67112739528cae65fdc0bca09253d13",
+    "contextHash": "03e736bc42621a87912486c548204e58836261e2f0fcdc690c4d152eb7f28454",
+    "allowed": true,
+    "reason": "allowed",
+    "expiry": "1798477184"
+  },
+  "bae05c43-3b6a-40fb-ae35-0dba3f6aef13": {
+    "verdictId": "c88ad78d6008453ba90f3dbc64bd9ef138743b776ce38c7fb57471880ffbb29e",
+    "invoiceHash": "70f611ebc9b030439eca3b17dc1beebab800cb709bac673a3caf46e072fa3625",
+    "supplierId": "7b23c44b584865b583c699ac4ebdf1a1ed0d0f1abe2cc8979568a5ce05c01c68",
+    "policyHash": "ae1cd33015b06703de2302e02280e51085c5a1748a8404f5a51ff3f239891d36",
+    "intentHash": "c84c026e13b5b9f5b66b47f49d90fff959bdcb8e63612571f03298154adfdf2e",
+    "registryHash": "5ccdf1ce69998684a7b639c5375eb9f728db2c3247713491e07ab637fa4aa43d",
+    "contextHash": "86f87d6a6005bb51f07cbab7346cfdbbb696be5cc02357727c2e6922f0c18fb6",
+    "allowed": true,
+    "reason": "allowed",
+    "expiry": "1798477184"
+  },
+  "031bdbf5-6468-47be-82a2-192c3f0eef3e": {
+    "verdictId": "8928e3c8e562af2a3cf04efec5f4d27e14b03b7adbcc611449d97e1c466b0e6a",
+    "invoiceHash": "e99d62cbdb80967f2bc3bc3d344811b7a8072beb9ca1bb6ee576d45d3a0f4b37",
+    "supplierId": "f780d60e10a6c530cfd05e78c0d4c8af7ceb9be76b888068a4a9bb19bf93fde8",
+    "policyHash": "ae1cd33015b06703de2302e02280e51085c5a1748a8404f5a51ff3f239891d36",
+    "intentHash": "68f012000d679025aad20bac9d26189a940a9889e9c623ccad9d4826f2e6a0e3",
+    "registryHash": "f5b5ac5c4974d49b22d83850f2fa71c6a67112739528cae65fdc0bca09253d13",
+    "contextHash": "92c36e3bf0569c58bed2d8e22b5243b8cf4bf05b5b56c6a6db81793ae4c33ec3",
+    "allowed": true,
+    "reason": "allowed",
+    "expiry": "1798477184"
+  },
+  "c9d17ff1-be05-4352-9cc8-ee0db52f819d": {
+    "verdictId": "750d47ffb26733fd2ee598420654d97b81240c77f8b27dfa720c57a44a06cce3",
+    "invoiceHash": "5aa29f74b2c9a34dfa914823e178dfeccbb12d81f6459a7c2a1a612699c77f04",
+    "supplierId": "7b23c44b584865b583c699ac4ebdf1a1ed0d0f1abe2cc8979568a5ce05c01c68",
+    "policyHash": "ae1cd33015b06703de2302e02280e51085c5a1748a8404f5a51ff3f239891d36",
+    "intentHash": "353a74f30364fd9dd6807937d882abfefc6b2f9d05724566d93bcd10d2270ca1",
+    "registryHash": "5ccdf1ce69998684a7b639c5375eb9f728db2c3247713491e07ab637fa4aa43d",
+    "contextHash": "9dc7dd60ff17612a724fa635ef9259a61a5016a30c972101386049e6145156ef",
+    "allowed": true,
+    "reason": "allowed",
+    "expiry": "1798477184"
+  },
+  "1737f017-aebc-47d4-9ece-c8358099db3f": {
+    "verdictId": "c03b362361091731e3fc8f230e4a8039e36c2adb04812779ed2a4474a46c7de2",
+    "invoiceHash": "a9a1dabcdec2c70173d4cf2b182c6af5a59d6a7e0d03d88829c07ce759b583f0",
+    "supplierId": "f780d60e10a6c530cfd05e78c0d4c8af7ceb9be76b888068a4a9bb19bf93fde8",
+    "policyHash": "ae1cd33015b06703de2302e02280e51085c5a1748a8404f5a51ff3f239891d36",
+    "intentHash": "0790ebc8d68dca412d81f642b95c6b20519d429e35f17fc7344905d06a494ab5",
+    "registryHash": "f5b5ac5c4974d49b22d83850f2fa71c6a67112739528cae65fdc0bca09253d13",
+    "contextHash": "6093d171659c39738935f2808aa730e94c515363bb11c45a2411081f8ddcbb98",
+    "allowed": true,
+    "reason": "allowed",
+    "expiry": "1798477184"
+  },
+  "f97cd882-6d28-4cb7-991f-afd00c5a23bb": {
+    "verdictId": "d11ea4862eaa46efae49bd4bc335a35397b4c6cab24919f7977bf46ae643c1d7",
+    "invoiceHash": "70f3455760922ee994b810768ef95b32c842ab738de575534ac7a1802837751d",
+    "supplierId": "7b23c44b584865b583c699ac4ebdf1a1ed0d0f1abe2cc8979568a5ce05c01c68",
+    "policyHash": "ae1cd33015b06703de2302e02280e51085c5a1748a8404f5a51ff3f239891d36",
+    "intentHash": "2e8ed5bebda6b1d07d80bdc4db7ee46c17d30142280ba5f98cdffeb1f667cd60",
+    "registryHash": "5ccdf1ce69998684a7b639c5375eb9f728db2c3247713491e07ab637fa4aa43d",
+    "contextHash": "24b58aa521c41b38b5010e2fd0f932ab63e7909dc1a64f0101f4c51179064a1b",
+    "allowed": true,
+    "reason": "allowed",
+    "expiry": "1798477184"
+  },
+  "728c3f5c-f3e4-4815-b697-c6ca936f131a": {
+    "verdictId": "564d5fbb08df482de01dc3489204fd277d7225ec01d47f603f5302a633bc2587",
+    "invoiceHash": "cbddeecb77906cf31c1c392ef32e573742390a7dc2cd7a00ae9f5d4f2db7edfc",
+    "supplierId": "f780d60e10a6c530cfd05e78c0d4c8af7ceb9be76b888068a4a9bb19bf93fde8",
+    "policyHash": "ae1cd33015b06703de2302e02280e51085c5a1748a8404f5a51ff3f239891d36",
+    "intentHash": "8fa55f2dd87864d230332014a18cc913e6dcb5051f08d7dbe47337a1f0912a31",
+    "registryHash": "f5b5ac5c4974d49b22d83850f2fa71c6a67112739528cae65fdc0bca09253d13",
+    "contextHash": "dbcb00dc6a9cf94c643c2881a9c3d2862d5672c35107ca8c0ad6022dd7185346",
+    "allowed": true,
+    "reason": "allowed",
+    "expiry": "1798477184"
+  }
+}

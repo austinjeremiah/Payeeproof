@@ -1,0 +1,44 @@
+{
+  "northwind-NW-2026-0481.pdf": {
+    "extraction": {
+      "invoiceNumber": "NW-2026-0481",
+      "supplierNameRaw": "Northwind Components Ltd",
+      "amountRaw": "5,000.00",
+      "amountMinor": "50000000000",
+      "currency": "USDC",
+      "beneficiary": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5",
+      "dueDate": "2027-01-28",
+      "confidence": 0.94,
+      "engine": "hybrid"
+    },
+    "supplierId": "f780d60e10a6c530cfd05e78c0d4c8af7ceb9be76b888068a4a9bb19bf93fde8"
+  },
+  "northwind-NW-2026-0481-REVISED.pdf": {
+    "extraction": {
+      "invoiceNumber": "NW-2026-0481",
+      "supplierNameRaw": "Northwind Components Ltd",
+      "amountRaw": "5,000.00",
+      "amountMinor": "50000000000",
+      "currency": "USDC",
+      "beneficiary": "GDEMOQ4T6RWBTQ2LHC5ZMYAE3UJFVK7DOSN4PL6XEB3RJWFHJGFYX7Q2",
+      "dueDate": "2027-01-28",
+      "confidence": 0.94,
+      "engine": "hybrid"
+    },
+    "supplierId": "f780d60e10a6c530cfd05e78c0d4c8af7ceb9be76b888068a4a9bb19bf93fde8"
+  },
+  "default": {
+    "extraction": {
+      "invoiceNumber": null,
+      "supplierNameRaw": "Northwind Components Ltd",
+      "amountRaw": "2,310.00",
+      "amountMinor": "23100000000",
+      "currency": "USDC",
+      "beneficiary": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5",
+      "dueDate": "2027-02-04",
+      "confidence": 0.88,
+      "engine": "hybrid"
+    },
+    "supplierId": "f780d60e10a6c530cfd05e78c0d4c8af7ceb9be76b888068a4a9bb19bf93fde8"
+  }
+}

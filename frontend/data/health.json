@@ -1,0 +1,11 @@
+{
+  "status": "healthy",
+  "chain": {
+    "ok": true
+  },
+  "db": true,
+  "redis": true,
+  "protocol": 30,
+  "mockChain": true,
+  "fixtures": true
+}

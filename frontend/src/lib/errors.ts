@@ -1,0 +1,58 @@
+import { ApiError } from './api';
+
+/** Copy is lifted from 00-CONTRACT §12. Never render a raw `error.message`. */
+export const ERROR_COPY: Record<string, { title: string; body: string }> = {
+  BENEFICIARY_MISMATCH: { title: 'Payment blocked', body: 'The invoice pays an address this supplier never authorised.' },
+  VERDICT_STALE: { title: 'Re-approval required', body: 'Supplier details changed after approval.' },
+  VERDICT_EXPIRED: { title: 'Approval expired', body: 'Screen this invoice again.' },
+  CONFIRMATION_REQUIRED: { title: 'Type APPROVE to confirm', body: 'This invoice has a warning, so it needs a typed confirmation.' },
+  NOT_SCREENED: { title: 'Not screened yet', body: 'Screen this invoice before approving it.' },
+  SCREENING_TIMEOUT: { title: 'Screening is taking too long', body: 'It may still finish. Wait a moment, then screen it again.' },
+  DOCUMENT_GONE: { title: 'The file is no longer stored', body: 'Only its hash and the fields read from it are kept. Upload the invoice again to read it again.' },
+  VERDICT_NOT_FOUND: { title: 'Approval not found', body: 'Approve this invoice before paying it.' },
+  SUPPLIER_SUSPENDED: { title: 'Supplier suspended', body: 'Payments to this supplier are frozen.' },
+  SUPPLIER_NOT_FOUND: { title: 'Supplier not registered', body: 'Register the supplier before paying.' },
+  SUPPLIER_EXISTS: { title: 'Already registered', body: 'A supplier with this name and tax ID already exists.' },
+  SUPPLIER_KEY_MISSING: { title: 'No supplier key here', body: 'This server does not hold the supplier’s signing key, so it cannot sign the change for them.' },
+  INVOICE_NOT_FOUND: { title: 'Invoice not found', body: 'It may have been removed. Go back to the invoice list.' },
+  INVALID_NONCE: { title: 'Replay detected', body: 'Refresh and try again.' },
+  NO_PENDING_CHANGE: { title: 'Nothing to approve', body: 'There is no signed address change waiting for approval.' },
+  COOLDOWN_ACTIVE: { title: 'Changed too recently', body: 'The payout address changed within the cooldown window.' },
+  AMOUNT_OVER_POLICY: { title: 'Over the limit', body: 'The amount exceeds the approved ceiling for this supplier.' },
+  CURRENCY_NOT_ALLOWED: { title: 'Currency not permitted', body: 'This supplier cannot be paid in that currency.' },
+  POLICY_NOT_FOUND: { title: 'No payment policy', body: 'No policy is set up for this supplier on-chain.' },
+  TOKEN_NOT_ALLOWED: { title: 'Token not permitted', body: 'The settlement contract does not pay in this token.' },
+  INVALID_AMOUNT: { title: 'Amount not accepted', body: 'Enter an amount above zero that the balance covers.' },
+  INVOICE_MISMATCH: { title: 'Invoice does not match', body: 'The details differ from the invoice recorded on-chain.' },
+  INVOICE_ALREADY_SETTLED: { title: 'Already paid', body: 'This invoice, or another copy with the same number, has been paid.' },
+  INVOICE_EXISTS: { title: 'Duplicate', body: 'This invoice already exists.' },
+  DUPLICATE_INVOICE: { title: 'Duplicate', body: 'The same invoice was already uploaded or paid, so this copy can’t be paid.' },
+  CONFIDENTIAL_UNAVAILABLE: { title: 'Private payments aren’t offered yet', body: 'The contracts are live on testnet, but this app does not pay with them yet. Pay publicly instead.' },
+  PROOFS_UNAVAILABLE: { title: 'Proofs unavailable', body: 'This server cannot create or check proofs right now.' },
+  PROOF_FAILED: { title: 'Proof not created', body: 'The proof could not be made. Try again in a moment.' },
+  PROOF_INVALID: { title: 'Proof rejected', body: 'The zero-knowledge proof did not verify.' },
+  ORACLE_STALE: { title: 'Price feed stale', body: 'Try again in a moment.' },
+  UNAUTHORIZED: { title: 'Not allowed', body: 'This account cannot do that.' },
+  VALIDATION_FAILED: { title: 'Check the form', body: 'Some of the details were not accepted.' },
+  NOT_EXTRACTED: { title: 'Not read yet', body: 'The fields of this invoice have not been read yet. Wait a moment, then try again.' },
+  NO_FILE: { title: 'No file', body: 'Choose a PDF or image to upload.' },
+  NOT_INITIALIZED: { title: 'Contract not initialised', body: 'The contract has not been set up on this network yet.' },
+  CHAIN_ERROR: { title: 'Stellar rejected the transaction', body: 'Nothing was paid. Try again in a moment.' },
+  CHAIN_TIMEOUT: { title: 'Stellar is taking too long', body: 'The transaction may still go through. Check the result before trying again.' },
+  TRANSFER_FAILED: { title: 'Transfer failed', body: 'The token transfer was refused. Check the balance, then try again.' },
+  SIGNER_NOT_CONFIGURED: { title: 'No signing key', body: 'This server has no key to sign with, so it cannot do this.' },
+  PAYMENT_INVALID: { title: 'Payment not accepted', body: 'The agent’s payment did not verify or settle.' },
+  ATTESTATION_UNAVAILABLE: { title: 'Can’t reach Circle', body: 'The attestation service did not answer. Try again in a moment.' },
+  CCTP_MINT_FAILED: { title: 'Mint failed', body: 'Stellar did not accept the mint. This burn may already have been minted.' },
+  DEMO_UNAVAILABLE: { title: 'Demo not ready', body: 'The server could not prepare the sample invoices. Check that its demo data is seeded, then retry.' },
+  SAMPLE_NOT_FOUND: { title: 'Sample no longer current', body: 'A newer demo run has replaced this invoice. Reload the page, then try again.' },
+  WALLET: { title: 'Passkey not confirmed', body: 'The request was cancelled or the passkey was not found.' },
+  NETWORK: { title: 'Can’t reach the API', body: 'Check that the backend is running, then retry.' },
+  RELAYER_MISSING: { title: 'Can’t create a wallet yet', body: 'Set a relayer URL so the new account’s deploy fee can be sponsored.' },
+  ROUTE_NOT_FOUND: { title: 'Not available yet', body: 'The backend does not support this action yet.' },
+};
+
+const FALLBACK = { title: 'Something went wrong', body: 'Please try again.' };
+export const errorCopy = (code: string) => ERROR_COPY[code] ?? FALLBACK;
+export const errorCode = (e: unknown) => (e instanceof ApiError ? e.code : 'UNKNOWN');
+export const copyFor = (e: unknown) => errorCopy(errorCode(e));

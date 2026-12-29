@@ -1,0 +1,18 @@
+{
+  "version": "1",
+  "services": [
+    {
+      "id": "supplier-verification",
+      "description": "Signed attestation that a supplier is registered and its payout destination is current.",
+      "price": {
+        "amount": "0.01",
+        "currency": "USDC",
+        "network": "stellar:testnet"
+      },
+      "protocols": [
+        "stellar.mpp"
+      ],
+      "endpoint": "/api/v1/agent/supplier-verification/{supplierId}"
+    }
+  ]
+}

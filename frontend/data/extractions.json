@@ -1,0 +1,134 @@
+{
+  "13186c5f-8ad6-4a30-a141-3412831d669c": {
+    "invoiceNumber": "NW-2026-0481",
+    "supplierNameRaw": "Northwind Components Ltd",
+    "amountRaw": "5,000.00",
+    "amountMinor": "50000000000",
+    "currency": "USDC",
+    "beneficiary": "GDEMOQ4T6RWBTQ2LHC5ZMYAE3UJFVK7DOSN4PL6XEB3RJWFHJGFYX7Q2",
+    "dueDate": "2027-01-28",
+    "confidence": 0.94,
+    "engine": "hybrid"
+  },
+  "51b1213b-228a-40bc-898d-00785ff89b3b": {
+    "invoiceNumber": "NW-2026-0481",
+    "supplierNameRaw": "Northwind Components Ltd",
+    "amountRaw": "5,000.00",
+    "amountMinor": "50000000000",
+    "currency": "USDC",
+    "beneficiary": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5",
+    "dueDate": "2027-01-28",
+    "confidence": 0.94,
+    "engine": "hybrid"
+  },
+  "f0d93dee-f1e5-4ae0-adef-ff11dfe8e50a": {
+    "invoiceNumber": "CP-10933",
+    "supplierNameRaw": "Calder Packaging GmbH",
+    "amountRaw": "1,240.50",
+    "amountMinor": "12405000000",
+    "currency": "USDC",
+    "beneficiary": "GCALDERPKG5Q2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GBMJPPARB5K",
+    "dueDate": "2027-01-28",
+    "confidence": 0.94,
+    "engine": "hybrid"
+  },
+  "26c757ae-e4a5-4643-b08c-fc315e6f98b4": {
+    "invoiceNumber": "NW-2026-0480",
+    "supplierNameRaw": "Northwind Components Ltd",
+    "amountRaw": "3,180.00",
+    "amountMinor": "31800000000",
+    "currency": "USDC",
+    "beneficiary": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5",
+    "dueDate": "2026-12-28",
+    "confidence": 0.94,
+    "engine": "hybrid"
+  },
+  "aaadcdbb-2155-4d65-b996-a6914b23050c": {
+    "invoiceNumber": "CP-10921",
+    "supplierNameRaw": "Calder Packaging GmbH",
+    "amountRaw": "862.40",
+    "amountMinor": "8624000000",
+    "currency": "USDC",
+    "beneficiary": "GCALDERPKG5Q2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GBMJPPARB5K",
+    "dueDate": "2026-12-28",
+    "confidence": 0.94,
+    "engine": "hybrid"
+  },
+  "621b3709-b240-4252-967b-a4683099473d": {
+    "invoiceNumber": "NW-2026-0477",
+    "supplierNameRaw": "Northwind Components Ltd",
+    "amountRaw": "4,415.75",
+    "amountMinor": "44157500000",
+    "currency": "USDC",
+    "beneficiary": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5",
+    "dueDate": "2026-12-28",
+    "confidence": 0.94,
+    "engine": "hybrid"
+  },
+  "bae05c43-3b6a-40fb-ae35-0dba3f6aef13": {
+    "invoiceNumber": "CP-10902",
+    "supplierNameRaw": "Calder Packaging GmbH",
+    "amountRaw": "1,098.00",
+    "amountMinor": "10980000000",
+    "currency": "USDC",
+    "beneficiary": "GCALDERPKG5Q2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GBMJPPARB5K",
+    "dueDate": "2026-12-28",
+    "confidence": 0.94,
+    "engine": "hybrid"
+  },
+  "031bdbf5-6468-47be-82a2-192c3f0eef3e": {
+    "invoiceNumber": "NW-2026-0469",
+    "supplierNameRaw": "Northwind Components Ltd",
+    "amountRaw": "2,760.00",
+    "amountMinor": "27600000000",
+    "currency": "USDC",
+    "beneficiary": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5",
+    "dueDate": "2026-12-28",
+    "confidence": 0.94,
+    "engine": "hybrid"
+  },
+  "c9d17ff1-be05-4352-9cc8-ee0db52f819d": {
+    "invoiceNumber": "CP-10884",
+    "supplierNameRaw": "Calder Packaging GmbH",
+    "amountRaw": "640.20",
+    "amountMinor": "6402000000",
+    "currency": "USDC",
+    "beneficiary": "GCALDERPKG5Q2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GBMJPPARB5K",
+    "dueDate": "2026-12-28",
+    "confidence": 0.94,
+    "engine": "hybrid"
+  },
+  "1737f017-aebc-47d4-9ece-c8358099db3f": {
+    "invoiceNumber": "NW-2026-0455",
+    "supplierNameRaw": "Northwind Components Ltd",
+    "amountRaw": "5,320.00",
+    "amountMinor": "53200000000",
+    "currency": "USDC",
+    "beneficiary": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5",
+    "dueDate": "2026-11-28",
+    "confidence": 0.94,
+    "engine": "hybrid"
+  },
+  "f97cd882-6d28-4cb7-991f-afd00c5a23bb": {
+    "invoiceNumber": "CP-10861",
+    "supplierNameRaw": "Calder Packaging GmbH",
+    "amountRaw": "1,512.90",
+    "amountMinor": "15129000000",
+    "currency": "USDC",
+    "beneficiary": "GCALDERPKG5Q2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GBMJPPARB5K",
+    "dueDate": "2026-11-28",
+    "confidence": 0.94,
+    "engine": "hybrid"
+  },
+  "728c3f5c-f3e4-4815-b697-c6ca936f131a": {
+    "invoiceNumber": "NW-2026-0448",
+    "supplierNameRaw": "Northwind Components Ltd",
+    "amountRaw": "1,975.00",
+    "amountMinor": "19750000000",
+    "currency": "USDC",
+    "beneficiary": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5",
+    "dueDate": "2026-11-28",
+    "confidence": 0.94,
+    "engine": "hybrid"
+  }
+}

@@ -1,0 +1,998 @@
+[
+  {
+    "id": "0702bf01-943a-40dc-b3ee-054e8bc475db",
+    "invoiceId": null,
+    "actor": "GAGENT4KQ2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GNX65A2CB5W2QX",
+    "action": "agent_payment",
+    "detail": {
+      "protocol": "mpp",
+      "payer": "GAGENT4KQ2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GNX65A2CB5W2QX",
+      "resource": "supplier-verification",
+      "amountMinor": "100000",
+      "currency": "USDC"
+    },
+    "txHash": "52beeff9f326f1ad2d821543d26491849ddfcec45aa289dac42a06b6939908dd",
+    "ledger": 65934561,
+    "createdAt": "2026-12-28T19:41:00.000Z"
+  },
+  {
+    "id": "140e056a-df3c-4c89-83b0-37ca45c5d295",
+    "invoiceId": "13186c5f-8ad6-4a30-a141-3412831d669c",
+    "actor": "system",
+    "action": "invoice_screened",
+    "detail": {
+      "findings": [
+        {
+          "code": "BENEFICIARY_MISMATCH",
+          "severity": "BLOCK"
+        }
+      ],
+      "status": "BLOCKED"
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-28T19:40:08.000Z"
+  },
+  {
+    "id": "e5c9aa8a-ddfe-42ed-a69a-9ae865da5f4f",
+    "invoiceId": "13186c5f-8ad6-4a30-a141-3412831d669c",
+    "actor": "system",
+    "action": "invoice_extracted",
+    "detail": {
+      "engine": "hybrid",
+      "confidence": 0.94
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-28T19:40:07.000Z"
+  },
+  {
+    "id": "56f4a150-9b31-4495-82a0-818183fbe2a5",
+    "invoiceId": "13186c5f-8ad6-4a30-a141-3412831d669c",
+    "actor": "system",
+    "action": "text_extracted",
+    "detail": {
+      "engine": "pymupdf",
+      "characters": 1284
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-28T19:40:04.000Z"
+  },
+  {
+    "id": "7d989d01-e0ae-4056-8f8d-805575d57c0a",
+    "invoiceId": "13186c5f-8ad6-4a30-a141-3412831d669c",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_uploaded",
+    "detail": {
+      "fileName": "northwind-NW-2026-0481-REVISED.pdf",
+      "docSha256": "9c6dcb22f29cbe2cfe3d1e602057e189379b13f174bf72086dd2256a5f2be590",
+      "duplicateOf": null
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-28T19:40:02.000Z"
+  },
+  {
+    "id": "15eda851-ee17-439f-80ee-b7450803593c",
+    "invoiceId": "51b1213b-228a-40bc-898d-00785ff89b3b",
+    "actor": "system",
+    "action": "invoice_screened",
+    "detail": {
+      "findings": [],
+      "status": "VERIFIED"
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-28T19:38:08.000Z"
+  },
+  {
+    "id": "3938d824-83ca-478d-9dd4-c52dda23228d",
+    "invoiceId": "51b1213b-228a-40bc-898d-00785ff89b3b",
+    "actor": "system",
+    "action": "invoice_extracted",
+    "detail": {
+      "engine": "hybrid",
+      "confidence": 0.94
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-28T19:38:07.000Z"
+  },
+  {
+    "id": "c90881e5-48b6-4595-859f-ab0c23725796",
+    "invoiceId": "51b1213b-228a-40bc-898d-00785ff89b3b",
+    "actor": "system",
+    "action": "text_extracted",
+    "detail": {
+      "engine": "pymupdf",
+      "characters": 1284
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-28T19:38:04.000Z"
+  },
+  {
+    "id": "f0463971-f90d-472c-bb5f-c236e0fab4a6",
+    "invoiceId": "51b1213b-228a-40bc-898d-00785ff89b3b",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_uploaded",
+    "detail": {
+      "fileName": "northwind-NW-2026-0481.pdf",
+      "docSha256": "b5edb0a138763adb1d945b5992c819d7cdfa0be89fd30f7adede9b9bde51fc66",
+      "duplicateOf": null
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-28T19:38:02.000Z"
+  },
+  {
+    "id": "436eebd4-cda9-435f-9b2a-5b27acae1c5d",
+    "invoiceId": null,
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "destination_change_approved",
+    "detail": {
+      "supplierId": "7b23c44b584865b583c699ac4ebdf1a1ed0d0f1abe2cc8979568a5ce05c01c68",
+      "oldDestination": "GCPREVKGKG5Q2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GXWR3LJM4TA",
+      "newDestination": "GCALDERPKG5Q2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GBMJPPARB5K",
+      "nonce": "1"
+    },
+    "txHash": "2ab74c12467a3c6ac94d7d4f6da184ffaec1862d3d217c2fa6b6aa48c3ab9e03",
+    "ledger": 65934549,
+    "createdAt": "2026-12-28T19:38:00.000Z"
+  },
+  {
+    "id": "39924807-53d7-49db-a498-f6afcffecc50",
+    "invoiceId": null,
+    "actor": "system",
+    "action": "destination_change_requested",
+    "detail": {
+      "supplierId": "7b23c44b584865b583c699ac4ebdf1a1ed0d0f1abe2cc8979568a5ce05c01c68",
+      "oldDestination": "GCPREVKGKG5Q2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GXWR3LJM4TA",
+      "newDestination": "GCALDERPKG5Q2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GBMJPPARB5K",
+      "nonce": "1"
+    },
+    "txHash": "8f10c349c9df562a2f85c7265273635cea380394e808b4b3e47cad4c498bcc4d",
+    "ledger": 65934540,
+    "createdAt": "2026-12-28T19:37:12.000Z"
+  },
+  {
+    "id": "440b5ecd-1e87-4e19-8401-371b8ac75010",
+    "invoiceId": null,
+    "actor": "GAGENT4KQ2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GNX65A2CB5W2QX",
+    "action": "agent_payment",
+    "detail": {
+      "protocol": "mpp",
+      "payer": "GAGENT4KQ2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GNX65A2CB5W2QX",
+      "resource": "supplier-verification",
+      "amountMinor": "100000",
+      "currency": "USDC"
+    },
+    "txHash": "30bd2faa42f293200823f5b96f02ef94634c77567e1c2e4fd947b3213bf8e518",
+    "ledger": 65934501,
+    "createdAt": "2026-12-28T19:36:00.000Z"
+  },
+  {
+    "id": "ce03c887-3e88-49c1-bea2-e2883214de3b",
+    "invoiceId": "f0d93dee-f1e5-4ae0-adef-ff11dfe8e50a",
+    "actor": "system",
+    "action": "invoice_screened",
+    "detail": {
+      "findings": [
+        {
+          "code": "DESTINATION_RECENTLY_CHANGED",
+          "severity": "WARN"
+        }
+      ],
+      "status": "VERIFIED"
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-28T19:11:08.000Z"
+  },
+  {
+    "id": "9405db03-6838-4625-86b8-417d6215bfdb",
+    "invoiceId": "f0d93dee-f1e5-4ae0-adef-ff11dfe8e50a",
+    "actor": "system",
+    "action": "invoice_extracted",
+    "detail": {
+      "engine": "hybrid",
+      "confidence": 0.94
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-28T19:11:07.000Z"
+  },
+  {
+    "id": "5933f08e-b24c-48d9-bfca-99f657f31ebd",
+    "invoiceId": "f0d93dee-f1e5-4ae0-adef-ff11dfe8e50a",
+    "actor": "system",
+    "action": "text_extracted",
+    "detail": {
+      "engine": "pymupdf",
+      "characters": 1284
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-28T19:11:04.000Z"
+  },
+  {
+    "id": "066dbb0f-b0ce-47fe-a8f4-9c1e810d8965",
+    "invoiceId": "f0d93dee-f1e5-4ae0-adef-ff11dfe8e50a",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_uploaded",
+    "detail": {
+      "fileName": "calder-CP-10933.pdf",
+      "docSha256": "98fe22d3fc3f4586bd7205268c5cfb4ffb2565fbab144e6bff91def0563bbcd4",
+      "duplicateOf": null
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-28T19:11:02.000Z"
+  },
+  {
+    "id": "77dceb22-1d6f-4215-a97e-b91c6b004eea",
+    "invoiceId": null,
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "treasury_supply",
+    "detail": {
+      "amountMinor": "80000000000",
+      "currency": "XLM"
+    },
+    "txHash": "5d0e5837c9fcad1fb574db4f4e21b05d807f76b59f7085a0d3d1e5f5fd1db7a2",
+    "ledger": 65933260,
+    "createdAt": "2026-12-28T18:55:00.000Z"
+  },
+  {
+    "id": "5250f1e7-c932-4da5-b498-f8ab58d155dc",
+    "invoiceId": null,
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "treasury_fund",
+    "detail": {
+      "amountMinor": "204500000000",
+      "currency": "USDC"
+    },
+    "txHash": "e19c6dba39d2e2f5cf4f39236e6ea75ee728106585e0a46bb891412b44f140d6",
+    "ledger": 65933100,
+    "createdAt": "2026-12-28T18:41:00.000Z"
+  },
+  {
+    "id": "42798b8f-ad5d-4f4d-adbd-464442b4f8fd",
+    "invoiceId": "26c757ae-e4a5-4643-b08c-fc315e6f98b4",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "payment_settled",
+    "detail": {
+      "amountMinor": "31800000000",
+      "currency": "USDC",
+      "beneficiary": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5"
+    },
+    "txHash": "f28adf13b55d5adc4b45c1f13182b174da13b4252639f917e572f1e447821d90",
+    "ledger": 65933989,
+    "createdAt": "2026-12-19T14:24:51.000Z"
+  },
+  {
+    "id": "e42c5c34-415c-4d3c-ad37-7c799d05e9be",
+    "invoiceId": "26c757ae-e4a5-4643-b08c-fc315e6f98b4",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_approved",
+    "detail": {
+      "verdictId": "4a96c2a92670c404307ed3162ed29ab12f33edd3cad3b713525b115e992ede3c"
+    },
+    "txHash": "b0f8b061b57940b3806623da4364e267fcd063908810b412a9d6d3079104e94e",
+    "ledger": 65933984,
+    "createdAt": "2026-12-19T14:24:20.000Z"
+  },
+  {
+    "id": "e04cc08e-8701-456c-8f26-537ac67d8e36",
+    "invoiceId": "26c757ae-e4a5-4643-b08c-fc315e6f98b4",
+    "actor": "system",
+    "action": "invoice_screened",
+    "detail": {
+      "findings": [],
+      "status": "VERIFIED"
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-19T14:20:06.000Z"
+  },
+  {
+    "id": "c1c9a393-b282-49fe-a69c-eaf855a02bc0",
+    "invoiceId": "26c757ae-e4a5-4643-b08c-fc315e6f98b4",
+    "actor": "system",
+    "action": "invoice_extracted",
+    "detail": {
+      "engine": "hybrid",
+      "confidence": 0.94
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-19T14:20:05.000Z"
+  },
+  {
+    "id": "20e7f128-4583-4b86-a40a-09f8ce92fa2a",
+    "invoiceId": "26c757ae-e4a5-4643-b08c-fc315e6f98b4",
+    "actor": "system",
+    "action": "text_extracted",
+    "detail": {
+      "engine": "pymupdf",
+      "characters": 1284
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-19T14:20:02.000Z"
+  },
+  {
+    "id": "b265556b-9397-4453-9a9d-33cab0322781",
+    "invoiceId": "26c757ae-e4a5-4643-b08c-fc315e6f98b4",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_uploaded",
+    "detail": {
+      "fileName": "northwind-NW-2026-0480.pdf",
+      "docSha256": "a9bde5e20ab3c4d198aa5bee0f59d70788f2a55cd76fb49ac1fc135478bb000e",
+      "duplicateOf": null
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-19T14:20:00.000Z"
+  },
+  {
+    "id": "993450f1-548f-4ed7-9228-c1f4f5e8a50e",
+    "invoiceId": "aaadcdbb-2155-4d65-b996-a6914b23050c",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "payment_settled",
+    "detail": {
+      "amountMinor": "8624000000",
+      "currency": "USDC",
+      "beneficiary": "GCALDERPKG5Q2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GBMJPPARB5K"
+    },
+    "txHash": "07ce392680cd221d55f4d71230e2938e559638c96f566e2e1ebecd6a9da1a3b4",
+    "ledger": 65933983,
+    "createdAt": "2026-12-18T14:24:51.000Z"
+  },
+  {
+    "id": "79a9c39b-e2c3-4a21-9837-d6f5994bfa05",
+    "invoiceId": "aaadcdbb-2155-4d65-b996-a6914b23050c",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_approved",
+    "detail": {
+      "verdictId": "eb85b8519f4ef5e5e0b6ce00e81a0420c2bae936376efc1fa48d2c55d17f22b6"
+    },
+    "txHash": "6613aa067d2fd0b474d6e042f46c0f03ff027a11e807f2ede9df9f5487dda45e",
+    "ledger": 65933978,
+    "createdAt": "2026-12-18T14:24:20.000Z"
+  },
+  {
+    "id": "fda1bf83-ce55-448a-854c-929ef52dade3",
+    "invoiceId": "aaadcdbb-2155-4d65-b996-a6914b23050c",
+    "actor": "system",
+    "action": "invoice_screened",
+    "detail": {
+      "findings": [],
+      "status": "VERIFIED"
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-18T14:20:06.000Z"
+  },
+  {
+    "id": "fc7a8d16-caeb-4bec-8552-28e7c869d982",
+    "invoiceId": "aaadcdbb-2155-4d65-b996-a6914b23050c",
+    "actor": "system",
+    "action": "invoice_extracted",
+    "detail": {
+      "engine": "hybrid",
+      "confidence": 0.94
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-18T14:20:05.000Z"
+  },
+  {
+    "id": "d5437c96-b2e2-4c15-a7aa-ce46ec71f508",
+    "invoiceId": "aaadcdbb-2155-4d65-b996-a6914b23050c",
+    "actor": "system",
+    "action": "text_extracted",
+    "detail": {
+      "engine": "pymupdf",
+      "characters": 1284
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-18T14:20:02.000Z"
+  },
+  {
+    "id": "2fbcd072-b7df-4c70-b29f-8077ca735a10",
+    "invoiceId": "aaadcdbb-2155-4d65-b996-a6914b23050c",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_uploaded",
+    "detail": {
+      "fileName": "calder-CP-10921.pdf",
+      "docSha256": "f1dfcc6e21f471585b9aa10fed66696ad9cd9572299fe8f614336d2c1f6f08aa",
+      "duplicateOf": null
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-18T14:20:00.000Z"
+  },
+  {
+    "id": "5db14b84-1598-49b2-9e59-54e241aa058e",
+    "invoiceId": "621b3709-b240-4252-967b-a4683099473d",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "payment_settled",
+    "detail": {
+      "amountMinor": "44157500000",
+      "currency": "USDC",
+      "beneficiary": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5"
+    },
+    "txHash": "b6d1ae2fef92aec6c1e5ec6a0811f7d08c6ea1345393ff5f8d042b5bf38152ef",
+    "ledger": 65933977,
+    "createdAt": "2026-12-12T14:24:51.000Z"
+  },
+  {
+    "id": "fceabc91-3ee0-4eb1-804a-0abe74fa81c9",
+    "invoiceId": "621b3709-b240-4252-967b-a4683099473d",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_approved",
+    "detail": {
+      "verdictId": "9356899b76504e8428d46a328e04f4a8ff00a72fd5ae63337f79c99d534fdcb6"
+    },
+    "txHash": "03d264b2df5dd5a994262ce9e7b899a0a860ad1c2f391ddca711c9b52c109a1b",
+    "ledger": 65933972,
+    "createdAt": "2026-12-12T14:24:20.000Z"
+  },
+  {
+    "id": "2d2fe58c-6b34-4eb1-ad5d-d1997a5fecbb",
+    "invoiceId": "621b3709-b240-4252-967b-a4683099473d",
+    "actor": "system",
+    "action": "invoice_screened",
+    "detail": {
+      "findings": [],
+      "status": "VERIFIED"
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-12T14:20:06.000Z"
+  },
+  {
+    "id": "8f0183d9-9dc4-4349-b155-f8340a01af61",
+    "invoiceId": "621b3709-b240-4252-967b-a4683099473d",
+    "actor": "system",
+    "action": "invoice_extracted",
+    "detail": {
+      "engine": "hybrid",
+      "confidence": 0.94
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-12T14:20:05.000Z"
+  },
+  {
+    "id": "9838e603-28d8-45c2-bfee-5ea4d234a8b3",
+    "invoiceId": "621b3709-b240-4252-967b-a4683099473d",
+    "actor": "system",
+    "action": "text_extracted",
+    "detail": {
+      "engine": "pymupdf",
+      "characters": 1284
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-12T14:20:02.000Z"
+  },
+  {
+    "id": "c835ab08-0bd2-41d5-9b5f-a348d40cd1bc",
+    "invoiceId": "621b3709-b240-4252-967b-a4683099473d",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_uploaded",
+    "detail": {
+      "fileName": "northwind-NW-2026-0477.pdf",
+      "docSha256": "f69cb31bfe737e67c5e308c24e55f7952775705750d5c90cc0607531f009bc3b",
+      "duplicateOf": null
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-12T14:20:00.000Z"
+  },
+  {
+    "id": "1857dee6-2239-4e64-a678-c7f2298d42ac",
+    "invoiceId": "bae05c43-3b6a-40fb-ae35-0dba3f6aef13",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "payment_settled",
+    "detail": {
+      "amountMinor": "10980000000",
+      "currency": "USDC",
+      "beneficiary": "GCALDERPKG5Q2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GBMJPPARB5K"
+    },
+    "txHash": "91fa8cbacbd912bb0ffbc3f869278cc444f03164ab37c0afaf5da667ecb16c07",
+    "ledger": 65933971,
+    "createdAt": "2026-12-11T14:24:51.000Z"
+  },
+  {
+    "id": "e89178c1-9306-4cf8-a5f3-b11feac059ff",
+    "invoiceId": "bae05c43-3b6a-40fb-ae35-0dba3f6aef13",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_approved",
+    "detail": {
+      "verdictId": "c88ad78d6008453ba90f3dbc64bd9ef138743b776ce38c7fb57471880ffbb29e"
+    },
+    "txHash": "9061e142098c673f9c33aa4b400d5d1d3691d57f82c73dfa38e70ee2ce5e8e7d",
+    "ledger": 65933966,
+    "createdAt": "2026-12-11T14:24:20.000Z"
+  },
+  {
+    "id": "a9a5a350-0467-4d34-82d9-0fc16fbf4ffc",
+    "invoiceId": "bae05c43-3b6a-40fb-ae35-0dba3f6aef13",
+    "actor": "system",
+    "action": "invoice_screened",
+    "detail": {
+      "findings": [],
+      "status": "VERIFIED"
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-11T14:20:06.000Z"
+  },
+  {
+    "id": "da0ac8f2-611c-46a7-8f2a-8f81f2c4197e",
+    "invoiceId": "bae05c43-3b6a-40fb-ae35-0dba3f6aef13",
+    "actor": "system",
+    "action": "invoice_extracted",
+    "detail": {
+      "engine": "hybrid",
+      "confidence": 0.94
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-11T14:20:05.000Z"
+  },
+  {
+    "id": "8e474236-d434-43dd-bb43-3533f84698f4",
+    "invoiceId": "bae05c43-3b6a-40fb-ae35-0dba3f6aef13",
+    "actor": "system",
+    "action": "text_extracted",
+    "detail": {
+      "engine": "pymupdf",
+      "characters": 1284
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-11T14:20:02.000Z"
+  },
+  {
+    "id": "ddfd8cf9-8297-492a-81af-8a5cd9bbfa9e",
+    "invoiceId": "bae05c43-3b6a-40fb-ae35-0dba3f6aef13",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_uploaded",
+    "detail": {
+      "fileName": "calder-CP-10902.pdf",
+      "docSha256": "b87569c6604e092c57ffcb60492f79d33174f1d036d28f5104a04909dd6582b3",
+      "duplicateOf": null
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-11T14:20:00.000Z"
+  },
+  {
+    "id": "5a7881fc-a26b-4b85-bceb-c8b03f2cf890",
+    "invoiceId": "031bdbf5-6468-47be-82a2-192c3f0eef3e",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "payment_settled",
+    "detail": {
+      "amountMinor": "27600000000",
+      "currency": "USDC",
+      "beneficiary": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5"
+    },
+    "txHash": "3be844ca536e34bb0ea2ec4c007bcedd86eb249c9218bc43d1ab27d0766890da",
+    "ledger": 65933965,
+    "createdAt": "2026-12-04T14:24:51.000Z"
+  },
+  {
+    "id": "8a35673f-2cd0-4bdb-8686-142e5f75e8ff",
+    "invoiceId": "031bdbf5-6468-47be-82a2-192c3f0eef3e",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_approved",
+    "detail": {
+      "verdictId": "8928e3c8e562af2a3cf04efec5f4d27e14b03b7adbcc611449d97e1c466b0e6a"
+    },
+    "txHash": "2aab9a81160de56585c6e1d9feddf265a5cfe0c6b001919cd9ec08c725720eb1",
+    "ledger": 65933960,
+    "createdAt": "2026-12-04T14:24:20.000Z"
+  },
+  {
+    "id": "70e45cde-e565-4914-9a09-f22c2228d5f7",
+    "invoiceId": "031bdbf5-6468-47be-82a2-192c3f0eef3e",
+    "actor": "system",
+    "action": "invoice_screened",
+    "detail": {
+      "findings": [],
+      "status": "VERIFIED"
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-04T14:20:06.000Z"
+  },
+  {
+    "id": "5ddd119f-ae1b-4b85-9728-27ff6298ba46",
+    "invoiceId": "031bdbf5-6468-47be-82a2-192c3f0eef3e",
+    "actor": "system",
+    "action": "invoice_extracted",
+    "detail": {
+      "engine": "hybrid",
+      "confidence": 0.94
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-04T14:20:05.000Z"
+  },
+  {
+    "id": "925a1289-d080-4d66-a853-3bb094cbe78c",
+    "invoiceId": "031bdbf5-6468-47be-82a2-192c3f0eef3e",
+    "actor": "system",
+    "action": "text_extracted",
+    "detail": {
+      "engine": "pymupdf",
+      "characters": 1284
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-04T14:20:02.000Z"
+  },
+  {
+    "id": "ce102517-3c51-4c77-a370-636a0100c275",
+    "invoiceId": "031bdbf5-6468-47be-82a2-192c3f0eef3e",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_uploaded",
+    "detail": {
+      "fileName": "northwind-NW-2026-0469.pdf",
+      "docSha256": "7b269e01d07258dde73ac6eb1475275700e58df495b89f1bbfe5bee83c6f6eec",
+      "duplicateOf": null
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-04T14:20:00.000Z"
+  },
+  {
+    "id": "d05e43dc-d9a7-478f-9399-e3c5d5b7c9f9",
+    "invoiceId": "c9d17ff1-be05-4352-9cc8-ee0db52f819d",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "payment_settled",
+    "detail": {
+      "amountMinor": "6402000000",
+      "currency": "USDC",
+      "beneficiary": "GCALDERPKG5Q2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GBMJPPARB5K"
+    },
+    "txHash": "ad17ca700a743eb1bc3f587e48c477c09f905ffcb061a9dcd857b3dce0364f62",
+    "ledger": 65933959,
+    "createdAt": "2026-12-02T14:24:51.000Z"
+  },
+  {
+    "id": "e2964057-742e-40e8-b917-b97f16ba02f1",
+    "invoiceId": "c9d17ff1-be05-4352-9cc8-ee0db52f819d",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_approved",
+    "detail": {
+      "verdictId": "750d47ffb26733fd2ee598420654d97b81240c77f8b27dfa720c57a44a06cce3"
+    },
+    "txHash": "9bc1f32262ef73da0c5b8677b036c8eb6ac8ccffcd290d9cb391b50282578f35",
+    "ledger": 65933954,
+    "createdAt": "2026-12-02T14:24:20.000Z"
+  },
+  {
+    "id": "f42c9252-8d35-4dc2-834e-b6f09ca4861a",
+    "invoiceId": "c9d17ff1-be05-4352-9cc8-ee0db52f819d",
+    "actor": "system",
+    "action": "invoice_screened",
+    "detail": {
+      "findings": [],
+      "status": "VERIFIED"
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-02T14:20:06.000Z"
+  },
+  {
+    "id": "e8f6a13d-b4f3-4861-9c9f-c25daf0d3ab1",
+    "invoiceId": "c9d17ff1-be05-4352-9cc8-ee0db52f819d",
+    "actor": "system",
+    "action": "invoice_extracted",
+    "detail": {
+      "engine": "hybrid",
+      "confidence": 0.94
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-02T14:20:05.000Z"
+  },
+  {
+    "id": "93e218dc-2685-44c3-9fc2-3d1f7851aec2",
+    "invoiceId": "c9d17ff1-be05-4352-9cc8-ee0db52f819d",
+    "actor": "system",
+    "action": "text_extracted",
+    "detail": {
+      "engine": "pymupdf",
+      "characters": 1284
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-02T14:20:02.000Z"
+  },
+  {
+    "id": "d759d235-05f7-48d4-8caa-9c353c02eda7",
+    "invoiceId": "c9d17ff1-be05-4352-9cc8-ee0db52f819d",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_uploaded",
+    "detail": {
+      "fileName": "calder-CP-10884.pdf",
+      "docSha256": "221e70c0674123d12f1884077e3541140391ffa6a3eac60dd0c0a04ba31ead4f",
+      "duplicateOf": null
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-12-02T14:20:00.000Z"
+  },
+  {
+    "id": "d5365e25-9ea7-4745-a812-de5f95d06937",
+    "invoiceId": "1737f017-aebc-47d4-9ece-c8358099db3f",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "payment_settled",
+    "detail": {
+      "amountMinor": "53200000000",
+      "currency": "USDC",
+      "beneficiary": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5"
+    },
+    "txHash": "6c93c56b72d5c5c2d1d363794b0bf0220cdeacd60958eb96d263585bf9bbe8b1",
+    "ledger": 65933953,
+    "createdAt": "2026-11-27T14:24:51.000Z"
+  },
+  {
+    "id": "0371a518-ff3f-4822-bbb3-98556673ff52",
+    "invoiceId": "1737f017-aebc-47d4-9ece-c8358099db3f",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_approved",
+    "detail": {
+      "verdictId": "c03b362361091731e3fc8f230e4a8039e36c2adb04812779ed2a4474a46c7de2"
+    },
+    "txHash": "ee9e16134f91b60f03183a8079724d587c6ccb922d6fecdad1408237bcee333f",
+    "ledger": 65933948,
+    "createdAt": "2026-11-27T14:24:20.000Z"
+  },
+  {
+    "id": "0305f50b-ddb4-4af2-8ac6-4d4964e3f304",
+    "invoiceId": "1737f017-aebc-47d4-9ece-c8358099db3f",
+    "actor": "system",
+    "action": "invoice_screened",
+    "detail": {
+      "findings": [],
+      "status": "VERIFIED"
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-11-27T14:20:06.000Z"
+  },
+  {
+    "id": "5d53ed65-d7a5-421d-9247-d22582a090aa",
+    "invoiceId": "1737f017-aebc-47d4-9ece-c8358099db3f",
+    "actor": "system",
+    "action": "invoice_extracted",
+    "detail": {
+      "engine": "hybrid",
+      "confidence": 0.94
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-11-27T14:20:05.000Z"
+  },
+  {
+    "id": "cde66d28-8cc2-4da5-980c-2d038251dea4",
+    "invoiceId": "1737f017-aebc-47d4-9ece-c8358099db3f",
+    "actor": "system",
+    "action": "text_extracted",
+    "detail": {
+      "engine": "pymupdf",
+      "characters": 1284
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-11-27T14:20:02.000Z"
+  },
+  {
+    "id": "f838b453-4feb-48b9-b35d-94638ac82af5",
+    "invoiceId": "1737f017-aebc-47d4-9ece-c8358099db3f",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_uploaded",
+    "detail": {
+      "fileName": "northwind-NW-2026-0455.pdf",
+      "docSha256": "8dae48c89a564eca9774656fcb03dd6b5adb83dfb0acd6bcb962b78c622ef04b",
+      "duplicateOf": null
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-11-27T14:20:00.000Z"
+  },
+  {
+    "id": "8ed308b6-d044-4354-908b-d37c1b5133ac",
+    "invoiceId": "f97cd882-6d28-4cb7-991f-afd00c5a23bb",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "payment_settled",
+    "detail": {
+      "amountMinor": "15129000000",
+      "currency": "USDC",
+      "beneficiary": "GCALDERPKG5Q2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GBMJPPARB5K"
+    },
+    "txHash": "18f0f84357cd03b18dc74922cdaf603ad429260a52d43d95242a10db3713c57d",
+    "ledger": 65933947,
+    "createdAt": "2026-11-25T14:24:51.000Z"
+  },
+  {
+    "id": "72046cd9-994e-4e29-a84b-5cefc0809358",
+    "invoiceId": "f97cd882-6d28-4cb7-991f-afd00c5a23bb",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_approved",
+    "detail": {
+      "verdictId": "d11ea4862eaa46efae49bd4bc335a35397b4c6cab24919f7977bf46ae643c1d7"
+    },
+    "txHash": "192e7dd188c27f375545d0373d35a890e89e593a3cb64effdf1f0705e06d67e9",
+    "ledger": 65933942,
+    "createdAt": "2026-11-25T14:24:20.000Z"
+  },
+  {
+    "id": "54ef4d23-e785-41a2-8216-6601591079b9",
+    "invoiceId": "f97cd882-6d28-4cb7-991f-afd00c5a23bb",
+    "actor": "system",
+    "action": "invoice_screened",
+    "detail": {
+      "findings": [],
+      "status": "VERIFIED"
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-11-25T14:20:06.000Z"
+  },
+  {
+    "id": "7d041170-2e2b-4b25-a596-fbb205a0d7ef",
+    "invoiceId": "f97cd882-6d28-4cb7-991f-afd00c5a23bb",
+    "actor": "system",
+    "action": "invoice_extracted",
+    "detail": {
+      "engine": "hybrid",
+      "confidence": 0.94
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-11-25T14:20:05.000Z"
+  },
+  {
+    "id": "9aed5d0c-6a67-49b0-ab85-e071e70c08e9",
+    "invoiceId": "f97cd882-6d28-4cb7-991f-afd00c5a23bb",
+    "actor": "system",
+    "action": "text_extracted",
+    "detail": {
+      "engine": "pymupdf",
+      "characters": 1284
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-11-25T14:20:02.000Z"
+  },
+  {
+    "id": "aeff1844-3a86-4209-9e5b-4cc06eed236a",
+    "invoiceId": "f97cd882-6d28-4cb7-991f-afd00c5a23bb",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_uploaded",
+    "detail": {
+      "fileName": "calder-CP-10861.pdf",
+      "docSha256": "d811113983b9f14801c12b2a38a8f72346270127933adbcbf79987dc528d6eb3",
+      "duplicateOf": null
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-11-25T14:20:00.000Z"
+  },
+  {
+    "id": "c6b09e03-1d23-42b7-a2fb-228e303682fa",
+    "invoiceId": "728c3f5c-f3e4-4815-b697-c6ca936f131a",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "payment_settled",
+    "detail": {
+      "amountMinor": "19750000000",
+      "currency": "USDC",
+      "beneficiary": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5"
+    },
+    "txHash": "e4a2d5b0368cdd3768b35596e623bc1b1fb1ef98f6745172b5183358597a0b39",
+    "ledger": 65933941,
+    "createdAt": "2026-11-20T14:24:51.000Z"
+  },
+  {
+    "id": "eb00466e-8b68-4d61-8f6a-edf2f8212ac8",
+    "invoiceId": "728c3f5c-f3e4-4815-b697-c6ca936f131a",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_approved",
+    "detail": {
+      "verdictId": "564d5fbb08df482de01dc3489204fd277d7225ec01d47f603f5302a633bc2587"
+    },
+    "txHash": "a78d754502a173b0b7f7b675d49e37932ae29c698523ea49d3a1b09b75927c40",
+    "ledger": 65933936,
+    "createdAt": "2026-11-20T14:24:20.000Z"
+  },
+  {
+    "id": "b342d3fd-8a66-4fdf-b4cd-9904c252b078",
+    "invoiceId": "728c3f5c-f3e4-4815-b697-c6ca936f131a",
+    "actor": "system",
+    "action": "invoice_screened",
+    "detail": {
+      "findings": [],
+      "status": "VERIFIED"
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-11-20T14:20:06.000Z"
+  },
+  {
+    "id": "57510703-aea2-443c-a2f9-7d62fbabb48c",
+    "invoiceId": "728c3f5c-f3e4-4815-b697-c6ca936f131a",
+    "actor": "system",
+    "action": "invoice_extracted",
+    "detail": {
+      "engine": "hybrid",
+      "confidence": 0.94
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-11-20T14:20:05.000Z"
+  },
+  {
+    "id": "3c19a2f2-05c3-4423-8537-5dba55ec9739",
+    "invoiceId": "728c3f5c-f3e4-4815-b697-c6ca936f131a",
+    "actor": "system",
+    "action": "text_extracted",
+    "detail": {
+      "engine": "pymupdf",
+      "characters": 1284
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-11-20T14:20:02.000Z"
+  },
+  {
+    "id": "d3e3c161-6e26-47f3-b985-e1676886f827",
+    "invoiceId": "728c3f5c-f3e4-4815-b697-c6ca936f131a",
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "invoice_uploaded",
+    "detail": {
+      "fileName": "northwind-NW-2026-0448.pdf",
+      "docSha256": "964a2da08238c938988e7f1fb79004eee9525ddd8e8a760559bf9912103a932e",
+      "duplicateOf": null
+    },
+    "txHash": null,
+    "ledger": null,
+    "createdAt": "2026-11-20T14:20:00.000Z"
+  },
+  {
+    "id": "73e6a0df-9a45-4572-95ad-3138def1bf34",
+    "invoiceId": null,
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "supplier_registered",
+    "detail": {
+      "supplierId": "7b23c44b584865b583c699ac4ebdf1a1ed0d0f1abe2cc8979568a5ce05c01c68",
+      "legalName": "Calder Packaging GmbH",
+      "destination": "GCALDERPKG5Q2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GBMJPPARB5K"
+    },
+    "txHash": "9d2ed396b6f5fbfa1c27441326f21520bf8e3e67937940f248fac6840d0818aa",
+    "ledger": 65900001,
+    "createdAt": "2026-11-12T10:30:00.000Z"
+  },
+  {
+    "id": "441857bc-ee75-4710-8903-a6b3cee9aa20",
+    "invoiceId": null,
+    "actor": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "action": "supplier_registered",
+    "detail": {
+      "supplierId": "f780d60e10a6c530cfd05e78c0d4c8af7ceb9be76b888068a4a9bb19bf93fde8",
+      "legalName": "Northwind Components Ltd",
+      "destination": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5"
+    },
+    "txHash": "c04b0b152973b540c3ec3b568c4e6fec912a6576b75b141b0fb7d8a0362477e1",
+    "ledger": 65900001,
+    "createdAt": "2026-11-10T09:12:00.000Z"
+  }
+]

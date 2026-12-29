@@ -1,0 +1,23 @@
+{
+  "owner": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+  "balances": [
+    {
+      "currency": "USDC",
+      "amountMinor": "204500000000"
+    },
+    {
+      "currency": "XLM",
+      "amountMinor": "19998000000"
+    }
+  ],
+  "lendCurrency": "XLM",
+  "lendableMinor": "19898000000",
+  "blendPosition": {
+    "poolId": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF",
+    "currency": "XLM",
+    "suppliedMinor": "80000000000",
+    "earnedMinor": "128800000",
+    "bTokenMinor": "79641800000"
+  },
+  "yieldApy": 0.042
+}

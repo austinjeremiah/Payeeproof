@@ -1,0 +1,4 @@
+{
+  "referenceTime": "2026-12-28T19:42:02.000Z",
+  "note": "Every timestamp in this folder is shifted by (now - referenceTime) when it is loaded, so \"2m ago\" stays true."
+}

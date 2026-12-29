@@ -1,0 +1,31 @@
+{
+  "story": {
+    "lead": "Someone gets into an email thread, edits one line of a PDF, and sends it on. The supplier is real. The work was done. The amount matches. So your team approves it.",
+    "punch": "And a stablecoin payment can’t be called back."
+  },
+  "figure": {
+    "value": "$3B",
+    "text": "in reported losses to business email compromise in 2025. Swapped payment details are a classic case.",
+    "sourceLabel": "FBI Internet Crime Report",
+    "sourceUrl": "https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf"
+  },
+  "steps": [
+    { "title": "Sign", "picture": "lattice", "text": "Each supplier has one registered payout address. Changing it takes a signature from their own key. An email isn’t enough." },
+    { "title": "Read", "picture": "document", "text": "Upload the PDF. The supplier, amount, due date and payout address are read from it." },
+    { "title": "Compare", "picture": "compare", "text": "The address is checked against the one that supplier registered on-chain. A mismatch stops here." },
+    { "title": "Approve", "picture": "fingerprint", "text": "The buyer signs every approval with their own key. Without that signature, nothing is paid." },
+    { "title": "Pay", "picture": "paid", "text": "The contract checks it all once more, then sends the USDC. If anything changed, it refuses." }
+  ],
+  "captions": [
+    { "title": "See what was stopped", "text": "Every invoice in one place, with the blocked one in front." },
+    { "title": "See what changed", "text": "Both addresses side by side, with each difference marked." },
+    { "title": "See who can change it", "text": "One authorised address per supplier, tied to a key only they hold." }
+  ],
+  "builtOn": [
+    { "term": "ML-DSA-65 keys", "text": "Supplier signatures designed to withstand quantum computers, verified inside a Stellar contract." },
+    { "term": "Separate keys", "text": "Registering a supplier and approving a payment take two different keys." },
+    { "term": "On-chain policy", "text": "The rules live in the contract that moves the money, so they can’t be skipped from outside." },
+    { "term": "Private amounts", "text": "The contracts can settle with the amount hidden. Who paid whom stays visible, by design." },
+    { "term": "A full record", "text": "Every step that touches the chain leaves a transaction you can look up." }
+  ]
+}

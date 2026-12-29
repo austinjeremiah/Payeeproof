@@ -1,0 +1,43 @@
+{
+  "network": {
+    "passphrase": "Test SDF Network ; September 2015",
+    "rpcUrl": "https://soroban-testnet.stellar.org",
+    "explorerBase": "https://stellar.expert/explorer/testnet"
+  },
+  "contracts": {
+    "supplier_registry": "CT3GXIMKUK7P6V4NIFB7VOCR7NU6PPPVN6TQ4OC3347WRE7EXAMLQ===",
+    "invoice_registry": "C67X27O6MIOMJHN7R4BFEARQIVKEEJCMXTFC6CXK67FHMTXOUVVYA===",
+    "payment_policy": "CVMGTX3BCOQZV7PDALD2JIS742DMYLCZFJPDMV4KUYAM6SWU6JJIQ===",
+    "settlement": "CU5OEGOVSVYO27CYDFU4L6ZHAF6YVEB3LJB57WJ4E2EHEZ4N3U45A===",
+    "po_range_verifier": "CWGRMN2CDYPEQCAMMITZ2WR4OMT4TKIDU5YPRMAYNBZ7BNKINUGEQ===",
+    "oracle_adapter": "CY5KD4TJPHNJLLI2TVHTQSS3GHOFPTDBW3ZANFDMH5UWJQJGU7GDA===",
+    "treasury_adapter": "CO5OKIQG7XVNFEIXFZI6OAV7W7ZDE3LOVJBY2P4RL3LYXW7HJUVOQ===",
+    "confidential_token": "CPJ5JVTH74DKOVIXQC3SESYFQV67CSMKWYU3RW4VKDCUJYOE6ZCAA==="
+  },
+  "external": {
+    "usdcSac": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "smartAccountWasmHash": "c514d35ea67eaea9bfc1fb3327854c0c06111bc1ddebd4fe217c504c1004b9e1",
+    "webauthnVerifier": "CC7EKIHQP3TN4CARQDND6CEOY2UXLWWC2X5GHTD5NLAT7BG5GPZIOM3F",
+    "cctpForwarder": "CA66Q2WFBND6V4UEB7RD4SAXSVIWMD6RA4X3U32ELVFGXV5PJK4T4VSZ",
+    "blendPool": "CCEBVDYM32YNYCVNRXQKDFFPISJJCV557CDZEIRBEE4NCV4KHPQ44HGF"
+  },
+  "features": {
+    "confidential": true,
+    "proofs": true,
+    "treasury": true,
+    "agentPayments": true
+  },
+  "policy": {
+    "cooldownSecs": 3600
+  },
+  "wallets": {
+    "buyer": "C7F2DEMOWALLETPLACEHOLDERSMARTACCOUNTADDRESSNOTREAL09A1B",
+    "agent": "GAGENT4KQ2MWXN4TRB6HLVZ3YDU5EKSFA2JO7CPIQ4GNX65A2CB5W2QX"
+  },
+  "mode": {
+    "mockChain": true,
+    "fixtures": true,
+    "signer": "passkey",
+    "extraction": "vision"
+  }
+}

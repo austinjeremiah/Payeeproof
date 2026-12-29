@@ -1,0 +1,22 @@
+{
+  "13186c5f-8ad6-4a30-a141-3412831d669c": [
+    {
+      "findingId": "440f3041-c89a-4ee0-b2ad-780704bcc0ef",
+      "code": "BENEFICIARY_MISMATCH",
+      "severity": "BLOCK",
+      "expected": "GDEMOGOODDESTINATIONK7P3MDEVSCWR2DPUWV6NY3DTQE55OEOKFLA5",
+      "observed": "GDEMOQ4T6RWBTQ2LHC5ZMYAE3UJFVK7DOSN4PL6XEB3RJWFHJGFYX7Q2",
+      "detail": "This invoice asks to be paid to an address Northwind Components Ltd has never authorised. The supplier’s registered payout address is unchanged and no signed destination change is pending."
+    }
+  ],
+  "f0d93dee-f1e5-4ae0-adef-ff11dfe8e50a": [
+    {
+      "findingId": "67ad8f41-a7bb-4a18-845f-3efd8f6a32bd",
+      "code": "DESTINATION_RECENTLY_CHANGED",
+      "severity": "WARN",
+      "expected": "no address change in the last 1 hour",
+      "observed": "changed 4 minutes ago",
+      "detail": "Calder Packaging GmbH’s payout address was changed very recently. This is the classic shape of a compromised-supplier attack even when the change was properly signed. Confirm out of band before releasing funds."
+    }
+  ]
+}
