@@ -12,6 +12,10 @@ Installs, starts Postgres + Redis, migrates, seeds, renders the demo invoices,
 starts the API on :3001 and the worker. Needs Node 22.12+, pnpm 9, Docker,
 Python 3.11+.
 
+No keys are needed to upload and screen. Approving, paying and changing suppliers
+needs the signing keys that `pnpm chain:seed` writes to `.env`; without them those
+routes answer 503 `SIGNER_NOT_CONFIGURED`.
+
 ## Health
 
 ```bash
@@ -28,8 +32,7 @@ rather than hanging when a dependency is down.
 pnpm -F @payeeproof/api demo:block
 ```
 
-Uploads `backend/fixtures/invoices/northwind-clean.pdf` and
-`northwind-tampered.pdf` — identical except for the payout address — and
+Uploads two new invoices, identical except for the payout address, and
 asserts the first is `VERIFIED` and the second `BLOCKED` with
 `BENEFICIARY_MISMATCH`. Exits non-zero if not.
 
@@ -39,7 +42,7 @@ asserts the first is `VERIFIED` and the second `BLOCKED` with
 pnpm -F @payeeproof/api smoke
 ```
 
-Curls all 28 routes in the API contract and asserts none 404 and every success
+Curls every route in the API contract (start the API with `USE_FIXTURES=true`) and asserts none 404 and every success
 carries the response envelope.
 
 ## Tests
@@ -56,7 +59,7 @@ pnpm typecheck     # whole workspace
 | Contract IDs | `backend/contracts/deployments/testnet.json` |
 | Chain transaction log | `backend/contracts/deployments/txs.md` |
 | Service transaction log | `backend/TXS.md` |
-| Frozen API/ABI contract | `docs/00-CONTRACT.md` |
+| Frozen API/ABI contract | `Docs/00-CONTRACT.md` |
 | API source | `backend/api/src` |
 | Worker source | `backend/worker/src` |
 | Demo invoices | `backend/fixtures/invoices/` |
@@ -71,8 +74,7 @@ Base `http://localhost:3001/api/v1`. Every response is
 ```
 
 Validation failures return HTTP 422 with `error.details` as a zod flatten.
-Routes whose live implementation is not wired yet return HTTP 501
-`NOT_IMPLEMENTED` naming the phase that owns them, never a 404.
+A refusal by a contract returns 409 with the contract's reason as the code.
 
 Key routes:
 
@@ -82,7 +84,12 @@ GET  /config                                  contract IDs, network, feature fla
 POST /invoices                   multipart    upload; returns UPLOADED + jobId
 GET  /invoices/:id                            status, extraction, findings
 POST /invoices/:id/screen                     re-run screening, returns findings
+POST /invoices/:id/approve                    store the policy's decision on-chain
+POST /invoices/:id/pay                        pay from the buyer's wallet
 POST /suppliers/:id/destination-change        ML-DSA-65 signed payout change
+POST /suppliers/:id/suspend, /reactivate      stop or allow payments on-chain
+GET  /treasury                                balances and the Blend position
+POST /demo/reset                              fresh invoices for the guided demo
 GET  /reconciliation                          document vs registry vs ledger
 GET  /audit                                   verifiable trail with tx hashes
 GET  /stream                     SSE          pipeline events
@@ -99,8 +106,9 @@ GET  /agent/supplier-verification/:id  402    paid attestation
 
 ## Notes for automated review
 
-- Extraction works with **no `LLM_API_KEY`**. The regex backstop owns the
-  payout address and the pipeline is designed around that.
+- With **no `LLM_API_KEY`**, fields are read from the PDF's text with fixed rules
+  and confidence is capped at 0.6. With a key, a vision model reads the page too,
+  and the text still decides the spelling of the payout address.
 - Chain reads go through `simulateTransaction`: no fee, and a failing
   simulation carrying `Error(Contract, #N)` is how an on-chain refusal is
   observed, because an `Err` return rolls back its own events.
