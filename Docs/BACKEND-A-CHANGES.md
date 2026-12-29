@@ -340,7 +340,33 @@ No contract needs redeploying, and no code changes if it reads the address from
 
 ---
 
-## 4. Still open
+## 4. What changed in the API on 29 December
+
+Both backends are in `backend/`, the web app is in `frontend/`. These are the
+changes to the services since Backend B finished them.
+
+| What | Before | Now |
+|---|---|---|
+| Who pays | The admin's key signed payments | The buyer's wallet (`BUYER_SECRET_KEY`) approves and pays. The admin only registers suppliers and records invoices |
+| `POST /invoices/:id/pay` with `mode: 'confidential'` | Paid in public | 409 `CONFIDENTIAL_UNAVAILABLE`, nothing is paid |
+| Copies of a paid invoice | Payable once the supplier moved to the copy's address | Blocked with `DUPLICATE_INVOICE`, and refused again when approving and paying |
+| Approving an invoice with a warning | Went through | Needs `confirmText: "APPROVE"`, otherwise 409 `CONFIRMATION_REQUIRED` |
+| Suspending a supplier | Only in our database | On-chain, with `/suppliers/:id/reactivate` to undo it. Both screen the supplier's unpaid invoices again |
+| `POST /suppliers`, `/suppliers/:id/keys` | Database only, or 501 | Register on-chain, with a payment policy |
+| `/treasury`, `/rates`, `/verdicts/:id` | 501 | Live. The treasury lends XLM, because Blend's pool doesn't take our USDC |
+| `/treasury/cctp/:hash` | Asked about one chain | Asks about seven, since a hash doesn't say where it is from |
+| Reading PDFs without an AI key | Worker refused to start | Reads the PDF's text, with confidence capped at 0.6 |
+| New routes | | `GET /demo`, `POST /demo/reset`, `GET /demo/samples/:fileName`, `POST /agent/demo-purchase` |
+| `GET /config` | | Also has `policy`, `wallets`, `mode.signer` and `mode.extraction` |
+
+**Your `.env` needs two more keys:** `BUYER_SECRET_KEY` and `AGENT_SECRET_KEY`. Get
+them from Backend A in private. Without them, approving and paying answer 503
+`SIGNER_NOT_CONFIGURED`. The contracts were redeployed too, so pull
+`testnet.json`.
+
+---
+
+## 5. Still open
 
 | Question | Suggestion | Needed from |
 |---|---|---|
