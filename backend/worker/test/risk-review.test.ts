@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reviewConcerns, type RiskInput, type SupplierHistory } from '../src/extract/risk.js';
+import { CONCERN_CATALOG, reviewConcerns, type RiskInput, type SupplierHistory } from '../src/extract/risk.js';
 
 /**
  * The risk analyst can only veto, but a veto it invents is still a cost: an
@@ -73,7 +73,7 @@ describe('reviewConcerns', () => {
       [
         { code: 'AMOUNT_FAR_ABOVE_HISTORY', evidence: 'a guess' },
         { code: 'DORMANT_THEN_LARGE', evidence: 'a guess' },
-        { code: 'LINE_ITEMS_OUT_OF_CHARACTER', evidence: 'a guess' },
+        
       ],
       input('250000000000', null),
     );
@@ -129,5 +129,28 @@ describe('reviewConcerns', () => {
       input(null, history()),
     );
     expect(r.kept).toEqual([]);
+  });
+});
+
+describe('the concern vocabulary', () => {
+  /**
+   * The line that keeps the analyst honest. A concern about this supplier's
+   * past is a claim about numbers, so it must be one we can test against
+   * numbers we actually hold. Two codes were removed for failing this —
+   * their usual payment terms and their usual line items, neither recorded
+   * anywhere. Asked about line items regardless, the model reported that
+   * past invoices "typically have higher total values with different
+   * combinations of items", having been shown no past line item at all.
+   */
+  it('can check every concern that rests on this supplier history', () => {
+    const unfounded = CONCERN_CATALOG.filter((c) => c.needsBaseline && !c.checkable);
+    expect(unfounded.map((c) => c.code)).toEqual([]);
+  });
+
+  it('only treats a forged-looking document as severe', () => {
+    expect(CONCERN_CATALOG.filter((c) => c.severe).map((c) => c.code).sort()).toEqual([
+      'DOCUMENT_ALTERED',
+      'REMITTANCE_BLOCK_INCONSISTENT',
+    ]);
   });
 });

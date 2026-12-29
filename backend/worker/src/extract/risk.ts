@@ -22,6 +22,15 @@ import { z } from 'zod';
  *     The risk level is then derived in code from the concerns that survive,
  *     so the model never sets the level directly.
  *
+ *     Every code is also one the analyst is GIVEN the material to ground: an
+ *     amount it can compare, words it can quote, a page it can look at. A code
+ *     we cannot supply evidence for is not a question, it is a prompt to
+ *     invent. Two were removed for failing that test — this supplier's usual
+ *     payment terms and their usual line items, neither of which we record.
+ *     Asked about line items anyway, the model reported that "previous
+ *     invoices typically have higher total values with different combinations
+ *     of items", having never been shown a line item from any past invoice.
+ *
  *     Every concern that is arithmetic is then CHECKED against the numbers,
  *     not taken on trust. This is not hypothetical: asked about a 5,000
  *     invoice from a supplier averaging 5,000, the model raised
@@ -90,12 +99,6 @@ const CONCERNS = {
       f.averageMinor !== null &&
       f.amountMinor > f.averageMinor,
   },
-  LINE_ITEMS_OUT_OF_CHARACTER: {
-    needsBaseline: true,
-    severe: false,
-    says: 'line items unlike what this supplier has billed us for before',
-    check: null,
-  },
   URGENCY_PRESSURE: {
     needsBaseline: false,
     severe: false,
@@ -117,6 +120,25 @@ const CONCERNS = {
 } as const satisfies Record<string, ConcernSpec>;
 
 export type ConcernCode = keyof typeof CONCERNS;
+
+/**
+ * The vocabulary, for the UI and for the test that holds the line below:
+ * a concern about this supplier's past must be one we can check against
+ * numbers we hold, or it is a prompt to invent.
+ */
+export const CONCERN_CATALOG: ReadonlyArray<{
+  code: ConcernCode;
+  needsBaseline: boolean;
+  severe: boolean;
+  says: string;
+  checkable: boolean;
+}> = (Object.entries(CONCERNS) as [ConcernCode, ConcernSpec][]).map(([code, c]) => ({
+  code,
+  needsBaseline: c.needsBaseline,
+  severe: c.severe,
+  says: c.says,
+  checkable: c.check !== null,
+}));
 const CONCERN_CODES = Object.keys(CONCERNS) as [ConcernCode, ...ConcernCode[]];
 
 const Concern = z.object({
@@ -183,8 +205,8 @@ These are normal business and are never a concern:
 - freight, handling, tax or rounding appearing as line items
 - anything you merely cannot verify
 
-If we have no billing history for this supplier, the four history-based codes
-are unavailable to you. Judge the document alone.`;
+If we have no billing history for this supplier, the history-based codes are
+unavailable to you. Judge the document alone.`;
 
 let agent: Agent | null = null;
 
