@@ -181,8 +181,8 @@ export function screen(input: ScreeningInput): Finding[] {
       f.push({
         code: 'DESTINATION_RECENTLY_CHANGED',
         severity: 'WARN',
-        expected: `no destination change within ${policy.cooldownSecs}s`,
-        observed: `changed ${Math.round(ageSecs)}s ago`,
+        expected: `no address change in the last ${duration(policy.cooldownSecs)}`,
+        observed: ageSecs < 60 ? 'changed moments ago' : `changed ${duration(ageSecs)} ago`,
         detail:
           `${supplier.legalName}'s payout address was changed very recently. ` +
           'This is the classic shape of a compromised-supplier attack even when the ' +
@@ -204,6 +204,12 @@ export function screen(input: ScreeningInput): Finding[] {
   }
 
   return f;
+}
+
+/** 5400 -> "2 hours", 600 -> "10 minutes" */
+function duration(secs: number): string {
+  const [n, unit] = secs < 3600 ? [Math.round(secs / 60), 'minute'] : [Math.round(secs / 3600), 'hour'];
+  return `${n} ${unit}${n === 1 ? '' : 's'}`;
 }
 
 export function statusFromFindings(f: Finding[]): 'VERIFIED' | 'BLOCKED' {

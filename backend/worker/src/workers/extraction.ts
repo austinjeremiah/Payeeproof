@@ -14,6 +14,7 @@ import { EXTRACT_SCRIPT, PYTHON_BIN, hasVisionModel } from '../env.js';
 import { extractWithVision, type ExtractedInvoice } from '../extract/agent.js';
 import { mergeExtraction } from '../extract/merge.js';
 import { TEXT_ONLY_CONFIDENCE, regexExtract } from '../extract/regex.js';
+import { matchSupplierInText } from '../supplier-in-text.js';
 
 const run = promisify(execFile);
 
@@ -78,10 +79,12 @@ export const extractionWorker = new Worker<ExtractionJob>(
     }
 
     const dueDate = merged.dueDate ? safeDate(merged.dueDate) : null;
+    const supplierNameRaw =
+      merged.supplierNameRaw ?? (await matchSupplierInText(textResult.text))?.legalName ?? null;
 
     const fields = {
       invoiceNumber: merged.invoiceNumber,
-      supplierNameRaw: merged.supplierNameRaw,
+      supplierNameRaw,
       amountRaw: merged.amountRaw,
       amountMinor,
       currency: merged.currency,
