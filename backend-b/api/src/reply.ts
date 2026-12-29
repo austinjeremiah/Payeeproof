@@ -24,3 +24,22 @@ export function fail(
     meta: { requestId: reply.request.id },
   });
 }
+
+/**
+ * The route exists and its contract is frozen, but the live implementation
+ * lands in a later phase. A 501 with the owning phase is honest and tells
+ * Frontend to keep using fixtures; a 404 would imply we had not built it.
+ */
+export function notImplemented(reply: FastifyReply, phase: string, what: string) {
+  return fail(
+    reply,
+    501,
+    'NOT_IMPLEMENTED',
+    `${what} is not wired to live data yet (phase ${phase}). Run with USE_FIXTURES=true.`,
+  );
+}
+
+/** Validation failure, shaped per 00-CONTRACT §10 rule 4: HTTP 422 + zod flatten. */
+export function invalid(reply: FastifyReply, error: { flatten(): unknown }, message: string) {
+  return fail(reply, 422, 'VALIDATION_FAILED', message, error.flatten());
+}

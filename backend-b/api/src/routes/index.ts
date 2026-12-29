@@ -1,9 +1,27 @@
 import type { FastifyInstance } from 'fastify';
+import { agentRoutes } from './agent.js';
+import { auditRoutes } from './audit.js';
 import { configRoutes } from './config.js';
+import { invoiceRoutes } from './invoices.js';
+import { rateRoutes } from './rates.js';
+import { reconRoutes } from './reconciliation.js';
+import { streamRoutes } from './stream.js';
+import { supplierRoutes } from './suppliers.js';
+import { treasuryRoutes } from './treasury.js';
+import { verdictRoutes } from './verdicts.js';
 
-// Phase B2 adds the remaining nine route modules from 00-CONTRACT §10 here
-// (suppliers, invoices, verdicts, treasury, rates, reconciliation, audit,
-// agent, stream).
+/** Every route in 00-CONTRACT §10. A 404 here costs Frontend an hour. */
 export async function registerRoutes(app: FastifyInstance) {
-  await Promise.all([configRoutes(app)]);
+  await Promise.all([
+    configRoutes(app),
+    supplierRoutes(app),
+    invoiceRoutes(app),
+    verdictRoutes(app),
+    treasuryRoutes(app),
+    rateRoutes(app),
+    reconRoutes(app),
+    auditRoutes(app),
+    agentRoutes(app),
+    streamRoutes(app),
+  ]);
 }
