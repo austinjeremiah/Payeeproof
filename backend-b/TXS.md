@@ -4,26 +4,52 @@ Transactions produced by Backend B's services, newest first. Backend A keeps
 its own log in `contracts/deployments/txs.md`; this file exists so we never
 write to theirs.
 
-| When (UTC) | Gate | What | Tx hash |
-|---|---|---|---|
-| 2026-12-29 04:52 | **B4** | **TypeScript-signed ML-DSA-65 payout-address change accepted on-chain.** 87-byte message, 3,309-byte signature, nonce 1, moving Northwind to `GD6ZXMZQ…4R46`. The supplier has no Stellar account — the post-quantum signature *is* the authorization. | [`da6f8895…ff83b247`](https://stellar.expert/explorer/testnet/tx/da6f889587c6e4db745c2a418fcaf64f499ab9d2c4830927c1caf747ff83b247) |
+Reproduce all of it with the API and worker running:
 
-## Verified reads (no transaction, simulated — free and instant)
+```bash
+pnpm -F @payeeproof/api demo:full     # the whole story, prints every hash
+pnpm -F @payeeproof/api demo:block    # just the fraud block, with assertions
+```
 
-| Gate | What | Result |
+## The full run
+
+| Step | What | Tx hash |
 |---|---|---|
-| B7 | `supplier_registry.get_supplier` for Northwind | `ACTIVE`, destination `GB74…4ZG5`, nonce 0 |
-| B4 | `supplier_registry.get_pending_change` after the change above | `GD6ZXMZQ…4R46` at nonce 1 |
-| B7 | `invoice_registry.exists` for an unknown hash | `false` |
+| 2 | `payment_policy.evaluate` — verdict `7e2b9f0c…` stored on-chain | [`e004f066…`](https://stellar.expert/explorer/testnet/tx/e004f066b55d7d1ee9290916893ec968cd5270d2dbe296f94d943d6a2a27f1dd) |
+| 3 | **`settlement.execute_payment` — 5,000.00 USDC settled** | [`b1fad096…`](https://stellar.expert/explorer/testnet/tx/b1fad09616e1be990cd2bf6d48f346035b912ce787ee105239dfde8d9fb154de) |
+| 7 | **ML-DSA-65 signed payout change, verified on-chain** | [`f482e5b0…`](https://stellar.expert/explorer/testnet/tx/f482e5b07b8ac452c7d3bcd0df41c9be43e054297b85fdf1ecfa6bdde756beb1) |
+| — | `invoice_registry.submit_invoice` | [`d66baf92…`](https://stellar.expert/explorer/testnet/tx/d66baf92d9442d79) |
+| — | First TS-signed ML-DSA-65 change (gate B4) | [`da6f8895…`](https://stellar.expert/explorer/testnet/tx/da6f889587c6e4db745c2a418fcaf64f499ab9d2c4830927c1caf747ff83b247) |
+| — | Earlier approval + settlement pair | [`c0cd2a24…`](https://stellar.expert/explorer/testnet/tx/c0cd2a24d35f7d929bbac27f248ef99707c0a67ac286df0da2ccdd768cb90a71) · [`acc48e9e…`](https://stellar.expert/explorer/testnet/tx/acc48e9ec9f1a9cf81525ae4621428931da8204563e9a892d3c1ef2213c42327) |
 
-## Screening results (gate B7 / CP2)
+## What gets refused, and how
 
-Run `pnpm -F @payeeproof/api demo:block` to reproduce:
+| Attempt | Result |
+|---|---|
+| Approve the tampered invoice | `BENEFICIARY_MISMATCH` — expected `GB74…4ZG5`, observed `GB6J…ADX2` |
+| Pay the tampered invoice | `VERDICT_NOT_FOUND` — it never got an approval to spend |
+| Re-submit an invoice already on-chain | `DUPLICATE_INVOICE` (BLOCK) — the registry already holds that hash |
+
+No fee is spent on a refusal: `settlement.execute_payment` is simulated before
+submission, and a failing simulation carrying `Error(Contract, #N)` is the
+observable artefact of the block, because an `Err` return rolls back its own
+events.
+
+## Verified reads (simulated — free and instant)
+
+| What | Result |
+|---|---|
+| `supplier_registry.get_supplier` for Northwind | `ACTIVE`, destination `GB74…4ZG5` |
+| `supplier_registry.get_pending_change` after a signed change | `GD6ZXMZQ…4R46` at nonce 1 |
+| `invoice_registry.exists` for an unknown hash | `false` |
+
+## Screening (gate B7 / CP2)
 
 | Document | Status | Invoice hash | Finding |
 |---|---|---|---|
-| `northwind-clean.pdf` | `VERIFIED` | `06aaba9d…` | none |
-| `northwind-tampered.pdf` | `BLOCKED` | `2245be97…` | `BENEFICIARY_MISMATCH` — registry says `GB74…4ZG5`, invoice says `GB6J…ADX2` |
+| clean | `VERIFIED` | `06aaba9d…` | none |
+| tampered | `BLOCKED` | `2245be97…` | `BENEFICIARY_MISMATCH` |
 
-The two hashes differ because 00-CONTRACT §8.2 puts the beneficiary inside
-`invoice_hash`, so a tampered copy is a different invoice on-chain.
+The hashes differ because 00-CONTRACT §8.2 puts the beneficiary inside
+`invoice_hash`, so a tampered copy is a different invoice on-chain rather than
+a collision.

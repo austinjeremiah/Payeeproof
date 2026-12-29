@@ -16,7 +16,8 @@
     "db:seed": "tsx prisma/seed.ts",
     "db:studio": "dotenv -e ../../.env -- prisma studio",
     "demo:block": "bash scripts/demo-block.sh",
-    "serve": "tsx src/server.ts"
+    "serve": "tsx src/server.ts",
+    "demo:full": "bash scripts/demo-full.sh"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.0",
