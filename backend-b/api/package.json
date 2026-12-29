@@ -14,7 +14,8 @@
     "db:migrate:dev": "dotenv -e ../../.env -- prisma migrate dev",
     "db:push": "dotenv -e ../../.env -- prisma db push",
     "db:seed": "tsx prisma/seed.ts",
-    "db:studio": "dotenv -e ../../.env -- prisma studio"
+    "db:studio": "dotenv -e ../../.env -- prisma studio",
+    "demo:block": "bash scripts/demo-block.sh"
   },
   "dependencies": {
     "@fastify/cors": "^10.0.0",

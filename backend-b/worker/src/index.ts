@@ -1,7 +1,8 @@
 import './env.js';
 import { extractionWorker } from './workers/extraction.js';
+import { screeningWorker } from './workers/screening.js';
 
-const workers = [extractionWorker];
+const workers = [extractionWorker, screeningWorker];
 
 for (const w of workers) {
   w.on('ready', () => console.log(`[worker] ${w.name} ready`));

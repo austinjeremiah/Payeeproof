@@ -5,7 +5,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { prisma } from '../db.js';
 import { env } from '../env.js';
-import { extractionQueue } from '../queue.js';
+import { extractionQueue, screeningEvents, screeningQueue } from '../queue.js';
 import { audit } from '../services/audit.js';
 import { publish } from '../stream.js';
 import {
@@ -215,7 +215,32 @@ export async function invoiceRoutes(app: FastifyInstance) {
         findings: tampered ? [FINDING_MISMATCH] : [],
       });
     }
-    return notImplemented(reply, 'B7', 'Fraud screening');
+
+    const exists = await prisma.invoice.findUnique({ where: { id: invoiceId } });
+    if (!exists) return fail(reply, 404, 'INVOICE_NOT_FOUND', 'Invoice not found');
+
+    const job = await screeningQueue.add('screen', { invoiceId });
+    try {
+      await job.waitUntilFinished(screeningEvents, 30_000);
+    } catch (e) {
+      return fail(reply, 504, 'SCREENING_TIMEOUT', (e as Error).message);
+    }
+
+    const inv = await prisma.invoice.findUniqueOrThrow({
+      where: { id: invoiceId },
+      include: { findings: { orderBy: { createdAt: 'asc' } } },
+    });
+    return ok(reply, {
+      status: inv.status,
+      findings: inv.findings.map((f) => ({
+        findingId: f.id,
+        code: f.code,
+        severity: f.severity,
+        expected: f.expected,
+        observed: f.observed,
+        detail: f.detail,
+      })),
+    });
   });
 
   app.post('/api/v1/invoices/:invoiceId/approve', async (req, reply) => {
