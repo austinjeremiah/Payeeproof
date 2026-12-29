@@ -114,7 +114,8 @@ pnpm -F @payeeproof/web exec next start -p "$WEB_PORT" >> /tmp/payeeproof-web.lo
 WEB_PID=$!
 cleanup() {
   kill "$API_PID" "$WORKER_PID" "$WEB_PID" 2>/dev/null || true
-  # pnpm/tsx spawn children that outlive the parent; clear the port too.
+  # pnpm/tsx spawn children that outlive the parent; clear them and the ports too.
+  pkill -9 -f "$ROOT/.*src/index.ts" 2>/dev/null || true
   lsof -nP -iTCP:3001 -sTCP:LISTEN -t 2>/dev/null | xargs -r kill -9 2>/dev/null || true
   lsof -nP -iTCP:"$WEB_PORT" -sTCP:LISTEN -t 2>/dev/null | xargs -r kill -9 2>/dev/null || true
 }
