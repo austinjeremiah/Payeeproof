@@ -1,4 +1,4 @@
-import { ApproveInvoiceBody, CONTRACT_ERRORS, PayInvoiceBody } from '@payeeproof/shared-types';
+import { ApproveInvoiceBody, PayInvoiceBody } from '@payeeproof/shared-types';
 import type { FastifyInstance } from 'fastify';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -7,9 +7,9 @@ import { prisma } from '../db.js';
 import { env } from '../env.js';
 import { extractionQueue, screeningEvents, screeningQueue } from '../queue.js';
 import { audit } from '../services/audit.js';
-import { ContractCallError } from '../services/chain-read.js';
 import { proofsAvailable, proveInvoiceInRange, verifyOnChain } from '../services/proof.js';
 import { approveInvoice, payInvoice, simulatePayment } from '../services/settlement.js';
+import { readVerdict } from '../services/verdict.js';
 import { publish } from '../stream.js';
 import {
   EXTRACTION_CLEAN,
@@ -19,7 +19,7 @@ import {
   INVOICE_TAMPERED,
   VERDICT_ALLOWED,
 } from '../fixtures/index.js';
-import { fail, invalid, notImplemented, ok } from '../reply.js';
+import { chainFail, fail, invalid, ok } from '../reply.js';
 
 export async function invoiceRoutes(app: FastifyInstance) {
   /**
@@ -174,7 +174,7 @@ export async function invoiceRoutes(app: FastifyInstance) {
             engine: inv.extraction.engine,
           }
         : null,
-      verdict: null,
+      verdict: inv.verdictId ? await readVerdict(inv.verdictId).catch(() => null) : null,
     });
   });
 
@@ -221,6 +221,11 @@ export async function invoiceRoutes(app: FastifyInstance) {
 
     const exists = await prisma.invoice.findUnique({ where: { id: invoiceId } });
     if (!exists) return fail(reply, 404, 'INVOICE_NOT_FOUND', 'Invoice not found');
+
+    // Paid is final. Screening it again would call it a duplicate of itself.
+    if (exists.status === 'SETTLED') {
+      return fail(reply, 409, 'INVOICE_ALREADY_SETTLED', 'This invoice has already been paid.');
+    }
 
     const job = await screeningQueue.add('screen', { invoiceId });
     try {
@@ -277,18 +282,32 @@ export async function invoiceRoutes(app: FastifyInstance) {
         blocking?.detail ?? 'This invoice is blocked.',
         { expected: blocking?.expected, observed: blocking?.observed });
     }
+    if (exists.status === 'SETTLED') {
+      return fail(reply, 409, 'INVOICE_ALREADY_SETTLED', 'This invoice has already been paid.');
+    }
+    if (exists.status !== 'VERIFIED' && exists.status !== 'APPROVED' && exists.status !== 'SETTLEMENT_FAILED') {
+      return fail(reply, 409, 'NOT_SCREENED', 'Screen this invoice before approving it.', {
+        status: exists.status,
+      });
+    }
+    const warnings = await prisma.fraudFinding.findMany({
+      where: { invoiceDbId: invoiceId, severity: 'WARN' },
+    });
+    if (warnings.length && body.data.confirmText !== 'APPROVE') {
+      return fail(reply, 409, 'CONFIRMATION_REQUIRED',
+        'Screening raised a warning. Send confirmText "APPROVE" to approve anyway.',
+        { warnings: warnings.map((w) => w.code) });
+    }
     try {
       const r = await approveInvoice(invoiceId);
       if (!r.allowed) {
-        return fail(reply, 409, 'BENEFICIARY_MISMATCH',
+        return fail(reply, 409, r.reason,
           `The on-chain policy refused this invoice (reason: ${r.reason}).`,
           { verdictId: r.verdictId, reason: r.reason, txHash: r.txHash });
       }
       return ok(reply, { verdictId: r.verdictId, status: 'APPROVED', txHash: r.txHash });
     } catch (e) {
-      const code = e instanceof ContractCallError && e.contractErrorCode
-        ? CONTRACT_ERRORS[e.contractErrorCode] ?? 'CHAIN_ERROR' : 'CHAIN_ERROR';
-      return fail(reply, 409, code, (e as Error).message);
+      return chainFail(reply, e);
     }
   });
 
@@ -339,6 +358,12 @@ export async function invoiceRoutes(app: FastifyInstance) {
     const body = PayInvoiceBody.safeParse(req.body ?? {});
     if (!body.success) return invalid(reply, body.error, 'Invalid payment');
     const { invoiceId } = req.params as { invoiceId: string };
+    // Approving records the amount publicly, so paying it privately afterwards
+    // would hide nothing. Refuse rather than pay in the open under that name.
+    if (body.data.mode === 'confidential') {
+      return fail(reply, 409, 'CONFIDENTIAL_UNAVAILABLE',
+        'This app does not send private payments yet. Nothing was paid.');
+    }
     if (env.USE_FIXTURES) {
       if (invoiceId === INVOICE_TAMPERED.invoiceId) {
         return fail(
@@ -371,25 +396,17 @@ export async function invoiceRoutes(app: FastifyInstance) {
 
     // Always show what the chain would do before moving money. A failing
     // simulation is how the block becomes visible (see settlement.ts).
-    const sim = await simulatePayment(invoiceId);
-    if (!sim.wouldSucceed) {
-      const code = sim.contractErrorCode
-        ? CONTRACT_ERRORS[sim.contractErrorCode] ?? 'CHAIN_ERROR' : 'CHAIN_ERROR';
-      return fail(reply, 409, code, 'The chain refused this payment.', {
-        simulation: sim.error,
-        contractErrorCode: sim.contractErrorCode,
-      });
+    try {
+      await simulatePayment(invoiceId);
+    } catch (e) {
+      return chainFail(reply, e, { simulation: (e as Error).message });
     }
     try {
       const r = await payInvoice(invoiceId);
       return ok(reply, { txHash: r.txHash, status: 'SETTLED', amountMinor: r.amountMinor,
         mode: body.data.mode });
     } catch (e) {
-      const code = e instanceof ContractCallError && e.contractErrorCode
-        ? CONTRACT_ERRORS[e.contractErrorCode] ?? 'CHAIN_ERROR' : 'CHAIN_ERROR';
-      await prisma.invoice.update({ where: { id: invoiceId },
-        data: { status: 'SETTLEMENT_FAILED' } }).catch(() => {});
-      return fail(reply, 409, code, (e as Error).message);
+      return chainFail(reply, e);
     }
   });
 }

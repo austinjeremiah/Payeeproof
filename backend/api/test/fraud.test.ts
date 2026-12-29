@@ -35,6 +35,22 @@ const base = (): ScreeningInput => ({
 });
 
 describe('fraud engine', () => {
+  it('blocks a second upload of the same invoice', () => {
+    const f = screen({ ...base(), sameInvoiceInDb: true, duplicateInDb: true });
+    expect(f.map((x) => [x.code, x.severity])).toEqual([['DUPLICATE_INVOICE', 'BLOCK']]);
+  });
+
+  it('blocks another copy of a paid invoice, even with the right address', () => {
+    const f = screen({ ...base(), numberAlreadyPaid: true });
+    expect(f.map((x) => [x.code, x.severity])).toEqual([['DUPLICATE_INVOICE', 'BLOCK']]);
+  });
+
+  it('blocks a supplier that is not registered on-chain yet', () => {
+    const i = base();
+    i.supplier!.status = 'PENDING';
+    expect(screen(i).map((x) => x.code)).toEqual(['UNREGISTERED_SUPPLIER']);
+  });
+
   it('passes a clean invoice', () => {
     const f = screen(base());
     expect(f.filter((x) => x.severity === 'BLOCK')).toHaveLength(0);

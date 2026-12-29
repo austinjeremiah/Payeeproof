@@ -1,11 +1,16 @@
 import { EXTERNAL, requireContract } from '@payeeproof/contract-clients';
-import { Address, nativeToScVal, xdr } from '@stellar/stellar-sdk';
+import type { FindingCode } from '@payeeproof/shared-types';
+import type { Invoice } from '@prisma/client';
+import { Address, nativeToScVal } from '@stellar/stellar-sdk';
 import { prisma } from '../db.js';
 import { env } from '../env.js';
-import { platformKeypair } from '../chain.js';
+import { buyerKeypair, platformKeypair } from '../chain.js';
 import { audit } from './audit.js';
-import { ContractCallError, invoiceRead, simulateRead } from './chain-read.js';
-import { submitWithPlatformKey } from './chain-write.js';
+import { ChainTimeoutError, ContractCallError, bytes32 as bytes, invoiceRead, simulateRead } from './chain-read.js';
+import { inTurn, submitWithBuyerKey, submitWithPlatformKey } from './chain-write.js';
+import { paidCopyOf } from './duplicates.js';
+import { rescreenOpenInvoices } from './suppliers.js';
+import { toVerdict } from './verdict.js';
 import { publish } from '../stream.js';
 
 /**
@@ -18,10 +23,6 @@ import { publish } from '../stream.js';
  */
 
 const VERDICT_TTL_SECS = 3600n;
-
-function bytes(hex: string) {
-  return nativeToScVal(Buffer.from(hex, 'hex'), { type: 'bytes' });
-}
 
 function usdcSac(): string {
   return env.USDC_SAC_ID ?? EXTERNAL.usdc_sac;
@@ -49,15 +50,12 @@ export async function submitInvoiceOnChain(invoiceDbId: string): Promise<string 
   if (!inv.invoiceHash || !inv.supplierId || inv.amountMinor === null || !inv.beneficiary) {
     throw new ContractCallError('invoice is not fully extracted', null);
   }
-  if (inv.submitTxHash) return inv.submitTxHash;
-
-  // Already on-chain from an earlier run? Then there is nothing to submit.
-  if (await invoiceRead.exists(inv.invoiceHash)) return null;
+  if (await invoiceRead.exists(inv.invoiceHash)) return inv.submitTxHash;
 
   const submitter = platformKeypair().publicKey();
   const dueDate = BigInt(Math.floor((inv.dueDate ?? new Date(0)).getTime() / 1000));
 
-  const { txHash, ledger } = await submitWithPlatformKey(
+  const submit = submitWithPlatformKey(
     requireContract('invoice_registry'),
     'submit_invoice',
     [
@@ -71,6 +69,13 @@ export async function submitInvoiceOnChain(invoiceDbId: string): Promise<string 
       bytes(inv.docSha256),
     ],
   );
+  const { txHash, ledger } = await submit.catch(async (e) => {
+    // It may still be recorded. Keep the hash, so it isn't taken for a duplicate later.
+    if (e instanceof ChainTimeoutError) {
+      await prisma.invoice.update({ where: { id: invoiceDbId }, data: { submitTxHash: e.txHash } });
+    }
+    throw e;
+  });
 
   await prisma.invoice.update({ where: { id: invoiceDbId }, data: { submitTxHash: txHash } });
   await audit(invoiceDbId, submitter, 'invoice_submitted_onchain', {
@@ -79,8 +84,19 @@ export async function submitInvoiceOnChain(invoiceDbId: string): Promise<string 
   return txHash;
 }
 
-/** payment_policy.evaluate — stores a verdict and returns it. */
+/** The finding that explains each refusal of payment_policy. */
+const FINDING_FOR: Record<string, FindingCode> = {
+  SUPPLIER_SUSPENDED: 'SUPPLIER_SUSPENDED',
+  BENEFICIARY_MISMATCH: 'BENEFICIARY_MISMATCH',
+  AMOUNT_OVER_POLICY: 'AMOUNT_OVER_POLICY',
+  CURRENCY_NOT_ALLOWED: 'CURRENCY_MISMATCH',
+  COOLDOWN_ACTIVE: 'DESTINATION_RECENTLY_CHANGED',
+};
+
+/** payment_policy.evaluate, signed by the buyer. Stores a verdict and returns it. */
 export async function approveInvoice(invoiceDbId: string): Promise<ApprovalResult> {
+  await refuseIfPaid(await prisma.invoice.findUniqueOrThrow({ where: { id: invoiceDbId } }));
+
   // The policy judges a recorded invoice; make sure it is recorded.
   await submitInvoiceOnChain(invoiceDbId);
 
@@ -96,7 +112,7 @@ export async function approveInvoice(invoiceDbId: string): Promise<ApprovalResul
     );
   }
 
-  const { txHash, ledger } = await submitWithPlatformKey(
+  const { txHash, ledger, returned } = await submitWithBuyerKey(
     requireContract('payment_policy'),
     'evaluate',
     [
@@ -109,8 +125,8 @@ export async function approveInvoice(invoiceDbId: string): Promise<ApprovalResul
     ],
   );
 
-  // Read the verdict back so we store exactly what the chain stored.
-  const verdict = await readVerdictForInvoice(inv.invoiceHash);
+  const { verdictId, allowed, reason } = toVerdict(returned);
+  const verdict = { verdictId, allowed, reason };
 
   await prisma.invoice.update({
     where: { id: invoiceDbId },
@@ -120,77 +136,92 @@ export async function approveInvoice(invoiceDbId: string): Promise<ApprovalResul
     },
   });
 
-  await audit(invoiceDbId, 'platform', 'invoice_approved', verdict, txHash, ledger);
-  if (verdict.allowed) {
-    await publish('invoice.approved', { invoiceId: invoiceDbId, verdictId: verdict.verdictId });
+  const buyer = buyerKeypair().publicKey();
+  if (allowed) {
+    await audit(invoiceDbId, buyer, 'invoice_approved', verdict, txHash, ledger);
+    await publish('invoice.approved', { invoiceId: invoiceDbId, verdictId });
+  } else {
+    const code = FINDING_FOR[reason];
+    if (code) {
+      await prisma.fraudFinding.create({
+        data: {
+          invoiceDbId,
+          code,
+          severity: 'BLOCK',
+          expected: 'allowed by the on-chain payment policy',
+          observed: reason,
+          detail: 'The payment policy contract refused this invoice when it was sent for approval.',
+        },
+      });
+    }
+    await audit(invoiceDbId, buyer, 'payment_blocked', verdict, txHash, ledger);
+    await publish('invoice.blocked', { invoiceId: invoiceDbId, code: code ?? reason });
   }
 
   return { ...verdict, txHash, ledger };
 }
 
-interface VerdictView {
-  verdictId: string;
-  allowed: boolean;
-  reason: string;
-}
-
-/**
- * evaluate() both stores and returns the verdict, so the submitted
- * transaction's return value is the verdict itself; re-simulating the same
- * call reproduces it without another fee.
- */
-async function readVerdictForInvoice(invoiceHashHex: string): Promise<VerdictView> {
-  const inv = await prisma.invoice.findFirstOrThrow({
-    where: { invoiceHash: invoiceHashHex },
-  });
-  const raw = await simulateRead<Record<string, unknown>>(
-    requireContract('payment_policy'),
-    'evaluate',
-    [
-      bytes(invoiceHashHex),
-      bytes(inv.supplierId!),
-      new Address(inv.beneficiary!).toScVal(),
-      nativeToScVal(inv.amountMinor!, { type: 'i128' }),
-      nativeToScVal(inv.currency ?? 'USDC', { type: 'symbol' }),
-      nativeToScVal(VERDICT_TTL_SECS, { type: 'u64' }),
-    ],
-  );
-  return {
-    verdictId: Buffer.from(raw.verdict_id as Uint8Array).toString('hex'),
-    allowed: Boolean(raw.allowed),
-    reason: String(raw.reason),
-  };
-}
-
 export interface PaymentResult {
   txHash: string;
-  ledger: number;
+  ledger: number | null;
   amountMinor: string;
 }
 
-/**
- * settlement.execute_payment. Refuses on a stale verdict, an expired verdict,
- * an already-settled invoice, or a beneficiary that is not the supplier's
- * current destination.
- */
-export async function payInvoice(invoiceDbId: string): Promise<PaymentResult> {
-  const inv = await prisma.invoice.findUniqueOrThrow({ where: { id: invoiceDbId } });
+function paymentArgs(inv: { invoiceHash: string | null; verdictId: string | null }) {
   if (!inv.invoiceHash || !inv.verdictId) {
     throw new ContractCallError('invoice has no verdict — approve it first', null);
   }
+  return [
+    new Address(buyerKeypair().publicKey()).toScVal(),
+    bytes(inv.invoiceHash),
+    bytes(inv.verdictId),
+    new Address(usdcSac()).toScVal(),
+  ];
+}
 
-  const payer = platformKeypair().publicKey();
+/** Uses the contracts' own code for an invoice that was already paid. */
+async function refuseIfPaid(inv: Invoice) {
+  if (inv.status === 'SETTLED') {
+    throw new ContractCallError('This invoice has already been paid.', 11);
+  }
+  if (await paidCopyOf(inv)) {
+    throw new ContractCallError(
+      `Another copy of invoice ${inv.invoiceNumber} was already paid. Paying this one would pay it twice.`,
+      11,
+    );
+  }
+}
 
-  const { txHash, ledger } = await submitWithPlatformKey(
-    requireContract('settlement'),
-    'execute_payment',
-    [
-      new Address(payer).toScVal(),
-      bytes(inv.invoiceHash),
-      bytes(inv.verdictId),
-      new Address(usdcSac()).toScVal(),
-    ],
-  );
+/** Copies of one invoice are paid one after the other, so the second sees the first. */
+export async function payInvoice(invoiceDbId: string): Promise<PaymentResult> {
+  const inv = await prisma.invoice.findUniqueOrThrow({ where: { id: invoiceDbId } });
+  return inTurn(`${inv.supplierId}:${inv.invoiceNumber?.trim().toLowerCase()}`, () => pay(invoiceDbId));
+}
+
+/**
+ * settlement.execute_payment, signed by the buyer, whose USDC it moves.
+ * Refuses on a stale verdict, an expired verdict, an already-settled invoice,
+ * or a beneficiary that is not the supplier's current destination.
+ */
+async function pay(invoiceDbId: string): Promise<PaymentResult> {
+  const inv = await prisma.invoice.findUniqueOrThrow({ where: { id: invoiceDbId } });
+  await refuseIfPaid(inv);
+  const args = paymentArgs(inv);
+
+  let txHash: string;
+  let ledger: number | null = null;
+  try {
+    ({ txHash, ledger } = await submitWithBuyerKey(requireContract('settlement'), 'execute_payment', args));
+  } catch (e) {
+    // No answer in time says nothing about the money. The contract knows.
+    if (e instanceof ChainTimeoutError) {
+      if (!(await invoiceRead.settled(inv.invoiceHash!))) throw e;
+      txHash = e.txHash;
+    } else {
+      await prisma.invoice.update({ where: { id: invoiceDbId }, data: { status: 'SETTLEMENT_FAILED' } });
+      throw e;
+    }
+  }
 
   await prisma.invoice.update({
     where: { id: invoiceDbId },
@@ -201,49 +232,27 @@ export async function payInvoice(invoiceDbId: string): Promise<PaymentResult> {
     },
   });
 
-  await audit(invoiceDbId, payer, 'invoice_settled', {
-    amountMinor: inv.amountMinor?.toString() ?? null,
+  const amountMinor = inv.amountMinor?.toString() ?? '0';
+  await audit(invoiceDbId, buyerKeypair().publicKey(), 'invoice_settled', {
+    amountMinor,
     token: usdcSac(),
   }, txHash, ledger);
-  await publish('invoice.settled', {
-    invoiceId: invoiceDbId,
-    txHash,
-    amountMinor: inv.amountMinor?.toString() ?? null,
-  });
+  await publish('invoice.settled', { invoiceId: invoiceDbId, txHash, amountMinor });
+  // Its other copies are duplicates from now on. The money has moved, so a failure here is not an error.
+  if (inv.supplierId && inv.invoiceNumber) {
+    await rescreenOpenInvoices(inv.supplierId, inv.invoiceNumber).catch(() => {});
+  }
 
-  return { txHash, ledger, amountMinor: inv.amountMinor?.toString() ?? '0' };
+  return { txHash, ledger, amountMinor };
 }
 
 /**
  * Simulate a payment without submitting. This is how the UI shows "the chain
  * refuses it too": a failing simulation carrying Error(Contract, #12) is the
  * observable artefact of the block, since an Err return rolls back its own
- * events. Costs nothing and is instant.
+ * events. Costs nothing and is instant. Throws what the payment would throw.
  */
-export async function simulatePayment(
-  invoiceDbId: string,
-): Promise<{ wouldSucceed: boolean; error?: string; contractErrorCode?: number | null }> {
+export async function simulatePayment(invoiceDbId: string): Promise<void> {
   const inv = await prisma.invoice.findUniqueOrThrow({ where: { id: invoiceDbId } });
-  if (!inv.invoiceHash || !inv.verdictId) {
-    return { wouldSucceed: false, error: 'no verdict — approve first', contractErrorCode: null };
-  }
-  const payer = platformKeypair().publicKey();
-  try {
-    await simulateRead<unknown>(requireContract('settlement'), 'execute_payment', [
-      new Address(payer).toScVal(),
-      bytes(inv.invoiceHash),
-      bytes(inv.verdictId),
-      new Address(usdcSac()).toScVal(),
-    ]);
-    return { wouldSucceed: true };
-  } catch (e) {
-    const err = e as ContractCallError;
-    return {
-      wouldSucceed: false,
-      error: err.message,
-      contractErrorCode: err.contractErrorCode ?? null,
-    };
-  }
+  await simulateRead<unknown>(requireContract('settlement'), 'execute_payment', paymentArgs(inv));
 }
-
-export type { xdr };

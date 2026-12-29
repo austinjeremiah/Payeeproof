@@ -31,6 +31,10 @@ export interface ScreeningInput {
   duplicateOnChain: boolean;
   /** Set when another DB invoice shares this docSha256. */
   duplicateInDb: boolean;
+  /** Set when another upload is the same invoice, even if its file differs. */
+  sameInvoiceInDb?: boolean;
+  /** Set when an invoice with this supplier and number was already paid. */
+  numberAlreadyPaid?: boolean;
   now: Date;
 }
 
@@ -47,15 +51,16 @@ export function screen(input: ScreeningInput): Finding[] {
   const { invoice, supplier, policy } = input;
 
   // 1 ── UNREGISTERED_SUPPLIER
-  if (!supplier) {
+  if (!supplier || supplier.status === 'PENDING') {
     f.push({
       code: 'UNREGISTERED_SUPPLIER',
       severity: 'BLOCK',
       expected: 'a supplier registered in PAYEEPROOF',
-      observed: 'no matching supplier record',
-      detail:
-        'This invoice could not be matched to a registered supplier. ' +
-        'Register the supplier and bind its ML-DSA key before paying anything.',
+      observed: supplier ? 'a supplier without a signing key' : 'no matching supplier record',
+      detail: supplier
+        ? `${supplier.legalName} is not registered on-chain yet. Add its signing key first.`
+        : 'This invoice could not be matched to a registered supplier. ' +
+          'Register the supplier and bind its ML-DSA key before paying anything.',
     });
     return f; // nothing else is meaningful without a supplier
   }
@@ -129,7 +134,27 @@ export function screen(input: ScreeningInput): Finding[] {
   }
 
   // 6 ── DUPLICATE_INVOICE
-  if (input.duplicateOnChain || input.duplicateInDb) {
+  if (input.numberAlreadyPaid) {
+    f.push({
+      code: 'DUPLICATE_INVOICE',
+      severity: 'BLOCK',
+      expected: 'an invoice number that was not paid before',
+      observed: `${invoice.invoiceNumber} is already paid`,
+      detail:
+        'An invoice from this supplier with the same number was already paid. ' +
+        'Paying this copy would pay it twice.',
+    });
+  } else if (input.sameInvoiceInDb && !input.duplicateOnChain) {
+    f.push({
+      code: 'DUPLICATE_INVOICE',
+      severity: 'BLOCK',
+      expected: 'a first-time submission',
+      observed: 'the same invoice was already uploaded',
+      detail:
+        'Another upload has the same supplier, number, amount, payout address and due date. ' +
+        'Use that one, so the invoice is not paid twice.',
+    });
+  } else if (input.duplicateOnChain || input.duplicateInDb) {
     f.push({
       code: 'DUPLICATE_INVOICE',
       severity: input.duplicateOnChain ? 'BLOCK' : 'WARN',
