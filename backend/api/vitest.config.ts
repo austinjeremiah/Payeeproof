@@ -8,6 +8,13 @@ export default defineConfig({
     // worse than no suite.
     env: {
       USE_FIXTURES: 'true',
+      // The health probe talks to Soroban RPC, a remote third party. Left
+      // live, the suite goes red when testnet is merely slow — the health
+      // test times out under parallel load and reports protocol null. Pin the
+      // chain too: a test that fails on someone else's latency teaches
+      // nothing. The mocked probe still returns the real shape and
+      // Protocol 30, so the assertions keep their meaning.
+      MOCK_CHAIN: 'true',
       NODE_ENV: 'test',
     },
   },

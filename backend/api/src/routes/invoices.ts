@@ -418,6 +418,8 @@ function toInvoiceDto(i: {
   beneficiary: string | null; dueDate: Date | null; docSha256: string;
   fileName: string; status: string; verdictId: string | null;
   settlementTxHash: string | null; createdAt: Date;
+  autopilotOutcome?: string | null; autopilotReason?: string | null;
+  autopilotDecidedAt?: Date | null;
 }) {
   return {
     invoiceId: i.id,
@@ -434,5 +436,12 @@ function toInvoiceDto(i: {
     verdictId: i.verdictId,
     settlementTxHash: i.settlementTxHash,
     createdAt: i.createdAt.toISOString(),
+    autopilot: i.autopilotOutcome
+      ? {
+          outcome: i.autopilotOutcome,
+          reason: i.autopilotReason ?? null,
+          decidedAt: i.autopilotDecidedAt?.toISOString() ?? null,
+        }
+      : null,
   };
 }

@@ -15,6 +15,16 @@ export type StreamEvent =
   | 'supplier.change_requested'
   | 'supplier.change_approved'
   | 'proof.started'
+  | 'invoice.risk_assessed'
+  | 'autopilot.evaluating'
+  | 'autopilot.decided'
+  | 'autopilot.paid'
+  | 'autopilot.held'
+  | 'treasury.swept'
+  | 'treasury.recalled'
+  | 'crosschain.burned'
+  | 'crosschain.attested'
+  | 'crosschain.minted'
   | 'proof.ready';
 
 export interface StreamMessage {

@@ -5,6 +5,9 @@ import { paidCopyOf } from '@payeeproof/api/src/services/duplicates.js';
 import { registryRead, invoiceRead } from '@payeeproof/api/src/services/chain-read.js';
 import { screen, statusFromFindings, type Finding } from '@payeeproof/api/src/services/fraud.js';
 import { DEFAULT_POLICY, syncSupplier } from '@payeeproof/api/src/services/suppliers.js';
+import { runAutopilot } from '@payeeproof/api/src/services/autopilot.js';
+import { assessRisk } from '../extract/risk.js';
+import { extractText } from './extraction.js';
 import { publish } from '@payeeproof/api/src/stream.js';
 import { invoiceHashOf } from '@payeeproof/mldsa';
 import { Prisma } from '@prisma/client';
@@ -133,7 +136,67 @@ async function screenInvoice(invoiceId: string, log: (line: string) => void) {
     });
   }
 
-  return { status, findings: findings.length };
+  // The risk analyst forms an INDEPENDENT opinion. It is deliberately not
+  // told whether the checks above passed — knowing would anchor it. Its only
+  // power is to veto; see backend/api/src/services/decision.ts.
+  const assessment = await assessRisk({
+    extraction: {
+      invoiceNumber: inv.invoiceNumber,
+      amountRaw: inv.extraction?.amountRaw ?? null,
+      amountMinor: inv.amountMinor?.toString() ?? null,
+      currency: inv.currency,
+      dueDate: inv.dueDate?.toISOString().slice(0, 10) ?? null,
+      supplierNameRaw: inv.extraction?.supplierNameRaw ?? null,
+    },
+    text: inv.extraction?.rawText ?? '',
+    // Two of its codes are about how the page LOOKS — a pasted-in remittance
+    // block, a line of text off the grid. Without the image those codes can
+    // never fire, and the vision model is the only part of this that could
+    // catch a forgery the text layer renders faithfully.
+    pageImages: await pageImagesFor(inv.filePath, inv.mimeType),
+    history: supplier ? await historyFor(supplier.id, supplier.legalName, inv.id) : null,
+  })
+    .then((r) => ({ ...r, available: true }))
+    .catch((e) => {
+      // Unreachable model means HOLD, never pay.
+      console.error('[risk] unavailable:', (e as Error).message);
+      return { risk: 'LOW' as const, signals: [], reasoning: 'risk agent unavailable', available: false };
+    });
+
+  await prisma.extraction.update({
+    where: { invoiceDbId: inv.id },
+    data: {
+      llmResponse: {
+        ...((inv.extraction?.llmResponse as object) ?? {}),
+        risk: assessment,
+      },
+    },
+  }).catch(() => {});
+  await publish('invoice.risk_assessed', {
+    invoiceId: inv.id,
+    risk: assessment.risk,
+    signals: assessment.signals,
+    reasoning: assessment.reasoning,
+  });
+
+  // Autopilot runs last, on the screened result. It decides nothing itself:
+  // decision.ts combines the human's mandate, these findings and the risk
+  // agent's opinion, and money moves only if all three agree.
+  console.log(`[autopilot] evaluating ${inv.id} (status ${status})`);
+  const auto = await runAutopilot(inv.id).catch((e) => {
+    // A failure here must never change the screening result: the invoice
+    // simply stays for a human.
+    console.error('[autopilot] failed, invoice left for a human:', (e as Error).message);
+    return null;
+  });
+
+  console.log(`[autopilot] ${inv.id} → ${auto?.decision?.outcome ?? 'not-run'}${auto?.payTx ? ' paid ' + auto.payTx.slice(0, 12) : ''}`);
+  return {
+    status,
+    findings: findings.length,
+    autopilot: auto?.decision?.outcome ?? 'not-run',
+    paidTx: auto?.payTx ?? null,
+  };
 }
 
 /**
@@ -149,4 +212,53 @@ async function matchSupplierByName(raw: string | null) {
     take: 2,
   });
   return candidates.length === 1 ? candidates[0]! : null;
+}
+
+/**
+ * Re-render the page for the risk analyst. Extraction rendered it too, but
+ * that was a different job and the pixels were not kept; re-rendering costs
+ * a subprocess and keeps us from storing megabytes of PNG per invoice.
+ * A failure here must not fail screening — it only narrows what the analyst
+ * can see, and decision.ts already treats a quieter analyst as no licence to
+ * pay.
+ */
+async function pageImagesFor(filePath: string, mimeType: string): Promise<string[]> {
+  try {
+    const r = await extractText(filePath, mimeType);
+    return r.pageImages ?? [];
+  } catch (e) {
+    console.warn('[risk] could not render the page:', (e as Error).message);
+    return [];
+  }
+}
+
+/**
+ * What this supplier has invoiced us BEFORE this one — context a rule cannot
+ * hold. `exceptInvoiceDbId` is the invoice under review: it must be excluded,
+ * or the agent compares the invoice against itself and every first invoice
+ * looks both perfectly average and suspiciously recent.
+ */
+async function historyFor(supplierDbId: string, legalName: string, exceptInvoiceDbId: string) {
+  const [agg, last] = await Promise.all([
+    prisma.invoice.aggregate({
+      where: { supplierDbId, amountMinor: { not: null }, id: { not: exceptInvoiceDbId } },
+      _count: true,
+      _avg: { amountMinor: true },
+      _max: { amountMinor: true },
+    }),
+    prisma.invoice.findFirst({
+      where: { supplierDbId, id: { not: exceptInvoiceDbId } },
+      orderBy: { createdAt: 'desc' },
+      select: { createdAt: true, currency: true },
+    }),
+  ]);
+  const round = (v: unknown) => (v === null || v === undefined ? null : String(Math.round(Number(v))));
+  return {
+    legalName,
+    invoiceCount: agg._count,
+    averageAmountMinor: round(agg._avg.amountMinor),
+    largestAmountMinor: round(agg._max.amountMinor),
+    lastInvoiceReceivedAt: last?.createdAt.toISOString().slice(0, 10) ?? null,
+    usualCurrency: last?.currency ?? null,
+  };
 }
