@@ -33,12 +33,13 @@ BUYER=$(ensure_wallet buyer)
 SUPPLIER=$(ensure_wallet supplier)
 NEW_ADDRESS=$(ensure_wallet supplier-new)
 ATTACKER=$(ensure_wallet attacker)
+AGENT=$(ensure_wallet agent)
 
 # ── USDC ──────────────────────────────────────────────────────────────────
 # A wallet has to opt in before it can receive USDC. supplier-new is where the
 # supplier moves to in the demo. The attacker opts in too: what stops that
 # payment has to be our check, not a wallet that couldn't have received it.
-for role in buyer supplier supplier-new attacker; do
+for role in buyer supplier supplier-new attacker agent; do
   view "$USDC" balance --id "$(wallet $role)" >/dev/null ||
     send "Let the $role wallet hold USDC" tx new change-trust \
       --source "payeeproof-$role" --line "USDC:$ISSUER" >/dev/null
@@ -53,6 +54,11 @@ if [ "$BALANCE" -lt 100000000000 ]; then # 10,000 USDC
     say "The buyer has less than 10,000 USDC, and this USDC isn't ours to issue"
   fi
 fi
+
+# The demo's AI agent pays for supplier checks from its own wallet.
+[ "$(view "$USDC" balance --id "$AGENT")" -ge 10000000 ] || # 1 USDC
+  invoke "Give the AI agent 5 USDC" buyer "$USDC" \
+    transfer --from "$BUYER" --to "$AGENT" --amount 50000000 >/dev/null
 
 # ── Supplier ──────────────────────────────────────────────────────────────
 # Leaves an existing approver alone: it may be the demo's smart account.
@@ -117,13 +123,22 @@ fi
 env_set DEMO_NEW_DESTINATION "$NEW_ADDRESS"
 env_set DEMO_ATTACKER_DESTINATION "$ATTACKER"
 env_set USDC_SAC_ID "$USDC"
-SECRET=$(stellar keys secret payeeproof-admin)
-case "$(env_get PLATFORM_SECRET_KEY)" in
-  "$SECRET") ;;
-  '') env_set PLATFORM_SECRET_KEY "$SECRET" ;;
-  *) say "Warning: PLATFORM_SECRET_KEY in .env is not the admin wallet, so the contracts will refuse it" ;;
-esac
+[ -n "$(env_get MPP_RECIPIENT_PUBLIC_KEY)" ] || env_set MPP_RECIPIENT_PUBLIC_KEY "$BUYER"
+
+# secret_set <key> <role>: saves a wallet's secret key, but never replaces another one
+secret_set() {
+  local secret
+  secret=$(stellar keys secret "payeeproof-$2")
+  case "$(env_get "$1")" in
+    "$secret") ;;
+    '') env_set "$1" "$secret" ;;
+    *) say "Warning: $1 in .env is not the $2 wallet, so the contracts will refuse it" ;;
+  esac
+}
+secret_set PLATFORM_SECRET_KEY admin
+secret_set BUYER_SECRET_KEY buyer
+secret_set AGENT_SECRET_KEY agent
 
 say "Ready"
-printf 'supplier id       %s\nsupplier address  %s\nits new address   %s\nattacker address  %s\nbuyer             %s\n' \
-  "$SUPPLIER_ID" "$SUPPLIER" "$NEW_ADDRESS" "$ATTACKER" "$BUYER"
+printf 'supplier id       %s\nsupplier address  %s\nits new address   %s\nattacker address  %s\nbuyer             %s\nAI agent          %s\n' \
+  "$SUPPLIER_ID" "$SUPPLIER" "$NEW_ADDRESS" "$ATTACKER" "$BUYER" "$AGENT"
