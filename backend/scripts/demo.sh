@@ -4,7 +4,7 @@
 #   pnpm demo
 #
 # Installs, brings up Postgres + Redis, migrates, seeds, renders the demo
-# invoices, starts the API and the worker, and prints where to look.
+# invoices, starts the API, the worker and the web app, and prints where to look.
 set -euo pipefail
 
 cd "$(dirname "$0")/../.."
@@ -94,15 +94,23 @@ pkill -9 -f 'tsx .*backend/worker/src/index.ts' 2>/dev/null || true
 pkill -9 -f 'cli.mjs src/index.ts' 2>/dev/null || true
 sleep 1
 
-say "starting api + worker"
+say "starting api, worker and web app"
 pnpm -F @payeeproof/api serve  > /tmp/payeeproof-api.log    2>&1 &
 API_PID=$!
 pnpm -F @payeeproof/worker serve > /tmp/payeeproof-worker.log 2>&1 &
 WORKER_PID=$!
+
+# The web app, on the next free port if 3000 is taken. 3001 is the API's.
+WEB_PORT="$(pick_port 3000)"
+[ "$WEB_PORT" = "3001" ] && WEB_PORT="$(pick_port 3002)"
+NEXT_PUBLIC_API_MOCK=false NEXT_PUBLIC_API_URL=http://localhost:3001 NEXT_PUBLIC_WALLET_MODE=demo \
+  pnpm -F @payeeproof/web exec next dev -p "$WEB_PORT" > /tmp/payeeproof-web.log 2>&1 &
+WEB_PID=$!
 cleanup() {
-  kill "$API_PID" "$WORKER_PID" 2>/dev/null || true
+  kill "$API_PID" "$WORKER_PID" "$WEB_PID" 2>/dev/null || true
   # pnpm/tsx spawn children that outlive the parent; clear the port too.
   lsof -nP -iTCP:3001 -sTCP:LISTEN -t 2>/dev/null | xargs -r kill -9 2>/dev/null || true
+  lsof -nP -iTCP:"$WEB_PORT" -sTCP:LISTEN -t 2>/dev/null | xargs -r kill -9 2>/dev/null || true
 }
 trap cleanup EXIT INT TERM
 
@@ -122,11 +130,12 @@ node -e '
     console.log("  " + (v.startsWith("TODO_")?"pending ":"live    ") + k.padEnd(23) + v);
 '
 
-cat <<'BANNER'
+cat <<BANNER
 
   ███████████████████████████████████████████████████████████████
    PAYEEPROOF is running
 
+   Web app    http://localhost:$WEB_PORT
    API        http://localhost:3001/api/v1/health
    Explorer   https://stellar.expert/explorer/testnet
 
@@ -137,6 +146,7 @@ cat <<'BANNER'
        pnpm -F @payeeproof/api smoke
 
    Logs: /tmp/payeeproof-api.log  /tmp/payeeproof-worker.log
+         /tmp/payeeproof-web.log
   ███████████████████████████████████████████████████████████████
 
 BANNER
