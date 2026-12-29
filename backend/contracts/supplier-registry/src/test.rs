@@ -2,7 +2,7 @@ extern crate std;
 
 use super::*;
 use payeeproof_common::testutils::{event_topics, test_env};
-use soroban_sdk::testutils::Address as _;
+use soroban_sdk::testutils::{Address as _, Ledger as _};
 use std::vec::Vec;
 
 mod dest_change;
@@ -97,6 +97,10 @@ fn only_the_admin_can_write() {
         s.client.try_suspend_supplier(&stranger, &id(&s.env, 1)),
         denied
     );
+    assert_eq!(
+        s.client.try_reactivate_supplier(&stranger, &id(&s.env, 1)),
+        denied
+    );
     assert_eq!(s.client.try_set_approver(&stranger, &stranger), denied);
 }
 
@@ -145,6 +149,33 @@ fn registry_hash_tracks_supplier_state() {
 }
 
 #[test]
+fn reactivating_keeps_the_payout_address_and_counts_as_a_change() {
+    let s = setup();
+    let dest = register(&s, 1);
+    let before = s.client.registry_hash(&id(&s.env, 1));
+
+    // Nothing to lift, so nothing changes.
+    s.client.reactivate_supplier(&s.admin, &id(&s.env, 1));
+    assert_eq!(before, s.client.registry_hash(&id(&s.env, 1)));
+
+    s.client.suspend_supplier(&s.admin, &id(&s.env, 1));
+    s.env
+        .ledger()
+        .set_timestamp(s.env.ledger().timestamp() + 60);
+    s.client.reactivate_supplier(&s.admin, &id(&s.env, 1));
+    assert_eq!(
+        event_topics(&s.env),
+        [["payeeproof", "supplier_reactivated"]]
+    );
+
+    let got = s.client.get_supplier(&id(&s.env, 1));
+    assert_eq!(got.status, SupplierStatus::Active);
+    assert_eq!(got.payout_destination, dest);
+    assert_eq!(got.last_change_at, s.env.ledger().timestamp());
+    assert_ne!(before, s.client.registry_hash(&id(&s.env, 1)));
+}
+
+#[test]
 fn unknown_suppliers_are_reported_as_missing() {
     let s = setup();
     let missing = id(&s.env, 8);
@@ -154,6 +185,10 @@ fn unknown_suppliers_are_reported_as_missing() {
     assert_eq!(s.client.try_registry_hash(&missing), Err(Ok(not_found)));
     assert_eq!(
         s.client.try_suspend_supplier(&s.admin, &missing),
+        Err(Ok(not_found))
+    );
+    assert_eq!(
+        s.client.try_reactivate_supplier(&s.admin, &missing),
         Err(Ok(not_found))
     );
     assert_eq!(s.client.get_nonce(&missing), 0);

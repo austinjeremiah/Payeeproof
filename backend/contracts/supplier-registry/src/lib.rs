@@ -6,7 +6,8 @@ mod storage;
 mod test;
 
 use events::{
-    ApproverChanged, DestChangeApproved, DestChangeRequested, SupplierRegistered, SupplierSuspended,
+    ApproverChanged, DestChangeApproved, DestChangeRequested, SupplierReactivated,
+    SupplierRegistered, SupplierSuspended,
 };
 use payeeproof_common::{
     hashing::{address_commit, be_u32, be_u64, h},
@@ -81,6 +82,28 @@ impl SupplierRegistry {
         Self::store(&env, &s);
 
         SupplierSuspended { supplier_id }.publish(&env);
+        Ok(())
+    }
+
+    /// Lifts a suspension. The payout address stays the one the supplier signed
+    /// for. Counts as a change to the supplier, so approvals given before the
+    /// suspension stay stale instead of becoming payable again, and the policy's
+    /// cooldown starts over.
+    pub fn reactivate_supplier(
+        env: Env,
+        admin: Address,
+        supplier_id: BytesN<32>,
+    ) -> Result<(), Error> {
+        Self::require_admin(&env, &admin)?;
+
+        let mut s = Self::load(&env, &supplier_id)?;
+        if s.status == SupplierStatus::Suspended {
+            s.status = SupplierStatus::Active;
+            s.last_change_at = env.ledger().timestamp();
+            Self::store(&env, &s);
+
+            SupplierReactivated { supplier_id }.publish(&env);
+        }
         Ok(())
     }
 

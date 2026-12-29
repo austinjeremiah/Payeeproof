@@ -1,6 +1,5 @@
 use super::*;
 use ml_dsa::{Keypair, MlDsa65, SigningKey};
-use soroban_sdk::testutils::Ledger as _;
 
 fn key(seed: u8) -> SigningKey<MlDsa65> {
     SigningKey::from_seed(&[seed; 32].into())

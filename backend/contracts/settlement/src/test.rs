@@ -241,6 +241,12 @@ fn an_approval_dies_when_the_supplier_or_the_policy_changes() {
     let verdict = w.verdict(1);
     w.suppliers.suspend_supplier(&w.admin, &w.supplier);
     w.assert_not_paid(1, &verdict, Error::VerdictStale);
+
+    // Lifting the suspension needs a new approval too.
+    w.suppliers.reactivate_supplier(&w.admin, &w.supplier);
+    w.assert_not_paid(1, &verdict, Error::VerdictStale);
+    w.settlement
+        .execute_payment(&w.payer, &id(&w.env, 1), &w.verdict(1), &w.usdc);
 }
 
 #[test]

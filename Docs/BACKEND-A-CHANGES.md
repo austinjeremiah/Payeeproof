@@ -75,7 +75,7 @@ execute_payment(payer, invoice_hash, verdict_id, token)
 
 | Role | Signs | Set to now |
 |---|---|---|
-| Admin | `register_supplier`, `suspend_supplier`, `submit_invoice`, `set_policy`, `set_token`, `set_approver` | `payeeproof-admin` wallet |
+| Admin | `register_supplier`, `suspend_supplier`, `reactivate_supplier`, `submit_invoice`, `set_policy`, `set_token`, `set_approver` | `payeeproof-admin` wallet |
 | Approver | `approve_destination_change` | `payeeproof-buyer` wallet |
 | Payer | `execute_payment` | Anyone holding the token |
 | Supplier | The ML-DSA-65 message for a new payout address | The supplier's own key |
@@ -344,6 +344,5 @@ No contract needs redeploying, and no code changes if it reads the address from
 
 | Question | Suggestion | Needed from |
 |---|---|---|
-| Your B6 text says an administrator can reactivate a suspended supplier. No contract function does that | Remove that sentence. Adding the function means redeploying `supplier_registry` and registering suppliers again | Backend B |
 | Does the final demo keep the $5,000 invoice, or use a small one with Circle's USDC? | Keep $5,000 with our test USDC, and show one small Circle payment as well | Everyone |
 | Who holds the auditor's key in the demo? It opens every hidden amount | The API keeps it in `.env` and shows amounts only on the auditor page | Everyone |

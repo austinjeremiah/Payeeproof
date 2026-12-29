@@ -642,6 +642,8 @@ fn approve_destination_change(
 ) -> Result<Address, Error>;         // returns the new active destination
 
 fn suspend_supplier(env: Env, admin: Address, supplier_id: BytesN<32>) -> Result<(), Error>;
+/// Lifts a suspension. Sets last_change_at, so older approvals stay stale.
+fn reactivate_supplier(env: Env, admin: Address, supplier_id: BytesN<32>) -> Result<(), Error>;
 
 /// Names the buyer account that approve_destination_change accepts. Admin only.
 fn set_approver(env: Env, admin: Address, approver: Address) -> Result<(), Error>;
@@ -760,6 +762,7 @@ fn get_token(env: Env) -> Result<Address, Error>;
 ```
 ("payeeproof", "supplier_registered")   → (supplier_id, destination)
 ("payeeproof", "supplier_suspended")    → (supplier_id)
+("payeeproof", "supplier_reactivated")  → (supplier_id)
 ("payeeproof", "approver_changed")      → (approver)
 ("payeeproof", "dest_change_requested") → (supplier_id, new_destination, nonce)
 ("payeeproof", "dest_change_approved")  → (supplier_id, old_destination, new_destination)

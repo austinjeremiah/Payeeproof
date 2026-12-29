@@ -13,6 +13,11 @@ pub struct SupplierSuspended {
     pub supplier_id: BytesN<32>,
 }
 
+#[contractevent(topics = ["payeeproof", "supplier_reactivated"], data_format = "vec")]
+pub struct SupplierReactivated {
+    pub supplier_id: BytesN<32>,
+}
+
 #[contractevent(topics = ["payeeproof", "approver_changed"], data_format = "vec")]
 pub struct ApproverChanged {
     pub approver: Address,
