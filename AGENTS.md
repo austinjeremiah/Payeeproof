@@ -33,6 +33,43 @@ curl -s localhost:3001/api/v1/config | jq .contracts
 `/health` reports chain, database and Redis separately and answers `degraded`
 rather than hanging when a dependency is down.
 
+## Show autopilot
+
+Grant the mandate, then upload. Nobody clicks anything after that.
+
+```bash
+SID=$(curl -s localhost:3001/api/v1/suppliers | jq -r .data.items[0].supplierId)
+curl -s -X POST localhost:3001/api/v1/suppliers/$SID/autopilot \
+  -H 'content-type: application/json' \
+  -d '{"enabled":true,"maxAmountMinor":"100000000000","allowedCurrencies":["USDC"]}' | jq -r .data.summary
+```
+
+A clean invoice then goes `VERIFIED → APPROVED → SETTLED` on its own; the
+tampered copy stops at `BLOCKED`. `GET /invoices/:id` carries `autopilot`
+with the outcome and the reason in plain English.
+
+Autopilot pays only when all three gates agree, and each can only narrow
+what the ones before allowed:
+
+```
+pay  ⟺  mandate_allows  ∧  rules_allow  ∧  agent_does_not_veto
+```
+
+`backend/api/src/services/decision.ts` holds that algebra and nothing else.
+Its test sweeps every combination and asserts the agent can never cause a
+payment that would not have happened without it.
+
+## The CCTP round trip
+
+```bash
+pnpm -F @payeeproof/api demo:cctp
+```
+
+Burns USDC on Base Sepolia, waits for Circle's attestation, mints it on
+Stellar through the forwarder, and asserts the buyer's balance moved by the
+amount burned. Needs `BASE_SEPOLIA_PRIVATE_KEY` in `.env`, funded with both
+ETH (for gas) and USDC (to burn).
+
 ## Show the fraud block
 
 ```bash
@@ -97,6 +134,10 @@ POST /invoices/:id/pay                        pay from the buyer's wallet
 POST /suppliers/:id/destination-change        ML-DSA-65 signed payout change
 POST /suppliers/:id/suspend, /reactivate      stop or allow payments on-chain
 GET  /treasury                                balances and the Blend position
+GET  /suppliers/:id/autopilot                 the mandate, and what it decided
+POST /suppliers/:id/autopilot                 grant or revoke it
+POST /copilot/ask                             ask about the records; read-only tools
+POST /treasury/cctp/burn                      burn USDC on Base Sepolia for a Stellar account
 POST /demo/reset                              fresh invoices for the guided demo
 GET  /reconciliation                          document vs registry vs ledger
 GET  /audit                                   verifiable trail with tx hashes
@@ -117,6 +158,15 @@ GET  /agent/supplier-verification/:id  402    paid attestation
 - With **no `LLM_API_KEY`**, fields are read from the PDF's text with fixed rules
   and confidence is capped at 0.6. With a key, a vision model reads the page too,
   and the text still decides the spelling of the payout address.
+- Without a key the risk analyst cannot run, so **autopilot holds every invoice
+  and pays none**, and `/copilot/ask` answers 503 `LLM_NOT_CONFIGURED`. An
+  unreachable model is never read as permission to pay.
+- The risk analyst picks from a closed set of named concerns rather than writing
+  free text, and each one that is arithmetic is checked against the numbers
+  before it counts. Given a 5,000 invoice from a supplier averaging 5,000 the
+  model raised `AMOUNT_FAR_ABOVE_HISTORY`, citing "5,000.00 against an average
+  of 5,000.00" — a claim its own evidence refutes. Concerns that fail the check
+  are dropped and logged.
 - Chain reads go through `simulateTransaction`: no fee, and a failing
   simulation carrying `Error(Contract, #N)` is how an on-chain refusal is
   observed, because an `Err` return rolls back its own events.
