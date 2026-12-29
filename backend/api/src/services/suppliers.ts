@@ -26,6 +26,18 @@ export const metadataHash = (legalName: string, taxId: string) =>
   createHash('sha256').update(JSON.stringify({ legalName, taxId })).digest('hex');
 
 /**
+ * When the payout address last moved. The registry has one timestamp for that and
+ * for lifting a suspension, but its nonce goes up only when a new address is accepted.
+ */
+export function addressChangedAt(
+  chain: { nonce: bigint; lastChangeAt: Date | null },
+  row: Pick<Supplier, 'nonce' | 'lastChangeAt'> | null,
+): Date | null {
+  if (chain.nonce === 0n) return null;
+  return row?.nonce === chain.nonce && row.lastChangeAt ? row.lastChangeAt : chain.lastChangeAt;
+}
+
+/**
  * Bring our copy of a supplier in line with the registry, which decides.
  * Throws when the chain can't be read.
  */
@@ -38,7 +50,7 @@ export async function syncSupplier(row: Supplier): Promise<Supplier> {
         mldsaPublicKey: chain.mldsaPublicKey,
         status: chain.status,
         nonce: chain.nonce,
-        lastChangeAt: chain.lastChangeAt,
+        lastChangeAt: addressChangedAt(chain, row),
         onChain: true,
       }
     : { status: 'PENDING' as const, onChain: false };

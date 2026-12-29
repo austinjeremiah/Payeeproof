@@ -4,6 +4,7 @@ import { prisma } from '../db.js';
 import { platformKeypair } from '../chain.js';
 import { audit } from './audit.js';
 import { registryRead } from './chain-read.js';
+import { addressChangedAt } from './suppliers.js';
 
 /**
  * What an autonomous procurement agent actually buys: a signed statement that
@@ -45,6 +46,7 @@ export async function buildAttestation(supplierIdHex: string): Promise<SupplierA
   const onChain = registryRead.available()
     ? await registryRead.getSupplier(supplierIdHex).catch(() => null)
     : null;
+  const row = await prisma.supplier.findUnique({ where: { supplierId: supplierIdHex } });
 
   if (onChain) {
     return {
@@ -52,7 +54,7 @@ export async function buildAttestation(supplierIdHex: string): Promise<SupplierA
       registered: true,
       status: onChain.status,
       payoutDestination: onChain.payoutDestination,
-      destinationLastChangedAt: onChain.lastChangeAt?.toISOString() ?? null,
+      destinationLastChangedAt: addressChangedAt(onChain, row)?.toISOString() ?? null,
       postQuantumKeyBound: onChain.mldsaPublicKey !== null,
       source: 'chain',
       observedAt: new Date().toISOString(),
@@ -60,7 +62,6 @@ export async function buildAttestation(supplierIdHex: string): Promise<SupplierA
     };
   }
 
-  const row = await prisma.supplier.findUnique({ where: { supplierId: supplierIdHex } });
   return {
     supplierId: supplierIdHex,
     registered: Boolean(row),
