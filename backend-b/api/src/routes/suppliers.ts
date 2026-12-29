@@ -1,16 +1,22 @@
 import {
+  CONTRACT_ERRORS,
   CreateSupplierBody,
   DestinationChangeBody,
   type Supplier,
 } from '@payeeproof/shared-types';
 import type { FastifyInstance } from 'fastify';
+import { prisma } from '../db.js';
 import { env } from '../env.js';
 import {
   DEMO,
   SUPPLIER_ACME,
   SUPPLIER_NORTHWIND,
 } from '../fixtures/index.js';
-import { invalid, notImplemented, ok } from '../reply.js';
+import { fail, invalid, notImplemented, ok } from '../reply.js';
+import { audit } from '../services/audit.js';
+import { ContractCallError } from '../services/chain-read.js';
+import { nextNonce, signDestinationChange, submitDestinationChange } from '../services/supplier-keys.js';
+import { publish } from '../stream.js';
 
 const ALL: Supplier[] = [SUPPLIER_NORTHWIND, SUPPLIER_ACME];
 
@@ -78,7 +84,74 @@ export async function supplierRoutes(app: FastifyInstance) {
         txHash: 'd39d4f09fda46084844532e3fa12ac1ccc125d44756b3940654283523439c890',
       });
     }
-    return notImplemented(reply, 'B4', 'Signed destination change');
+
+    const { supplierId: sid } = req.params as { supplierId: string };
+    const supplier = await prisma.supplier.findUnique({ where: { supplierId: sid } });
+    if (!supplier) {
+      return fail(reply, 404, 'SUPPLIER_NOT_FOUND', 'Supplier is not registered');
+    }
+
+    try {
+      // Always from the chain, never Postgres: the contract demands
+      // stored_nonce + 1 exactly.
+      const nonce = await nextNonce(sid);
+
+      // Either the supplier sent us a signature, or (demo) we produce one.
+      let signature: Uint8Array;
+      if (body.data.signature) {
+        signature = new Uint8Array(Buffer.from(body.data.signature, 'base64url'));
+      } else {
+        ({ signature } = await signDestinationChange({
+          supplierDbId: supplier.id,
+          supplierIdHex: sid,
+          newDestination: body.data.newDestination,
+          nonce,
+        }));
+      }
+
+      const { txHash, ledger } = await submitDestinationChange({
+        supplierIdHex: sid,
+        newDestination: body.data.newDestination,
+        nonce,
+        signature,
+      });
+
+      const change = await prisma.destinationChange.create({
+        data: {
+          supplierDbId: supplier.id,
+          oldDestination: supplier.payoutDestination,
+          newDestination: body.data.newDestination,
+          nonce,
+          signature: Buffer.from(signature).toString('base64url'),
+          requestTxHash: txHash,
+        },
+      });
+
+      await audit(null, 'system', 'destination_change_requested', {
+        supplierId: sid,
+        newDestination: body.data.newDestination,
+        nonce: nonce.toString(),
+        signatureBytes: signature.length,
+      }, txHash, ledger);
+      await publish('supplier.change_requested', {
+        supplierId: sid,
+        newDestination: body.data.newDestination,
+      });
+
+      return ok(reply, {
+        pending: {
+          newDestination: change.newDestination,
+          nonce: change.nonce.toString(),
+          requestedAt: change.createdAt.toISOString(),
+        },
+        txHash,
+      });
+    } catch (e) {
+      const code = e instanceof ContractCallError && e.contractErrorCode
+        ? CONTRACT_ERRORS[e.contractErrorCode] ?? 'CHAIN_ERROR'
+        : 'CHAIN_ERROR';
+      return fail(reply, 409, code, (e as Error).message);
+    }
   });
 
   app.post(
