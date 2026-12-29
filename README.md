@@ -68,7 +68,7 @@ correctly rejected as a duplicate by the on-chain registry.
 
 Documented in [`.env.example`](.env.example), committed with testnet values
 only. No mainnet key, no customer data. The groups are: network and RPC URLs,
-contract IDs (normally read from `contracts/deployments/testnet.json`), the
+contract IDs (normally read from `backend/contracts/deployments/testnet.json`), the
 platform signing key, Postgres/Redis URLs, optional LLM credentials, agent
 payment settings, and the demo identities.
 
@@ -94,8 +94,8 @@ Every contract below is deployed and live on Stellar testnet.
 | `confidential_auditor` | `CCEJGF4U7CLBGIBVH4YUDMVWLWWAAKHC2HHEXIFOOMNCDKIGTWATETNK` |
 
 The transactions that matter, newest first. Full logs:
-[`contracts/deployments/txs.md`](contracts/deployments/txs.md) (chain) and
-[`backend-b/TXS.md`](backend-b/TXS.md) (services).
+[`backend/contracts/deployments/txs.md`](backend/contracts/deployments/txs.md) (chain) and
+[`backend/TXS.md`](backend/TXS.md) (services).
 
 | What | Transaction |
 |---|---|
@@ -191,11 +191,8 @@ supplier holds its own.
 ## Layout
 
 ```
-contracts/      Soroban contracts and the testnet address book   (Backend A)
-backend/        contract sources                                  (Backend A)
-packages/       mldsa signing helpers, contract clients           (Backend A)
-backend-b/      api, worker, prover, shared-types                 (Backend B)
-docs/           00-CONTRACT.md — the frozen seams between the three
+backend/        contracts, API, worker, prover and shared packages (backend/README.md)
+Docs/           00-CONTRACT.md: what the three parts agreed on
 ```
 
 ## Licence

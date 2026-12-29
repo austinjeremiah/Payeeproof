@@ -109,30 +109,34 @@ payeeproof/
 │   ├── BACKEND-A-CONTRACTS.md
 │   ├── BACKEND-B-SERVICES.md
 │   └── FRONTEND.md
-├── contracts/                     # ── BACKEND A ──
-│   ├── Cargo.toml                 # cargo workspace root
-│   ├── rust-toolchain.toml
-│   ├── supplier-registry/
-│   ├── invoice-registry/
-│   ├── payment-policy/
-│   ├── settlement/
-│   ├── oracle-adapter/
-│   ├── treasury-adapter/
-│   ├── circuits/                  # Noir circuit (po_range)
-│   ├── scripts/                   # deploy_*.sh, seed.sh
-│   └── deployments/
-│       └── testnet.json           # THE address book. Backend A writes it.
-├── packages/                      # ── SHARED ──
-│   ├── contract-clients/          # TS bindings, generated. A publishes, B consumes.
-│   ├── shared-types/              # zod schemas + TS types. B publishes, FE consumes.
-│   └── mldsa/                     # ML-DSA-65 signing helpers. A writes, B consumes.
-├── services/                      # ── BACKEND B ──
-│   ├── api/                       # Fastify
+├── backend/
+│   ├── contracts/                 # ── BACKEND A ──
+│   │   ├── Cargo.toml             # cargo workspace root
+│   │   ├── rust-toolchain.toml
+│   │   ├── supplier-registry/
+│   │   ├── invoice-registry/
+│   │   ├── payment-policy/
+│   │   ├── settlement/
+│   │   ├── oracle-adapter/
+│   │   ├── treasury-adapter/
+│   │   ├── circuits/              # Noir circuit (po_range)
+│   │   ├── scripts/               # deploy_all.sh, seed.sh
+│   │   └── deployments/
+│   │       └── testnet.json       # THE address book. Backend A writes it.
+│   ├── packages/
+│   │   ├── contract-clients/      # TS bindings. A publishes, B consumes.
+│   │   └── mldsa/                 # ML-DSA-65 signing helpers. A writes, B consumes.
+│   ├── api/                       # ── BACKEND B ── Fastify
 │   ├── worker/                    # BullMQ workers
-│   └── prover/                    # UltraHonk proving service
-└── apps/
-    └── web/                       # ── FRONTEND ── Next.js
+│   ├── prover/                    # UltraHonk proving service
+│   ├── shared-types/              # zod schemas + TS types. B publishes, FE consumes.
+│   └── fixtures/                  # demo invoices
+└── frontend/                      # ── FRONTEND ── Next.js
 ```
+
+> **Moved on 29 December.** The repo now has two main folders. Where these docs say
+> `contracts/`, `packages/`, `fixtures/` or `services/`, look in `backend/`.
+> `apps/web/` is `frontend/`. Package names (`@payeeproof/...`) did not change.
 
 **Ownership is absolute.** Backend A does not edit `services/`. Backend B does not
 edit `contracts/`. Frontend does not edit either. Cross-boundary changes go

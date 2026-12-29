@@ -8,8 +8,8 @@ unclear rule.
 `00-CONTRACT.md` is already updated. The code samples in
 `BACKEND-A-CONTRACTS.md` are not, so don't copy from them.
 
-- Live addresses: [`contracts/deployments/testnet.json`](../contracts/deployments/testnet.json)
-- Transactions: [`contracts/deployments/txs.md`](../contracts/deployments/txs.md)
+- Live addresses: [`backend/contracts/deployments/testnet.json`](../backend/contracts/deployments/testnet.json)
+- Transactions: [`backend/contracts/deployments/txs.md`](../backend/contracts/deployments/txs.md)
 - Function signatures: [`00-CONTRACT.md` section 9](00-CONTRACT.md)
 
 ---
@@ -119,8 +119,8 @@ privately for these `.env` values: `PLATFORM_SECRET_KEY`, `DEMO_SUPPLIER_SEED`,
 ```bash
 FRESH=
 stellar keys address payeeproof-admin >/dev/null 2>&1 || FRESH=--fresh
-bash contracts/scripts/deploy_all.sh $FRESH
-bash contracts/scripts/seed.sh
+bash backend/contracts/scripts/deploy_all.sh $FRESH
+bash backend/contracts/scripts/seed.sh
 ```
 
 **For the demo:**
@@ -146,8 +146,8 @@ and the proof is tied to one invoice, so it can't be copied to another.
 | `invoice_lo` | no | last 16 bytes of the invoice hash |
 | `po_min`, `po_max` | no | the purchase order's range, 7 decimals |
 
-- **Files:** `contracts/circuits/artifacts/po_range.json` is the circuit and
-  `contracts/circuits/vks/po_range.vk.bin` is its key.
+- **Files:** `backend/contracts/circuits/artifacts/po_range.json` is the circuit and
+  `backend/contracts/circuits/vks/po_range.vk.bin` is its key.
 - **Options:** `generateProof(witness, { keccak: true })` with `@aztec/bb.js` 0.87.0.
 - **The commitment** is `returnValue` from `noir.execute`, and the last public input.
   To open it later: `poseidon2Hash([amount, blinding, invoice_hi, invoice_lo])`.
@@ -194,7 +194,7 @@ names the asset, because the pool has several.
 
 These go through their own contract, `confidential_settlement`, instead of `settlement`.
 What it hides and what it doesn't is in
-[`confidential.md`](../contracts/deployments/confidential.md). Use that text in the UI.
+[`confidential.md`](../backend/contracts/deployments/confidential.md). Use that text in the UI.
 
 ```
 execute_confidential_payment(payer, payment_ref, supplier_id, data)   the payer signs
@@ -303,7 +303,7 @@ ct.auditTransfer(BigInt('0x' + process.env.CONFIDENTIAL_AUDITOR_SECRET), event).
 | 29 | No way to read the position | `balance(owner, asset)` | `GET /treasury` needs it |
 | 30 | Confidential payments in `settlement` | Their own contract, `confidential_settlement` | `settlement` needs a submitted invoice, and that makes the amount public. The live `settlement` also didn't have to be replaced |
 | 31 | The caller named the confidential token | It is fixed when the contract is deployed | A payment could have been recorded as paid with a worthless token |
-| 32 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses stay in `contracts/deployments/` | Team decision |
+| 32 | Contracts in `contracts/` | Rust code in `backend/contracts/`. Addresses are in `backend/contracts/deployments/` | Team decision |
 
 ---
 

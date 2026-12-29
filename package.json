@@ -11,9 +11,9 @@
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "db:up": "docker compose up -d && pnpm -F @payeeproof/api db:migrate",
-    "chain:deploy": "bash contracts/scripts/deploy_all.sh",
-    "chain:seed": "bash contracts/scripts/seed.sh",
-    "demo": "bash backend-b/scripts/demo.sh",
+    "chain:deploy": "bash backend/contracts/scripts/deploy_all.sh",
+    "chain:seed": "bash backend/contracts/scripts/seed.sh",
+    "demo": "bash backend/scripts/demo.sh",
     "demo:script": "node scripts/demo-script.mjs"
   },
   "devDependencies": {

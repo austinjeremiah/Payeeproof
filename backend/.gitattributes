@@ -1,1 +1,5 @@
 * text=auto eol=lf
+# These bytes must not change: keys, proofs and the demo invoices
+*.vk.bin binary
+*.pdf binary
+contracts/po-range-verifier/fixtures/* binary

@@ -80,12 +80,12 @@ impl World {
     }
 }
 
-/// vectors.json is written by packages/mldsa. Passing here means bytes built
+/// vectors.json is written by backend/packages/mldsa. Passing here means bytes built
 /// and signed in TypeScript are the bytes this contract verifies.
 #[test]
 fn accepts_changes_signed_in_typescript() {
     let v: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../../packages/mldsa/test/vectors.json"
+        "../../../../packages/mldsa/test/vectors.json"
     ))
     .unwrap();
     let bytes = |v: &serde_json::Value| hex::decode(v.as_str().unwrap()).unwrap();

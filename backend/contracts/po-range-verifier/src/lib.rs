@@ -7,7 +7,7 @@ use ultrahonk_soroban_verifier::UltraHonkVerifier;
 
 /// The circuit's verification key. It is part of the code, so nobody can swap it
 /// for one that accepts forged proofs. A new circuit means a new contract.
-const VK: &[u8; 1760] = include_bytes!("../../../../contracts/circuits/vks/po_range.vk.bin");
+const VK: &[u8; 1760] = include_bytes!("../../circuits/vks/po_range.vk.bin");
 
 /// Same number as in the shared error list (00-CONTRACT section 12).
 #[contracterror]

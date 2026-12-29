@@ -28,7 +28,7 @@ rather than hanging when a dependency is down.
 pnpm -F @payeeproof/api demo:block
 ```
 
-Uploads `fixtures/invoices/northwind-clean.pdf` and
+Uploads `backend/fixtures/invoices/northwind-clean.pdf` and
 `northwind-tampered.pdf` — identical except for the payout address — and
 asserts the first is `VERIFIED` and the second `BLOCKED` with
 `BENEFICIARY_MISMATCH`. Exits non-zero if not.
@@ -53,13 +53,13 @@ pnpm typecheck     # whole workspace
 
 | Thing | Path |
 |---|---|
-| Contract IDs | `contracts/deployments/testnet.json` |
-| Chain transaction log | `contracts/deployments/txs.md` |
-| Service transaction log | `backend-b/TXS.md` |
+| Contract IDs | `backend/contracts/deployments/testnet.json` |
+| Chain transaction log | `backend/contracts/deployments/txs.md` |
+| Service transaction log | `backend/TXS.md` |
 | Frozen API/ABI contract | `docs/00-CONTRACT.md` |
-| API source | `backend-b/api/src` |
-| Worker source | `backend-b/worker/src` |
-| Demo invoices | `fixtures/invoices/` |
+| API source | `backend/api/src` |
+| Worker source | `backend/worker/src` |
+| Demo invoices | `backend/fixtures/invoices/` |
 
 ## API shape
 

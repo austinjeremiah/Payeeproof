@@ -1,55 +1,40 @@
-# PAYEEPROOF contracts
+# PAYEEPROOF backend
 
-Soroban contracts (Rust, Protocol 30) that decide whether an invoice may be paid.
-Testnet only. Live addresses are in
-[`testnet.json`](../contracts/deployments/testnet.json) and every recorded
-transaction is in [`txs.md`](../contracts/deployments/txs.md).
+Everything except the web app: the Soroban contracts, and the services that read
+invoices, screen them and pay them.
 
-| Contract | What it does | Status |
+| Folder | Package | What it is |
 |---|---|---|
-| `supplier-registry` | Holds each supplier's payout address. Changing it needs the supplier's ML-DSA-65 signature and the buyer's approval | Live |
-| `invoice-registry` | One record per invoice, keyed by a hash of its contents, so duplicates are rejected | Live |
-| `payment-policy` | Checks a recorded invoice against the live supplier record and stores a verdict | Live |
-| `settlement` | Pays an approved invoice, after checking again that nothing changed | Live |
-| `po-range-verifier` | Checks a zero-knowledge proof that an invoice fits its purchase order, without showing the amount | Live |
-| `oracle-adapter` | Converts other currencies to USDC with Reflector's live prices | Live |
-| `treasury-adapter` | Lends idle money to the Blend pool to earn interest, and takes it back | Live |
-| `confidential-settlement` | Pays a supplier with the amount hidden, through OpenZeppelin's confidential token. [What it hides and what it doesn't](../contracts/deployments/confidential.md) | Live |
+| [`contracts/`](contracts/README.md) | | The contracts (Rust), their live addresses, the zero-knowledge circuit and the deploy scripts |
+| `api/` | `@payeeproof/api` | REST API (Fastify) |
+| `worker/` | `@payeeproof/worker` | Background jobs (BullMQ): reading PDFs, screening, proving, cross-chain transfers |
+| `prover/` | `@payeeproof/prover` | Makes the zero-knowledge proofs |
+| `mpp/` | `@payeeproof/mpp` | Takes payments from AI agents. Separate because it needs an older Stellar SDK |
+| `agent/` | `@payeeproof/agent` | An example AI agent that pays for a supplier check |
+| `shared-types/` | `@payeeproof/shared-types` | Types and validation shared by the services |
+| `packages/mldsa/` | `@payeeproof/mldsa` | Builds and signs payout address changes (ML-DSA-65) |
+| `packages/contract-clients/` | `@payeeproof/contract-clients` | Contract addresses, types and error codes for TypeScript |
+| `fixtures/` | | The demo invoices |
+| `scripts/` | | `demo.sh`, which `pnpm demo` runs |
 
-## Demo settings
+## Run it
 
-- **The cooldown is 0 for the demo supplier.** The policy can refuse payments for
-  a set time after a payout address changes. The rule is in the contract and
-  covered by tests, but the demo changes an address and pays it minutes later, so
-  it is switched off there. A real deployment should set `cooldown_secs` in
-  `set_policy`, for example to 86400 (24 hours).
-
-- **Payments use our own test USDC**, not Circle's. It is a normal Stellar asset with
-  no value. Circle's faucet gives too little for the demo invoice. Switching is one
-  `set_token` call: see [the steps](../Docs/BACKEND-A-CHANGES.md#3-usdc-ours-now-circles-at-the-end).
-
-## Deploy your own copy
+From the repository root:
 
 ```sh
 pnpm install
-pnpm chain:deploy --fresh   # new contracts, controlled by your own wallets
-pnpm chain:seed             # wallets, test USDC and the demo supplier
+docker compose up -d --wait     # Postgres and Redis
+pnpm -F @payeeproof/api db:migrate
+pnpm dev                        # API on port 3001, and the worker
+curl -s localhost:3001/api/v1/health
 ```
 
-It takes about 5 minutes and needs the Stellar CLI, `jq` and Rust. Wallets are
-created and funded for you, on testnet only. Without `--fresh`, `chain:deploy`
-uses the contracts that are already live.
+If ports 5432 or 6379 are taken, set `DB_PORT` and `REDIS_PORT` in `.env`.
 
-## Build and test
-
-Needs the Rust version pinned in `contracts/rust-toolchain.toml` and Stellar CLI 30.
+## Test it
 
 ```sh
-cd backend/contracts
-stellar contract build
-cargo test --workspace
-
-cd po-range-verifier   # built on its own, because its library needs an older Soroban SDK
-stellar contract build
-cargo test
+pnpm typecheck
+pnpm test
+cd backend/contracts && cargo test --workspace
 ```

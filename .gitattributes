@@ -1,5 +1,0 @@
-*.sh text eol=lf
-# manifest.sha256 lists these, so their bytes must not change on Windows
-contracts/circuits/** text=auto eol=lf
-*.vk.bin binary
-backend/contracts/po-range-verifier/fixtures/* binary

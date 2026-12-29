@@ -2,7 +2,6 @@ node_modules/
 .env
 .env.local
 *.wasm
-!contracts/vks/**/*.wasm
 target/
 .next/
 dist/
@@ -12,5 +11,5 @@ uploads/
 *.log
 .DS_Store
 coverage/
-backend-b/worker/.venv/
+backend/worker/.venv/
 public/bb/

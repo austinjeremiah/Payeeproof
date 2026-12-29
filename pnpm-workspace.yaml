@@ -1,6 +1,4 @@
 packages:
-  - 'apps/*'
-  # Backend B keeps all of its own work under backend-b/ (api, worker, prover,
-  # shared-types) so it never writes outside one folder.
-  - 'backend-b/*'
-  - 'packages/*'
+  - 'frontend'
+  - 'backend/*'
+  - 'backend/packages/*'

@@ -81,13 +81,13 @@ mod test {
         );
     }
 
-    /// vectors.json is written by packages/mldsa, so this proves both
+    /// vectors.json is written by backend/packages/mldsa, so this proves both
     /// languages give the same invoice the same identity.
     #[test]
     fn invoice_hash_matches_typescript() {
         let env = Env::default();
         let v: serde_json::Value =
-            serde_json::from_str(include_str!("../../../../packages/mldsa/test/vectors.json"))
+            serde_json::from_str(include_str!("../../../packages/mldsa/test/vectors.json"))
                 .unwrap();
         let text = |v: &serde_json::Value| std::string::String::from(v.as_str().unwrap());
         let supplier: [u8; 32] = hex::decode(text(&v["supplier_id"]))
