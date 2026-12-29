@@ -8,6 +8,7 @@ import { env } from '../env.js';
 import { extractionQueue, screeningEvents, screeningQueue } from '../queue.js';
 import { audit } from '../services/audit.js';
 import { ContractCallError } from '../services/chain-read.js';
+import { proofsAvailable, proveInvoiceInRange, verifyOnChain } from '../services/proof.js';
 import { approveInvoice, payInvoice, simulatePayment } from '../services/settlement.js';
 import { publish } from '../stream.js';
 import {
@@ -288,6 +289,49 @@ export async function invoiceRoutes(app: FastifyInstance) {
       const code = e instanceof ContractCallError && e.contractErrorCode
         ? CONTRACT_ERRORS[e.contractErrorCode] ?? 'CHAIN_ERROR' : 'CHAIN_ERROR';
       return fail(reply, 409, code, (e as Error).message);
+    }
+  });
+
+  /**
+   * Prove the invoice total sits inside a purchase-order band without
+   * revealing it, then have the deployed verifier check the proof.
+   */
+  app.post('/api/v1/invoices/:invoiceId/prove', async (req, reply) => {
+    const { invoiceId } = req.params as { invoiceId: string };
+    const body = (req.body ?? {}) as { poMinMinor?: string; poMaxMinor?: string };
+
+    if (!proofsAvailable()) {
+      return fail(reply, 503, 'PROOFS_UNAVAILABLE', 'po_range_verifier is not deployed');
+    }
+    const inv = await prisma.invoice.findUnique({ where: { id: invoiceId } });
+    if (!inv) return fail(reply, 404, 'INVOICE_NOT_FOUND', 'Invoice not found');
+    if (!inv.invoiceHash || inv.amountMinor === null) {
+      return fail(reply, 409, 'NOT_EXTRACTED', 'Screen the invoice before proving it');
+    }
+
+    try {
+      const bundle = await proveInvoiceInRange({
+        amountMinor: inv.amountMinor,
+        invoiceHashHex: inv.invoiceHash,
+        poMinMinor: BigInt(body.poMinMinor ?? '10000000000'),
+        poMaxMinor: BigInt(body.poMaxMinor ?? '100000000000'),
+      });
+      const onChain = await verifyOnChain(bundle);
+      await audit(invoiceId, 'system', 'proof_verified', {
+        verifiedOnChain: onChain.verified,
+        ms: bundle.ms,
+      });
+      return ok(reply, {
+        verifiedLocally: bundle.verifiedLocally,
+        verifiedOnChain: onChain.verified,
+        proofBytes: bundle.proofBytes,
+        ms: bundle.ms,
+        commitment: bundle.commitment,
+        publicInputs: bundle.publicInputs,
+        // The amount is deliberately absent: that is the point.
+      });
+    } catch (e) {
+      return fail(reply, 422, 'PROOF_FAILED', (e as Error).message);
     }
   });
 

@@ -35,7 +35,8 @@
     "ioredis": "^5.4.0",
     "pino-pretty": "^13.0.0",
     "zod": "^3.25.76",
-    "@payeeproof/mpp": "workspace:*"
+    "@payeeproof/mpp": "workspace:*",
+    "@payeeproof/prover": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^22.10.0",
