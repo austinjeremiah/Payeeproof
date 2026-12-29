@@ -3,6 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { env } from '../env.js';
 import { chainFail, fail, invalid, ok } from '../reply.js';
+import { burnOnBase } from '../services/cctp-burn.js';
 import { fetchAttestation, mintAndForward } from '../services/cctp.js';
 import { LEND_CURRENCY, TreasuryAmountError, moveTreasury, readTreasury } from '../services/treasury.js';
 import { confidentialAvailable, confidentialBalanceOf, depositConfidential, versionMatrix } from '../services/confidential.js';
@@ -11,6 +12,11 @@ const AmountBody = z.object({ amountMinor: z.string().regex(/^\d+$/) });
 
 const hexBytes = z.string().regex(/^(0x)?([0-9a-fA-F]{2})+$/);
 const MintBody = z.object({ message: hexBytes, attestation: hexBytes });
+const BurnBody = z.object({
+  amountMinor: z.string().regex(/^\d+$/),
+  /** The Stellar account the minted USDC should end up with. */
+  recipient: z.string().regex(/^G[A-Z2-7]{55}$/, 'A Stellar account starts with G and is 56 characters'),
+});
 
 export async function treasuryRoutes(app: FastifyInstance) {
   app.get('/api/v1/treasury', async (_req, reply) => {
@@ -52,6 +58,36 @@ export async function treasuryRoutes(app: FastifyInstance) {
       }
     });
   }
+
+  /**
+   * Start the round trip: burn USDC on Base Sepolia for a Stellar recipient.
+   * Returns the source hash, which GET /treasury/cctp/:txHash then follows.
+   */
+  app.post('/api/v1/treasury/cctp/burn', async (req, reply) => {
+    const body = BurnBody.safeParse(req.body);
+    if (!body.success) return invalid(reply, body.error, 'Invalid burn payload');
+    if (env.USE_FIXTURES) {
+      return ok(reply, {
+        txHash: `0x${'9a'.repeat(32)}`,
+        amountMinor: body.data.amountMinor,
+        recipient: body.data.recipient,
+        from: '0x0000000000000000000000000000000000000000',
+      });
+    }
+    if (!process.env.BASE_SEPOLIA_PRIVATE_KEY) {
+      return fail(reply, 503, 'EVM_SIGNER_NOT_CONFIGURED',
+        'Burning on Base Sepolia needs BASE_SEPOLIA_PRIVATE_KEY set on the API.');
+    }
+    try {
+      const r = await burnOnBase({
+        amountMinor: BigInt(body.data.amountMinor),
+        recipientStrkey: body.data.recipient,
+      });
+      return ok(reply, r);
+    } catch (e) {
+      return fail(reply, 409, 'CCTP_BURN_FAILED', (e as Error).message);
+    }
+  });
 
   app.get('/api/v1/treasury/cctp/:txHash', async (req, reply) => {
     const { txHash } = req.params as { txHash: string };

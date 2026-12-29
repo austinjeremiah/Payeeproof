@@ -18,7 +18,8 @@
     "demo:block": "bash scripts/demo-block.sh",
     "serve": "tsx src/server.ts",
     "demo:full": "bash scripts/demo-full.sh",
-    "demo:agent": "pnpm -F @payeeproof/agent start"
+    "demo:agent": "pnpm -F @payeeproof/agent start",
+    "demo:cctp": "bash scripts/demo-cctp.sh"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.145",
