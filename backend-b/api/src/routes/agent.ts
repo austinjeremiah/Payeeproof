@@ -9,11 +9,14 @@ import {
   recordAgentPayment,
   signAttestation,
 } from '../services/attestation.js';
+import {
+  AGENT_RESOURCE,
+  buildChallenge,
+  chargeRecipient,
+  settleCredential,
+  usdcSac,
+} from '../services/mpp.js';
 import { parseAmountToMinor } from '../money.js';
-
-function usdcSac() {
-  return env.USDC_SAC_ID ?? EXTERNAL.usdc_sac;
-}
 
 export async function agentRoutes(app: FastifyInstance) {
   app.get('/api/v1/agent/catalog', async (_req, reply) =>
@@ -31,7 +34,13 @@ export async function agentRoutes(app: FastifyInstance) {
             network: 'stellar:testnet',
             asset: usdcSac(),
           },
-          protocols: ['stellar.mpp', 'stellar.x402'],
+          // Only advertise what we can actually settle. x402 needs a
+          // facilitator key we do not have, and @x402/* requires mppx >=0.17
+          // while @stellar/mpp is built against ^0.6 — the two cannot share a
+          // process. MPP charge mode needs no facilitator, which is why it is
+          // the protocol implemented here.
+          protocols: ['stellar.mpp'],
+          settles: 'stellar.mpp',
           endpoint: '/api/v1/agent/supplier-verification/{supplierId}',
         },
       ],
@@ -60,38 +69,52 @@ export async function agentRoutes(app: FastifyInstance) {
   });
 
   /**
-   * 402-gated. An agent calls it, gets Payment Required with the price and
-   * the asset, pays, then calls again with proof of payment.
+   * 402-gated, with real MPP charge-mode settlement.
    *
-   * The paywall is real: without a receipt header this always answers 402, in
-   * fixture mode and live alike. What is NOT yet real is settlement
-   * verification — we accept the presence of a receipt rather than validating
-   * a SAC transfer on-chain, because the MPP facilitator leg is not wired.
-   * That limitation is stated in the response itself and in the README, so
-   * nobody mistakes this for a verified payment.
+   * No credential: answer 402 with a genuine MPP Payment Challenge, bound to
+   * our secret so a later credential can be checked against a challenge we
+   * actually issued.
+   *
+   * Credential present: verify and settle the SEP-41 transfer through
+   * `broadcastCredential`, backed by a Redis replay store. A credential that
+   * does not settle gets another 402, not the resource.
    */
   app.get('/api/v1/agent/supplier-verification/:supplierId', async (req, reply) => {
     const { supplierId } = req.params as { supplierId: string };
-    const receipt =
+    // MPP returns the credential in `Authorization: Payment <credential>`,
+    // the counterpart to the WWW-Authenticate challenge we issued. x-payment
+    // is accepted too, since the catalog advertises x402 alongside.
+    // Pass the header through WITH its "Payment " scheme: verifyCredential
+    // parses the scheme itself and rejects a bare credential.
+    const authHeader = req.headers.authorization;
+    const raw =
+      (authHeader && /^Payment\s+/i.test(authHeader) ? authHeader : undefined) ??
       (req.headers['x-payment'] as string | undefined) ??
-      (req.headers['x-payment-receipt'] as string | undefined);
+      (req.headers['x-payment-credential'] as string | undefined);
+    const credential = raw && !/^Payment\s+/i.test(raw) ? `Payment ${raw}` : raw;
 
-    if (!receipt) {
+    if (!credential) {
+      // A real MPP Payment Challenge, signed against our secret so we can
+      // later tell that a credential answers a challenge we actually issued.
+      const { challenge, wwwAuthenticate } = await buildChallenge(
+        'PAYEEPROOF supplier verification attestation',
+      );
       return reply
         .status(402)
-        .header('accept-payment', 'stellar.mpp, stellar.x402')
+        .header('www-authenticate', wwwAuthenticate)
+        .header('accept-payment', 'stellar.mpp')
         .send({
           ok: false,
           error: {
             code: 'PAYMENT_REQUIRED',
             message: `Pay ${env.MPP_PRICE_USDC} USDC to receive the supplier verification attestation.`,
             details: {
+              challenge,
               price: { amount: env.MPP_PRICE_USDC, currency: 'USDC' },
               network: 'stellar:testnet',
               asset: usdcSac(),
-              protocols: ['stellar.mpp', 'stellar.x402'],
-              recipient: env.MPP_RECIPIENT_PUBLIC_KEY ?? null,
-              payWith: 'send the receipt in an x-payment header',
+              recipient: chargeRecipient(),
+              protocols: ['stellar.mpp'],
             },
           },
           meta: { requestId: reply.request.id },
@@ -115,24 +138,36 @@ export async function agentRoutes(app: FastifyInstance) {
       });
     }
 
+    // Verify AND settle the SEP-41 transfer. If this fails the agent does not
+    // get the resource — that is the paywall actually working.
+    const payment = await settleCredential(credential);
+    if (!payment.settled) {
+      return reply.status(402).send({
+        ok: false,
+        error: {
+          code: 'PAYMENT_INVALID',
+          message: 'The payment credential did not verify or settle.',
+          details: { reason: payment.error },
+        },
+        meta: { requestId: reply.request.id },
+      });
+    }
+
     const signed = await signAttestation(await buildAttestation(supplierId));
 
     await recordAgentPayment({
       protocol: 'mpp',
-      resource: 'supplier-verification',
-      payer: receipt.slice(0, 56),
+      resource: AGENT_RESOURCE,
+      payer: payment.payer ?? 'unknown',
       amountMinor: parseAmountToMinor(env.MPP_PRICE_USDC),
-      txHash: null,
-      receipt: { raw: receipt.slice(0, 200) },
+      txHash: payment.txHash,
+      receipt: payment.receipt,
     });
 
     return ok(reply, {
       ...signed,
-      // Honest about what we did and did not check.
-      settlementVerified: false,
-      note:
-        'The paywall is enforced, and the attestation is signed by the platform key. ' +
-        'On-chain verification of the payment itself is not wired in this release.',
+      settlementVerified: true,
+      payment: { protocol: 'mpp', txHash: payment.txHash, payer: payment.payer },
     });
   });
 }

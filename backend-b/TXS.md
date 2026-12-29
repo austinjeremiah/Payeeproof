@@ -20,6 +20,7 @@ pnpm -F @payeeproof/api demo:block    # just the fraud block, with assertions
 | 7 | **ML-DSA-65 signed payout change, verified on-chain** | [`f482e5b0…`](https://stellar.expert/explorer/testnet/tx/f482e5b07b8ac452c7d3bcd0df41c9be43e054297b85fdf1ecfa6bdde756beb1) |
 | — | `invoice_registry.submit_invoice` | [`d66baf92…`](https://stellar.expert/explorer/testnet/tx/d66baf92d9442d79) |
 | — | First TS-signed ML-DSA-65 change (gate B4) | [`da6f8895…`](https://stellar.expert/explorer/testnet/tx/da6f889587c6e4db745c2a418fcaf64f499ab9d2c4830927c1caf747ff83b247) |
+| B9 | **An AI agent pays 0.01 USDC for a supplier attestation** — real MPP charge-mode SEP-41 transfer, verified and settled server-side (ledger 6,499,828) | [`e52cbf27…`](https://stellar.expert/explorer/testnet/tx/e52cbf27b399b1a7e4d1220967537b8e37560c152c5ab7f8be17b4b5fdff0641) |
 | — | Earlier approval + settlement pair | [`c0cd2a24…`](https://stellar.expert/explorer/testnet/tx/c0cd2a24d35f7d929bbac27f248ef99707c0a67ac286df0da2ccdd768cb90a71) · [`acc48e9e…`](https://stellar.expert/explorer/testnet/tx/acc48e9ec9f1a9cf81525ae4621428931da8204563e9a892d3c1ef2213c42327) |
 
 ## What gets refused, and how

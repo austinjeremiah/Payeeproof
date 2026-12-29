@@ -1,0 +1,23 @@
+{
+  "name": "@payeeproof/agent",
+  "version": "0.1.0",
+  "type": "module",
+  "private": true,
+  "description": "A third-party AI procurement agent that pays for supplier verification. Deliberately a separate package: it is not our server, and it pins the stellar-sdk major that @stellar/mpp's client supports.",
+  "scripts": {
+    "start": "tsx src/agent.mts",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "echo \"no tests in agent\" && exit 0"
+  },
+  "dependencies": {
+    "@stellar/mpp": "^0.7.1",
+    "@stellar/stellar-sdk": "^15.1.0",
+    "dotenv": "^16.4.5",
+    "mppx": "^0.6.29"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.6.0"
+  }
+}
