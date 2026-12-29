@@ -22,6 +22,9 @@ const INVOICE_NO =
 const CURRENCY = /\b(USDC|EURC|USD|EUR)\b/i;
 const DUE_DATE = /(?:due\s*(?:date)?|payment\s+due)\s*[:\-]?\s*([0-9]{4}-[0-9]{2}-[0-9]{2}|[0-9]{1,2}\s+\w+\s+[0-9]{4})/i;
 
+/** How sure we can be without the vision model reading the page as well. */
+export const TEXT_ONLY_CONFIDENCE = 0.6;
+
 export interface RegexExtraction {
   beneficiary: string | null;
   allAddresses: string[];

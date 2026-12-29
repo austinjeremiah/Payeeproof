@@ -10,12 +10,23 @@ import { publish } from '@payeeproof/api/src/stream.js';
 import { Worker } from 'bullmq';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { EXTRACT_SCRIPT, PYTHON_BIN } from '../env.js';
-import { extractWithVision } from '../extract/agent.js';
+import { EXTRACT_SCRIPT, PYTHON_BIN, hasVisionModel } from '../env.js';
+import { extractWithVision, type ExtractedInvoice } from '../extract/agent.js';
 import { mergeExtraction } from '../extract/merge.js';
-import { regexExtract } from '../extract/regex.js';
+import { TEXT_ONLY_CONFIDENCE, regexExtract } from '../extract/regex.js';
 
 const run = promisify(execFile);
+
+/** Every field empty, so the ones found in the text are used. */
+const NO_MODEL: ExtractedInvoice = {
+  invoiceNumber: null,
+  supplierName: null,
+  amount: null,
+  currency: null,
+  beneficiary: null,
+  dueDate: null,
+  confidence: TEXT_ONLY_CONFIDENCE,
+};
 
 export interface ExtractionJob {
   invoiceId: string;
@@ -45,14 +56,13 @@ export const extractionWorker = new Worker<ExtractionJob>(
     await publish('invoice.extracting', { invoiceId, step: 'llm' });
     const rx = regexExtract(textResult.text);
 
-    // The vision model is required. If it fails, the job fails and retries —
-    // we do not quietly produce a lower-quality extraction and present it as
-    // if the model had agreed with it.
-    const llm = await extractWithVision({
-      text: textResult.text,
-      pageImages: textResult.pageImages ?? [],
-    });
-    job.log(`vision model returned confidence ${llm.confidence}`);
+    // If the vision model fails, the job fails and retries: we do not quietly
+    // produce a weaker extraction and present it as if the model had agreed.
+    // Without a key there is no model, and the capped confidence says so.
+    const llm = hasVisionModel()
+      ? await extractWithVision({ text: textResult.text, pageImages: textResult.pageImages ?? [] })
+      : NO_MODEL;
+    job.log(`${llm === NO_MODEL ? 'text only' : 'vision model'}, confidence ${llm.confidence}`);
 
     await publish('invoice.extracting', { invoiceId, step: 'normalise' });
     const merged = mergeExtraction(llm, rx);

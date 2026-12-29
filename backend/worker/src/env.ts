@@ -1,3 +1,4 @@
+import { pythonScript } from '@payeeproof/api/src/python.js';
 import { config as loadDotenv } from 'dotenv';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -18,25 +19,8 @@ if (process.env.LLM_BASE_URL && !process.env.OPENAI_BASE_URL) {
   process.env.OPENAI_BASE_URL = process.env.LLM_BASE_URL;
 }
 
-export const PYTHON_BIN =
-  process.env.PYTHON_BIN ?? resolve(REPO_ROOT, 'backend/worker/.venv/bin/python');
+export { PYTHON_BIN } from '@payeeproof/api/src/python.js';
+export const EXTRACT_SCRIPT = pythonScript('extract_text.py');
 
-export const EXTRACT_SCRIPT = resolve(REPO_ROOT, 'backend/worker/python/extract_text.py');
-
-/**
- * The vision model is a required part of the extraction pipeline, not an
- * optional extra. Refuse to start without a key rather than silently falling
- * back to a weaker path and reporting a confident-looking result.
- */
-export function assertLlmConfigured(): void {
-  if (!process.env.OPENAI_API_KEY) {
-    console.error(
-      '\n✖ LLM_API_KEY is not set.\n' +
-        '  Invoice extraction uses an OpenAI vision model through Mastra.\n' +
-        '  Put your key in .env:\n\n' +
-        '      LLM_API_KEY=sk-...\n' +
-        '      LLM_MODEL=gpt-4o-mini\n',
-    );
-    process.exit(1);
-  }
-}
+/** Without a key, only the PDF's own text is read. See workers/extraction.ts. */
+export const hasVisionModel = () => Boolean(process.env.OPENAI_API_KEY);

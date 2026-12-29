@@ -1,9 +1,13 @@
-import { assertLlmConfigured } from './env.js';
+import { hasVisionModel } from './env.js';
 import { extractionWorker } from './workers/extraction.js';
 import { screeningWorker } from './workers/screening.js';
 
-// Refuse to start without the vision model rather than degrade silently.
-assertLlmConfigured();
+if (!hasVisionModel()) {
+  console.warn(
+    '\n! LLM_API_KEY is not set, so invoices are read without the AI vision model.\n' +
+      '  Only PDFs with real text work, and confidence is capped. Scans need a key in .env.\n',
+  );
+}
 
 const workers = [extractionWorker, screeningWorker];
 
