@@ -21,7 +21,8 @@
     "demo:agent": "pnpm -F @payeeproof/agent start",
     "demo:cctp": "bash scripts/demo-cctp.sh",
     "demo:pdfs": "bash scripts/fresh-invoices.sh",
-    "setup:eurc": "tsx scripts/setup-eurc.ts"
+    "setup:eurc": "tsx scripts/setup-eurc.ts",
+    "demo:fund": "tsx scripts/fund-demo.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.145",
