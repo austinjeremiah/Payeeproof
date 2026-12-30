@@ -19,7 +19,8 @@
     "serve": "tsx src/server.ts",
     "demo:full": "bash scripts/demo-full.sh",
     "demo:agent": "pnpm -F @payeeproof/agent start",
-    "demo:cctp": "bash scripts/demo-cctp.sh"
+    "demo:cctp": "bash scripts/demo-cctp.sh",
+    "demo:pdfs": "bash scripts/fresh-invoices.sh"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.145",
