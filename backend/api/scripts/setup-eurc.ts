@@ -91,20 +91,12 @@ async function main() {
   await trust(supplier, EURC);
   await trust(buyerKeypair(), EURC);
 
-  say('Issuing test EURC');
-  const buyer = buyerKeypair();
-  const buyerAccount = await server.loadAccount(buyer.publicKey());
-  const heldEurc = buyerAccount.balances.find(
-    (b) => 'asset_code' in b && b.asset_code === 'EURC' && b.asset_issuer === issuer.publicKey(),
-  );
-  if (Number((heldEurc as { balance?: string } | undefined)?.balance ?? 0) < 10_000) {
-    await submit(issuer, (b) =>
-      b.addOperation(Operation.payment({ destination: buyer.publicKey(), asset: EURC, amount: '100000' })),
-    );
-    did('100,000 EURC issued to the buyer');
-  } else {
-    did('the buyer already holds enough EURC');
-  }
+  // The buyer is deliberately NOT given euros. The treasury holds dollars,
+  // and buying the euros an invoice is written in, at settlement, in one
+  // atomic operation, is the thing being demonstrated. Pre-funding it would
+  // mean the conversion never runs and nobody ever sees it.
+  say('The buyer holds dollars, not euros');
+  did('no EURC issued to the buyer on purpose');
 
   // A path payment needs a route. We issue both assets, so rather than hope
   // for testnet liquidity we provide it: an offer to swap one for the other

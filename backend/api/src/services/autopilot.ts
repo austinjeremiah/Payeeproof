@@ -15,7 +15,7 @@ import {
 import { approveInvoice, payInvoice } from './settlement.js';
 import { sweepSurplus } from './treasury-agent.js';
 import { verifyMandate } from './mandate-signing.js';
-import { spendableUsdc } from './treasury.js';
+import { ensureCurrency, heldByBuyer } from './fx.js';
 import { decodeContractError } from '@payeeproof/shared-types';
 
 /**
@@ -171,17 +171,34 @@ export async function runAutopilot(invoiceDbId: string): Promise<AutopilotResult
   // SETTLEMENT_FAILED for a person to unstick. Ask first, and hold instead:
   // a shortfall is a reason to wait, exactly like every other gate's.
   const owed = inv.amountMinor ?? 0n;
-  const funds = await spendableUsdc(buyerKeypair().publicKey()).catch(() => null);
+  const currency = (inv.currency ?? 'USDC').toUpperCase();
+
+  // An invoice written in euros is paid in euros. If the treasury is short of
+  // them it buys them, in one atomic operation, rather than refusing an
+  // invoice for being denominated sensibly. The three gates have already
+  // agreed by this point; this only acquires what paying requires.
+  const converted = await ensureCurrency({
+    currency,
+    amountMinor: owed,
+    invoiceDbId: inv.id,
+  }).catch((e: unknown) => {
+    console.error(`[autopilot] could not get ${currency}:`, (e as Error).message);
+    return null;
+  });
+  if (converted?.converted) console.log(`[autopilot] ${converted.reason}`);
+
+  const funds = await heldByBuyer(currency).catch(() => null);
   if (funds !== null && funds < owed) {
     const short =
-      `Held for a human: the invoice is ${formatDisplay(owed)} and only ` +
-      `${formatDisplay(funds)} is available to pay it.`;
+      `Held for a human: the invoice is ${formatDisplay(owed, currency)} and only ` +
+      `${formatDisplay(funds, currency)} is available to pay it.`;
     await prisma.invoice.update({
       where: { id: inv.id },
       data: { autopilotOutcome: 'HOLD', autopilotReason: short, autopilotDecidedAt: new Date() },
     });
     await audit(inv.id, 'autopilot', 'autopilot_held', {
       reason: 'INSUFFICIENT_FUNDS',
+      currency,
       owedMinor: owed.toString(),
       availableMinor: funds.toString(),
     });
@@ -193,7 +210,7 @@ export async function runAutopilot(invoiceDbId: string): Promise<AutopilotResult
         outcome: 'HOLD',
         decidedBy: 'funds',
         mayPay: false,
-        reasons: [...decision.reasons, 'not enough USDC to cover the invoice'],
+        reasons: [...decision.reasons, `not enough ${currency} to cover the invoice`],
       },
     };
   }

@@ -225,6 +225,23 @@ export function narrate(e: LiveEvent): Beat | null {
             detail: str(d.summary),
           };
 
+    case 'treasury.converted': {
+      const bought = money(d.boughtMinor, d.boughtCurrency);
+      const spent = money(d.spentMinor, d.spentCurrency);
+      return {
+        icon: 'scale',
+        tone: 'working',
+        invoiceId,
+        title: `Bought ${bought ?? 'the currency this invoice is written in'} to pay it.`,
+        detail:
+          spent && bought
+            ? `${spent} became ${bought} in one operation: the dollars leave and the euros ` +
+              'arrive together, or neither does.'
+            : undefined,
+        txHash: str(d.txHash),
+      };
+    }
+
     case 'treasury.swept': {
       const amt = money(d.amountMinor, 'XLM');
       return {

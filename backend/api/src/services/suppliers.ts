@@ -12,7 +12,13 @@ import { submitWithBuyerKey, submitWithPlatformKey } from './chain-write.js';
 /** What every new supplier starts with. */
 export const DEFAULT_POLICY = {
   maxAmountMinor: 100_000_000_000n, // 10,000 USDC
-  allowedCurrencies: ['USDC'],
+  /**
+   * What a supplier may invoice in. EURC is here because a European supplier
+   * billing in euros is the ordinary case, not an exception: the policy
+   * decides which currencies are acceptable, and the treasury's job is to
+   * find them, not to refuse an invoice for being denominated sensibly.
+   */
+  allowedCurrencies: ['USDC', 'EURC'],
   /** After a payout address change, the app asks for a typed confirmation this long. */
   cooldownSecs: 3600,
 };

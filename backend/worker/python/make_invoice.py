@@ -5,6 +5,7 @@ The clean and tampered copies must differ in EXACTLY ONE field — the payout
 address — so the demo is honest: real invoice fraud is a one-field change.
 
   python make_invoice.py out.pdf NW-2026-0481 "5,000.00" USDC G... 2027-01-28
+  python make_invoice.py out.pdf OD-2026-0012 "4,600.00" EURC G... 2027-01-28 "Orbital Dynamics GmbH"
 
 The layout matters for the demo: the payout address sits in its own boxed
 "Remittance" block, so an audience can see at a glance which field differs
@@ -24,9 +25,22 @@ RULE = (0.84, 0.86, 0.90)
 ACCENT = (0.05, 0.36, 0.72)
 PANEL = (0.96, 0.97, 0.99)
 
-SUPPLIER = "Northwind Components Ltd"
-ADDRESS = ["Unit 4, Fenchurch Industrial Estate", "Manchester M12 4AB, United Kingdom"]
-TAX_ID = "GB-1234567"
+# The suppliers this can bill as. A supplier is matched by the name printed
+# on the page, so an invoice for one of them has to actually say so.
+SUPPLIERS = {
+    "Northwind Components Ltd": {
+        "address": ["Unit 4, Fenchurch Industrial Estate",
+                    "Manchester M12 4AB, United Kingdom"],
+        "tax_id": "GB-1234567",
+        "footer": "Registered in England and Wales · Company No. 04418872",
+    },
+    "Orbital Dynamics GmbH": {
+        "address": ["Werkstrasse 12", "80339 Munchen, Germany"],
+        "tax_id": "DE-9988776",
+        "footer": "Eingetragen in Munchen · HRB 221884",
+    },
+}
+DEFAULT_SUPPLIER = "Northwind Components Ltd"
 
 LINES = [
     ("Precision bearing assemblies, type NW-440", "200", "21.00", "4,200.00"),
@@ -35,7 +49,12 @@ LINES = [
 ]
 
 
-def render(path, number, amount, currency, beneficiary, due):
+def render(path, number, amount, currency, beneficiary, due, supplier=DEFAULT_SUPPLIER):
+    profile = SUPPLIERS.get(supplier)
+    if profile is None:
+        raise SystemExit(
+            f"unknown supplier {supplier!r}. Known: {', '.join(SUPPLIERS)}"
+        )
     doc = pymupdf.open()
     page = doc.new_page(width=W, height=H)
 
@@ -53,13 +72,13 @@ def render(path, number, amount, currency, beneficiary, due):
     page.draw_rect(pymupdf.Rect(0, 0, W, 6), color=None, fill=ACCENT)
 
     y = 86
-    text(MARGIN, y, SUPPLIER, 17, bold=True)
+    text(MARGIN, y, supplier, 17, bold=True)
     text(RIGHT, y, "INVOICE", 17, bold=True, color=ACCENT, align="right")
     y += 17
-    for ln in ADDRESS:
+    for ln in profile["address"]:
         text(MARGIN, y, ln, 8.5, color=MUTED)
         y += 11
-    text(MARGIN, y, f"VAT / Tax ID: {TAX_ID}", 8.5, color=MUTED)
+    text(MARGIN, y, f"VAT / Tax ID: {profile['tax_id']}", 8.5, color=MUTED)
 
     # ── meta block, right ────────────────────────────────────────────────
     my = 112
@@ -144,7 +163,7 @@ def render(path, number, amount, currency, beneficiary, due):
     text(MARGIN, y, "Please settle by the due date and quote the invoice number with payment.",
          8, color=MUTED)
     y += 11
-    text(MARGIN, y, "Northwind Components Ltd · Registered in England and Wales · Company No. 04418872",
+    text(MARGIN, y, f"{supplier} · {profile['footer']}",
          7.5, color=MUTED)
 
     doc.save(path)
@@ -152,7 +171,7 @@ def render(path, number, amount, currency, beneficiary, due):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 7:
+    if len(sys.argv) not in (7, 8):
         print(__doc__)
         sys.exit(2)
     render(*sys.argv[1:])

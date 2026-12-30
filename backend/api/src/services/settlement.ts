@@ -1,10 +1,10 @@
 import { EXTERNAL, requireContract } from '@payeeproof/contract-clients';
 import type { FindingCode } from '@payeeproof/shared-types';
 import type { Invoice } from '@prisma/client';
-import { Address, nativeToScVal } from '@stellar/stellar-sdk';
+import { Address, Asset, nativeToScVal } from '@stellar/stellar-sdk';
 import { prisma } from '../db.js';
 import { env } from '../env.js';
-import { buyerKeypair, platformKeypair } from '../chain.js';
+import { NETWORK_PASSPHRASE, buyerKeypair, platformKeypair } from '../chain.js';
 import { audit } from './audit.js';
 import { ChainTimeoutError, ContractCallError, bytes32 as bytes, invoiceRead, simulateRead } from './chain-read.js';
 import { inTurn, submitWithBuyerKey, submitWithPlatformKey } from './chain-write.js';
@@ -167,15 +167,34 @@ export interface PaymentResult {
   amountMinor: string;
 }
 
-function paymentArgs(inv: { invoiceHash: string | null; verdictId: string | null }) {
+/**
+ * The contract address of the token an invoice is denominated in.
+ *
+ * The settlement contract keeps its own currency-to-token table and refuses
+ * a token that is not in it, so this has to agree with what was registered
+ * there. USDC comes from configuration because it was deployed before this
+ * project existed; everything else is a Stellar asset contract, whose
+ * address is derived from the asset and so cannot drift.
+ */
+function tokenFor(currency: string | null): string {
+  const code = (currency ?? 'USDC').toUpperCase();
+  if (code === 'USDC') return usdcSac();
+  return new Asset(code, platformKeypair().publicKey()).contractId(NETWORK_PASSPHRASE);
+}
+
+function paymentArgs(inv: {
+  invoiceHash: string | null;
+  verdictId: string | null;
+  currency: string | null;
+}) {
   if (!inv.invoiceHash || !inv.verdictId) {
-    throw new ContractCallError('invoice has no verdict — approve it first', null);
+    throw new ContractCallError('invoice has no verdict. Approve it first.', null);
   }
   return [
     new Address(buyerKeypair().publicKey()).toScVal(),
     bytes(inv.invoiceHash),
     bytes(inv.verdictId),
-    new Address(usdcSac()).toScVal(),
+    new Address(tokenFor(inv.currency)).toScVal(),
   ];
 }
 
@@ -235,9 +254,15 @@ async function pay(invoiceDbId: string): Promise<PaymentResult> {
   const amountMinor = inv.amountMinor?.toString() ?? '0';
   await audit(invoiceDbId, buyerKeypair().publicKey(), 'invoice_settled', {
     amountMinor,
-    token: usdcSac(),
+    currency: inv.currency ?? 'USDC',
+    token: tokenFor(inv.currency),
   }, txHash, ledger);
-  await publish('invoice.settled', { invoiceId: invoiceDbId, txHash, amountMinor });
+  await publish('invoice.settled', {
+    invoiceId: invoiceDbId,
+    txHash,
+    amountMinor,
+    currency: inv.currency ?? 'USDC',
+  });
   // Its other copies are duplicates from now on. The money has moved, so a failure here is not an error.
   if (inv.supplierId && inv.invoiceNumber) {
     await rescreenOpenInvoices(inv.supplierId, inv.invoiceNumber).catch(() => {});

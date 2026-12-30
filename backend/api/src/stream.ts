@@ -21,6 +21,7 @@ export type StreamEvent =
   | 'autopilot.decided'
   | 'autopilot.paid'
   | 'autopilot.held'
+  | 'treasury.converted'
   | 'treasury.swept'
   | 'treasury.recalled'
   | 'crosschain.burned'

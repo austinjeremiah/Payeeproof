@@ -46,7 +46,7 @@ export function useEventStream(enabled = true) {
       'invoice.screened', 'invoice.blocked', 'invoice.approved', 'invoice.settled',
       'invoice.risk_assessed',
       'autopilot.evaluating', 'autopilot.decided', 'autopilot.paid', 'autopilot.held',
-      'treasury.swept', 'treasury.recalled',
+      'treasury.swept', 'treasury.recalled', 'treasury.converted',
       'crosschain.burned', 'crosschain.attested', 'crosschain.minted',
       'supplier.change_requested', 'supplier.change_approved',
       'proof.started', 'proof.ready',

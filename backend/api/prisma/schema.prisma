@@ -66,6 +66,9 @@ model Supplier {
   /// The address this supplier's invoices arrive from. Informational: an
   /// email header authorises nothing, it only tells us when to look harder.
   contactEmail String?
+  /// What this supplier wants to be paid in. The treasury converts to it at
+  /// settlement; the invoice is still denominated in whatever it says.
+  preferredCurrency String?
 
   @@index([legalName])
   @@index([status])
