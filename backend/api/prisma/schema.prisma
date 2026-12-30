@@ -88,6 +88,11 @@ model AutopilotPolicy {
   grantedBy         String?
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
+  /// The buyer's signature over these exact terms, and what it covers.
+  /// Verified before every payment, so editing the row invalidates it.
+  termsDigest       String?
+  signature         String?
+  signedBy          String?
 }
 
 model Policy {

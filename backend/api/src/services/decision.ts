@@ -47,6 +47,13 @@ export interface Mandate {
   allowedCurrencies: string[];
   /** Optional expiry; an expired mandate authorises nothing. */
   expiresAt?: Date | null;
+  /**
+   * Why a mandate that exists is not being honoured, when that is the case.
+   * A mandate whose signature no longer covers its terms arrives here
+   * disabled, and "autopilot is off for this supplier" would baffle somebody
+   * who granted it a minute ago. Say what actually happened.
+   */
+  rejectedReason?: string | null;
 }
 
 export interface RulesOutcome {
@@ -112,7 +119,10 @@ function mandateGate(input: DecisionInput): { outcome: Outcome; reasons: string[
   const reasons: string[] = [];
 
   if (!mandate.enabled) {
-    return { outcome: 'HOLD', reasons: ['autopilot is off for this supplier'] };
+    return {
+      outcome: 'HOLD',
+      reasons: [mandate.rejectedReason ?? 'autopilot is off for this supplier'],
+    };
   }
   if (mandate.expiresAt && mandate.expiresAt <= now) {
     return { outcome: 'HOLD', reasons: ['the autopilot mandate has expired'] };

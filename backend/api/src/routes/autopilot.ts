@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { prisma } from '../db.js';
 import { formatDisplay } from '../money.js';
+import { signMandate } from '../services/mandate-signing.js';
 import { fail, invalid, ok } from '../reply.js';
 import { audit } from '../services/audit.js';
 
@@ -95,6 +96,10 @@ export async function autopilotRoutes(app: FastifyInstance) {
     const allowedCurrencies = body.data.allowedCurrencies ?? ['USDC'];
     const expiresAt = body.data.expiresAt ? new Date(body.data.expiresAt) : null;
 
+    // The buyer signs the terms. Without this the authority to spend their
+    // money is a database row anyone with SQL access can raise.
+    const signed = signMandate({ supplierId, maxAmountMinor, allowedCurrencies, expiresAt });
+
     const saved = await prisma.autopilotPolicy.upsert({
       where: { supplierDbId: supplier.id },
       create: {
@@ -104,12 +109,14 @@ export async function autopilotRoutes(app: FastifyInstance) {
         allowedCurrencies,
         expiresAt,
         grantedBy: 'buyer',
+        ...signed,
       },
       update: {
         enabled: body.data.enabled,
         maxAmountMinor,
         allowedCurrencies,
         expiresAt,
+        ...signed,
       },
     });
 
@@ -118,6 +125,8 @@ export async function autopilotRoutes(app: FastifyInstance) {
       maxAmountMinor: maxAmountMinor.toString(),
       allowedCurrencies,
       expiresAt: expiresAt?.toISOString() ?? null,
+      termsDigest: signed.termsDigest,
+      signedBy: signed.signedBy,
     });
 
     return ok(reply, {
@@ -126,6 +135,8 @@ export async function autopilotRoutes(app: FastifyInstance) {
       maxAmountMinor: saved.maxAmountMinor.toString(),
       allowedCurrencies: saved.allowedCurrencies,
       expiresAt: saved.expiresAt?.toISOString() ?? null,
+      termsDigest: saved.termsDigest,
+      signedBy: saved.signedBy,
       // Say plainly what was just granted, so the UI can echo it back.
       summary: saved.enabled
         ? `Autopilot may pay ${supplier.legalName} up to ` +

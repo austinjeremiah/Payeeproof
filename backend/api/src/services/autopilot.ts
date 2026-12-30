@@ -14,6 +14,7 @@ import {
 } from './decision.js';
 import { approveInvoice, payInvoice } from './settlement.js';
 import { sweepSurplus } from './treasury-agent.js';
+import { verifyMandate } from './mandate-signing.js';
 import { spendableUsdc } from './treasury.js';
 import { decodeContractError } from '@payeeproof/shared-types';
 
@@ -28,12 +29,47 @@ import { decodeContractError } from '@payeeproof/shared-types';
  * independently said PAY. See decision.ts.
  */
 
-/** Per-supplier mandate, as a human set it. */
+/**
+ * Per-supplier mandate, as a human set it and signed it.
+ *
+ * The signature is checked here, on the way out, rather than once when the
+ * mandate was granted. Checking at grant time proves the terms were signed
+ * once; checking here proves they are the terms about to be acted on. A
+ * mandate whose signature does not cover its current terms is treated as no
+ * mandate at all, which means autopilot holds rather than pays.
+ */
 export async function mandateFor(supplierDbId: string): Promise<Mandate> {
   const row = await prisma.autopilotPolicy.findUnique({ where: { supplierDbId } });
-  if (!row) {
-    return { enabled: false, maxAmountMinor: 0n, allowedCurrencies: [], expiresAt: null };
+  const off: Mandate = { enabled: false, maxAmountMinor: 0n, allowedCurrencies: [], expiresAt: null };
+  if (!row) return off;
+
+  const supplier = await prisma.supplier.findUnique({
+    where: { id: supplierDbId },
+    select: { supplierId: true },
+  });
+  if (!supplier?.supplierId) return off;
+
+  const check = verifyMandate(
+    {
+      supplierId: supplier.supplierId,
+      maxAmountMinor: row.maxAmountMinor,
+      allowedCurrencies: row.allowedCurrencies,
+      expiresAt: row.expiresAt,
+    },
+    { termsDigest: row.termsDigest, signature: row.signature, signedBy: row.signedBy },
+  );
+  if (!check.valid) {
+    console.warn(`[autopilot] mandate rejected for ${supplier.supplierId}: ${check.reason}`);
+    await audit(null, 'autopilot', 'mandate_rejected', {
+      supplierId: supplier.supplierId,
+      reason: check.reason,
+    }).catch(() => {});
+    return {
+      ...off,
+      rejectedReason: `the signed mandate is not being honoured: ${check.reason}`,
+    };
   }
+
   return {
     enabled: row.enabled,
     maxAmountMinor: row.maxAmountMinor,
