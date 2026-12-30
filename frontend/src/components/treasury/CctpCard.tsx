@@ -1,13 +1,94 @@
 'use client';
 import { useEffect, useState, type FormEvent } from 'react';
 import { Button, Card, ErrorState, Icon, INPUT, toast, TxLink, type IconName } from '@/components/ui';
-import { useCctpCheck, useCctpMint } from '@/hooks/mutations';
+import { useCctpBurn, useCctpCheck, useCctpMint, useCctpTrustline } from '@/hooks/mutations';
+import { useTreasury } from '@/hooks/queries';
+import { errorCode } from '@/lib/errors';
 import { formatAmount } from '@/lib/format';
 import { T } from '@/lib/theme';
-import type { CctpStatus } from '@/types/api';
+import type { CctpSource, CctpStatus } from '@/types/api';
 
 const HASH = /^(0x)?[0-9a-fA-F]{64}$/;
 const POLL_MS = 5000;
+
+/** 5.00 USDC at 7 decimals: small enough to run the demo many times. */
+const BURN_MINOR = '50000000';
+
+const SOURCES: Array<{ id: CctpSource; label: string }> = [
+  { id: 'ethereum-sepolia', label: 'Ethereum Sepolia' },
+  { id: 'base-sepolia', label: 'Base Sepolia' },
+];
+
+/**
+ * Start the round trip from here, so the whole journey is one page: burn on
+ * an EVM testnet, watch Circle attest it, mint it on Stellar.
+ *
+ * The fast path is the default because standard waits for the source chain's
+ * finality — two epochs from Ethereum, about fifteen minutes, which is no use
+ * in front of an audience. Fast costs a basis point and lands in about thirty
+ * seconds.
+ */
+function BurnRow({ onBurned }: { onBurned: (hash: string) => void }) {
+  const burn = useCctpBurn();
+  const trust = useCctpTrustline();
+  const owner = useTreasury().data?.owner;
+  const [source, setSource] = useState<CctpSource>('ethereum-sepolia');
+
+  // The forwarder mints CIRCLE's USDC, a different asset from the test USDC
+  // invoices are paid in. Without a trustline the mint fails far downstream,
+  // so the API refuses to burn at all — offer the fix in place.
+  const needsTrustline = errorCode(burn.error) === 'RECIPIENT_CANNOT_RECEIVE';
+
+  const go = () => {
+    if (!owner) return;
+    burn.mutate(
+      { amountMinor: BURN_MINOR, recipient: owner, sourceChain: source, speed: 'fast' },
+      {
+        onSuccess: (r) => {
+          toast(`Burned ${formatAmount(r.amountMinor)} USDC on ${r.sourceChain}`, {
+            body: <>Circle attests it in about 30 seconds.</>,
+          });
+          onBurned(r.txHash);
+        },
+      },
+    );
+  };
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 16, marginBottom: 4, borderBottom: `1px solid ${T.line}` }}>
+      <span style={{ fontSize: 14, fontWeight: 600 }}>Bring USDC over from another chain</span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+        {SOURCES.map((c) => (
+          <button key={c.id} type="button" onClick={() => setSource(c.id)} disabled={burn.isPending}
+            style={{
+              background: source === c.id ? T.ink : T.raise, color: source === c.id ? T.white : T.ink,
+              border: 0, borderRadius: 999, padding: '8px 14px', fontSize: 13.5, fontFamily: T.sans,
+              cursor: burn.isPending ? 'default' : 'pointer',
+            }}>
+            {c.label}
+          </button>
+        ))}
+        <Button icon="up" busy={burn.isPending ? 'Burning…' : null}
+          disabledReason={owner ? null : 'The treasury has not loaded yet.'} onClick={go}>
+          Burn {formatAmount(BURN_MINOR)} USDC
+        </Button>
+      </div>
+      {needsTrustline ? (
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
+          <span style={{ fontSize: 13.5, color: T.amberText }}>
+            The buyer cannot hold Circle’s USDC yet — that is a different asset from the test USDC.
+          </span>
+          <Button kind="ghost" busy={trust.isPending ? 'Adding…' : null}
+            onClick={() => trust.mutate(undefined, {
+              onSuccess: (r) => { toast(r.reason, { body: r.txHash ? <TxLink hash={r.txHash} /> : undefined }); burn.reset(); },
+            })}>
+            Allow Circle USDC
+          </Button>
+        </div>
+      ) : burn.error ? <ErrorState error={burn.error} /> : null}
+    </div>
+  );
+}
 
 const Row = ({ icon, color, spin, children }: { icon: IconName; color: string; spin?: boolean; children: string }) => (
   <>
@@ -77,10 +158,11 @@ export function CctpCard() {
         Mint on Stellar
       </Button>
     </>}>
+      <BurnRow onBurned={(h) => { setHash(h); setInvalid(false); mint.reset(); start(h); }} />
       <form onSubmit={check} noValidate>
         <label htmlFor="cctp-src" style={{ display: 'block', fontSize: 14, fontWeight: 600, marginBottom: 6 }}>Source transaction hash</label>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
-          <input id="cctp-src" value={hash} onChange={(e) => edit(e.target.value)} placeholder="0x… burn transaction on the source chain"
+          <input id="cctp-src" value={hash} onChange={(e) => edit(e.target.value)} placeholder="0x… or press Burn above"
             autoComplete="off" spellCheck={false} disabled={mint.isPending} aria-invalid={invalid} aria-describedby="cctp-status"
             style={{ ...INPUT, flex: '1 1 200px', width: 'auto', minWidth: 0, fontFamily: T.mono, fontSize: 13 }} />
           <Button type="submit" style={{ minHeight: 44 }} busy={checking ? 'Checking…' : null} disabledReason={hash.trim() ? null : 'Paste a transaction hash first.'}>Check</Button>

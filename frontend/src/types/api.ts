@@ -134,6 +134,24 @@ export interface Treasury {
 }
 export interface CctpStatus { state: 'pending' | 'complete' | 'not_found'; attestation?: string | null; message?: string | null; amountMinor?: string }
 
+/** Where a burn may start. The destination is always Stellar. */
+export type CctpSource = 'ethereum-sepolia' | 'base-sepolia';
+/** fast is attested in seconds and costs basis points; standard is free and waits for finality. */
+export type CctpSpeed = 'fast' | 'standard';
+
+export interface CctpBurnBody {
+  amountMinor: string; recipient: string; sourceChain?: CctpSource; speed?: CctpSpeed;
+}
+
+export interface CctpBurnResult {
+  txHash: string; amountMinor: string; recipient: string; from: string;
+  sourceChain: CctpSource; speed: CctpSpeed;
+  /** What Circle was authorised to take, in minor units. */
+  maxFeeMinor: string;
+}
+
+export interface CctpTrustline { added: boolean; txHash?: string; reason: string }
+
 export interface ReconRow {
   invoiceId: string; invoiceNumber: string | null; supplier: string;
   documentSays: { amountMinor: string | null; beneficiary: string | null; currency: string | null };

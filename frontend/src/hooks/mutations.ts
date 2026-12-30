@@ -6,7 +6,7 @@ import { useWalletStore, wallet } from '@/lib/wallet';
 import { keys } from './queries';
 import { useSigner, type Signer } from './signer';
 import type {
-  ApproveResult, AutopilotBody, AutopilotPolicy, CctpStatus, CopilotAnswer, CreateSupplierBody, DemoRun, PayMode, PayResult, PendingChange, PreparedInvocation, ScreenResult, Supplier, UploadResult,
+  ApproveResult, AutopilotBody, AutopilotPolicy, CctpBurnBody, CctpBurnResult, CctpStatus, CctpTrustline, CopilotAnswer, CreateSupplierBody, DemoRun, PayMode, PayResult, PendingChange, PreparedInvocation, ScreenResult, Supplier, UploadResult,
 } from '@/types/api';
 
 const FIXED = ['config', 'agent', 'demo'];
@@ -62,6 +62,11 @@ export const useAskCopilot = () =>
 
 export const useTreasurySupply = () => useWrite((amountMinor: string) => post<{ txHash: string; amountMinor?: string }>('/treasury/supply', { amountMinor }));
 export const useTreasuryWithdraw = () => useWrite((amountMinor: string) => post<{ txHash: string; amountMinor?: string }>('/treasury/withdraw', { amountMinor }));
+/** Start the round trip: burn on an EVM testnet, addressed to a Stellar account. */
+export const useCctpBurn = () => useWrite((v: CctpBurnBody) => post<CctpBurnResult>('/treasury/cctp/burn', v));
+/** One-off: let the buyer hold Circle's USDC, which is not the test USDC invoices use. */
+export const useCctpTrustline = () => useWrite(() => post<CctpTrustline>('/treasury/cctp/trustline'));
+
 export const useCctpCheck = () => useMutation<CctpStatus, ApiError, string>({ mutationFn: (hash) => api(`/treasury/cctp/${encodeURIComponent(hash)}`) });
 export const useCctpMint = () => useWrite((v: { message: string; attestation: string }) => post<{ txHash: string }>('/treasury/cctp/mint', v));
 
