@@ -62,8 +62,9 @@ payment that would not have happened without it.
 ## The CCTP round trip
 
 ```bash
-pnpm -F @payeeproof/api demo:cctp                      # from Ethereum Sepolia
-SOURCE=base-sepolia pnpm -F @payeeproof/api demo:cctp  # or from Base Sepolia
+pnpm -F @payeeproof/api demo:cctp                       # Ethereum Sepolia, fast: ~30s
+SOURCE=base-sepolia pnpm -F @payeeproof/api demo:cctp   # or from Base Sepolia
+SPEED=standard pnpm -F @payeeproof/api demo:cctp        # free, waits for finality
 ```
 
 Burns USDC on an EVM testnet, waits for Circle's attestation, mints it on
@@ -74,6 +75,19 @@ The **source** chain is whichever testnet is easiest to fund; the
 **destination** is always Stellar, because arriving on Stellar is the point.
 `fetchAttestation` already asks Circle about every source domain, so nothing
 downstream needs to know which was used.
+
+`fast` is attested in about thirty seconds and costs 1 basis point, read from
+Circle's fee API rather than hard-coded; `standard` is free but waits for the
+source chain's finality — two epochs from Ethereum, about fifteen minutes.
+
+What arrives is **Circle's** USDC, a different asset from the test USDC the
+rest of the demo pays invoices in, so the buyer needs a trustline to Circle's
+issuer first. `POST /treasury/cctp/trustline` adds it and the script calls it;
+without one the mint fails as `Error(Contract, #13)`, the Stellar Asset
+Contract's TrustlineMissing, raised three contracts below the call and
+nowhere near a message about trustlines. The burn route checks for it before
+burning, since USDC burned for an account that cannot be credited sits
+unminted.
 
 Needs `EVM_PRIVATE_KEY` in `.env`, funded with ETH for gas and USDC to burn.
 One key is the same address on every EVM chain, so fund whichever you pick.
@@ -145,7 +159,8 @@ GET  /treasury                                balances and the Blend position
 GET  /suppliers/:id/autopilot                 the mandate, and what it decided
 POST /suppliers/:id/autopilot                 grant or revoke it
 POST /copilot/ask                             ask about the records; read-only tools
-POST /treasury/cctp/burn                      burn USDC on Base Sepolia for a Stellar account
+POST /treasury/cctp/burn                      burn USDC on an EVM testnet for a Stellar account
+POST /treasury/cctp/trustline                 let the buyer hold Circle's USDC
 POST /demo/reset                              fresh invoices for the guided demo
 GET  /reconciliation                          document vs registry vs ledger
 GET  /audit                                   verifiable trail with tx hashes

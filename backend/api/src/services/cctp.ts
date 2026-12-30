@@ -1,8 +1,16 @@
 import { EXTERNAL } from '@payeeproof/contract-clients';
-import { StrKey, nativeToScVal } from '@stellar/stellar-sdk';
+import {
+  Asset,
+  BASE_FEE,
+  Horizon,
+  Operation,
+  StrKey,
+  TransactionBuilder,
+  nativeToScVal,
+} from '@stellar/stellar-sdk';
 import { prisma } from '../db.js';
 import { env } from '../env.js';
-import { platformKeypair } from '../chain.js';
+import { NETWORK_PASSPHRASE, buyerKeypair, platformKeypair } from '../chain.js';
 import { withTimeout } from '../util/timeout.js';
 import { audit } from './audit.js';
 import { submitWithPlatformKey } from './chain-write.js';
@@ -153,4 +161,57 @@ export async function mintAndForward(params: {
   }, res.txHash, res.ledger);
 
   return res;
+}
+
+/**
+ * Can `recipient` actually receive the USDC a CCTP mint produces?
+ *
+ * The forwarder mints **Circle's** USDC, which is a different asset from the
+ * test USDC the rest of this demo pays invoices in. A Stellar account must
+ * hold a trustline to an asset's issuer before it can be credited, and
+ * without one the mint fails deep inside the forwarder with
+ * `Error(Contract, #13)` — the Stellar Asset Contract's TrustlineMissing,
+ * raised three contracts below the call and nowhere near a message about
+ * trustlines. Check before burning: USDC burned for an account that cannot
+ * receive it sits unminted until somebody works out why.
+ */
+export async function canReceiveCctpUsdc(recipient: string): Promise<boolean> {
+  const res = await withTimeout(
+    fetch(`${env.STELLAR_HORIZON_URL}/accounts/${recipient}`),
+    10_000,
+    'horizon account',
+  );
+  if (!res.ok) return false;
+  const body = (await res.json()) as {
+    balances?: Array<{ asset_issuer?: string }>;
+  };
+  return (body.balances ?? []).some((b) => b.asset_issuer === EXTERNAL.circle_usdc_issuer);
+}
+
+/**
+ * Give the buyer a trustline to Circle's USDC, so a CCTP mint can credit it.
+ *
+ * Idempotent: an account that already trusts the issuer is left alone rather
+ * than paying a fee to say so again.
+ */
+export async function trustCctpUsdc(): Promise<{ added: boolean; txHash?: string; reason: string }> {
+  const kp = buyerKeypair();
+  if (await canReceiveCctpUsdc(kp.publicKey())) {
+    return { added: false, reason: 'already trusted' };
+  }
+
+  const server = new Horizon.Server(env.STELLAR_HORIZON_URL);
+  const account = await server.loadAccount(kp.publicKey());
+  const tx = new TransactionBuilder(account, {
+    fee: BASE_FEE,
+    networkPassphrase: NETWORK_PASSPHRASE,
+  })
+    .addOperation(
+      Operation.changeTrust({ asset: new Asset('USDC', EXTERNAL.circle_usdc_issuer) }),
+    )
+    .setTimeout(60)
+    .build();
+  tx.sign(kp);
+  const res = await server.submitTransaction(tx);
+  return { added: true, txHash: res.hash, reason: "the buyer can now hold Circle's USDC" };
 }

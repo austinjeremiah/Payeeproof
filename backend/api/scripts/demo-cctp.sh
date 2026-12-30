@@ -29,11 +29,26 @@ if [ -z "$RECIPIENT" ]; then
   RECIPIENT=$(curl -s "$API/treasury" | field "['owner']") || die "Could not read the treasury owner"
 fi
 
-balance() { curl -s "$API/treasury" | python3 -c "
+# What arrives is CIRCLE's USDC, a different asset from the test USDC this
+# demo pays invoices in, so watch the right one or the assertion is meaningless.
+CIRCLE_ISSUER=GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5
+HORIZON=${HORIZON:-https://horizon-testnet.stellar.org}
+balance() { curl -s "$HORIZON/accounts/$RECIPIENT" | python3 -c "
 import json,sys
-for b in json.load(sys.stdin)['data']['balances']:
-    if b['currency'] == 'USDC': print(b['amountMinor'])
+d=json.load(sys.stdin)
+for b in d.get('balances', []):
+    if b.get('asset_issuer') == '$CIRCLE_ISSUER':
+        print(int(round(float(b['balance']) * 1e7))); break
+else: print(0)
 "; }
+
+say "Making sure $RECIPIENT can hold Circle's USDC"
+curl -s -X POST "$API/treasury/cctp/trustline" | python3 -c "
+import json,sys
+d=json.load(sys.stdin)
+if not d['ok']: print('   ', d['error']['code'], '-', d['error']['message']); sys.exit(1)
+print('   ', d['data']['reason'])
+" || die 'Could not add the trustline'
 
 BEFORE=$(balance)
 say "Burning $(python3 -c "print(f'{$AMOUNT/1e7:,.2f}')") USDC on $SOURCE ($SPEED), for $RECIPIENT"
@@ -50,6 +65,7 @@ print('    from    ', d['data']['from'])
 print('    tx      ', d['data']['txHash'])
 " || die "The burn failed"
 SRC=$(echo "$BURN" | field "['txHash']")
+MAXFEE=$(echo "$BURN" | field "['maxFeeMinor']")
 
 say "Waiting for Circle to attest it (a minute or two on testnet)"
 for i in $(seq 1 60); do
@@ -77,12 +93,15 @@ print('    ledger  ', d['data']['ledger'])
 
 sleep 4
 AFTER=$(balance)
-python3 - "$BEFORE" "$AFTER" "$AMOUNT" <<'PY'
+python3 - "$BEFORE" "$AFTER" "$AMOUNT" "$MAXFEE" <<'PY'
 import sys
-before, after, amount = (int(x) for x in sys.argv[1:4])
-money = lambda v: f'{v/1e7:,.2f}'
-print(f'\n    buyer USDC  {money(before)}  ->  {money(after)}   ({money(after-before):+})')
-if after - before < amount:
+before, after, amount, max_fee = (int(x) for x in sys.argv[1:5])
+money = lambda v: format(v / 1e7, ',.4f')
+delta = after - before
+print(f'\n    Circle USDC on Stellar  {money(before)}  ->  {money(after)}   ({"+" if delta >= 0 else ""}{money(delta)})')
+# Fast transfer pays Circle basis points, so less arrives than was burned.
+# Allow for the fee we authorised and no more.
+if after - before < amount - max_fee:
     print('\n\033[31m✗ The balance did not move by the amount burned.\033[0m')
     raise SystemExit(1)
 print('\n\033[32m✓ CCTP OK — burned on an EVM testnet, minted on Stellar, in the buyer\'s balance.\033[0m')

@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { env } from '../env.js';
 import { chainFail, fail, invalid, ok } from '../reply.js';
 import { burnForStellar, evmKey, SOURCE_CHAINS } from '../services/cctp-burn.js';
-import { fetchAttestation, mintAndForward } from '../services/cctp.js';
+import { canReceiveCctpUsdc, fetchAttestation, mintAndForward, trustCctpUsdc } from '../services/cctp.js';
 import { LEND_CURRENCY, TreasuryAmountError, moveTreasury, readTreasury } from '../services/treasury.js';
 import { confidentialAvailable, confidentialBalanceOf, depositConfidential, versionMatrix } from '../services/confidential.js';
 
@@ -86,6 +86,13 @@ export async function treasuryRoutes(app: FastifyInstance) {
         'Burning needs EVM_PRIVATE_KEY set on the API. One key is the same ' +
         'address on every EVM chain, whichever source you pick.');
     }
+    // Burning for an account that cannot be credited leaves the USDC in
+    // limbo until somebody adds the trustline and re-mints. Refuse first.
+    if (!(await canReceiveCctpUsdc(body.data.recipient).catch(() => true))) {
+      return fail(reply, 409, 'RECIPIENT_CANNOT_RECEIVE',
+        `${body.data.recipient} has no trustline to Circle's USDC issuer, so a mint ` +
+        'would fail. POST /treasury/cctp/trustline to add one.');
+    }
     try {
       const r = await burnForStellar({
         amountMinor: BigInt(body.data.amountMinor),
@@ -96,6 +103,20 @@ export async function treasuryRoutes(app: FastifyInstance) {
       return ok(reply, r);
     } catch (e) {
       return fail(reply, 409, 'CCTP_BURN_FAILED', (e as Error).message);
+    }
+  });
+
+  /**
+   * Let the buyer hold Circle's USDC. Separate from the burn because it is a
+   * one-off: an account needs the trustline once, not per transfer.
+   */
+  app.post('/api/v1/treasury/cctp/trustline', async (_req, reply) => {
+    if (env.USE_FIXTURES) return ok(reply, { added: false, reason: 'already trusted' });
+    try {
+      const r = await trustCctpUsdc();
+      return ok(reply, r);
+    } catch (e) {
+      return chainFail(reply, e);
     }
   });
 
