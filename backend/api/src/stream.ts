@@ -4,6 +4,7 @@ export const EVENT_CHANNEL = 'payeeproof:events';
 
 /** Event names mirror 00-CONTRACT §11. */
 export type StreamEvent =
+  | 'mail.received'
   | 'invoice.uploaded'
   | 'invoice.extracting'
   | 'invoice.extracted'

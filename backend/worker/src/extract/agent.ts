@@ -77,7 +77,7 @@ export interface VisionInput {
 export async function extractWithVision(input: VisionInput): Promise<ExtractedInvoice> {
   if (!process.env.OPENAI_API_KEY) {
     throw new Error(
-      'OPENAI_API_KEY is not set — invoice extraction needs the vision model. ' +
+      'OPENAI_API_KEY is not set. Invoice extraction needs the vision model. ' +
         'Put your OpenAI key in .env as LLM_API_KEY (it is exported as OPENAI_API_KEY).',
     );
   }

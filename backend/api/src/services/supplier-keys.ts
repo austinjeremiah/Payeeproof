@@ -119,7 +119,7 @@ export async function signDestinationChange(params: {
   // false, so a bad signature on-chain costs a failed transaction and gives no
   // reason; this gives a readable error before we spend anything.
   if (!verifyDestChange(verifyingKeyOf(seed), message, signature)) {
-    throw new Error('ML-DSA-65 self-verification failed — signer/context mismatch');
+    throw new Error('ML-DSA-65 self-verification failed: signer and context do not match');
   }
 
   return { message, signature, nonce: params.nonce };

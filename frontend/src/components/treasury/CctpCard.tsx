@@ -99,7 +99,7 @@ function BurnRow({ onBurned }: { onBurned: (hash: string) => void }) {
       {needsTrustline ? (
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10 }}>
           <span style={{ fontSize: 13.5, color: T.amberText }}>
-            The buyer cannot hold Circle’s USDC yet — that is a different asset from the test USDC.
+            The buyer cannot hold Circle’s USDC yet. That is a different asset from the test USDC.
           </span>
           <Button kind="ghost" busy={trust.isPending ? 'Adding…' : null}
             onClick={() => trust.mutate(undefined, {

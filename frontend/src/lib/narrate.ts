@@ -47,8 +47,28 @@ export function narrate(e: LiveEvent): Beat | null {
   const invoiceId = str(d.invoiceId);
 
   switch (e.event) {
+    case 'mail.received': {
+      const from = str(d.from);
+      const verified = d.senderVerified === true;
+      return {
+        icon: 'file',
+        tone: 'working',
+        invoiceId,
+        title: from ? `An invoice arrived by email from ${from}.` : 'An invoice arrived by email.',
+        detail: str(d.senderNote),
+        fields: [
+          { label: 'Sender', value: verified ? 'DKIM verified' : 'not verified', tone: verified ? 'good' : 'wait' },
+          ...(str(d.subject) ? [{ label: 'Subject', value: str(d.subject)! }] : []),
+        ],
+      };
+    }
+
     case 'invoice.uploaded':
-      return { icon: 'file', tone: 'working', title: 'An invoice arrived.', invoiceId };
+      // An emailed invoice has already announced itself, with who sent it.
+      // Saying "an invoice arrived" again straight after is noise.
+      return str(d.source) === 'email'
+        ? null
+        : { icon: 'file', tone: 'working', title: 'An invoice arrived.', invoiceId };
 
     case 'invoice.extracting': {
       // Three steps, three different things. Saying the same sentence twice

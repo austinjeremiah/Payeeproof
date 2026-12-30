@@ -41,6 +41,7 @@ export function useEventStream(enabled = true) {
     // the cost of not silently dropping it.
     const NAMES = [
       'stream.open',
+      'mail.received',
       'invoice.uploaded', 'invoice.extracting', 'invoice.extracted', 'invoice.extraction_failed',
       'invoice.screened', 'invoice.blocked', 'invoice.approved', 'invoice.settled',
       'invoice.risk_assessed',

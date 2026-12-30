@@ -182,8 +182,17 @@ this supplier's billing history. Decide whether THIS DOCUMENT looks wrong.
 A separate policy engine already checks the registry: payout address, supplier
 status, duplicate invoice numbers, cooldowns, amount caps. Do not reproduce
 those checks and do not speculate about them. Your job is the judgement a
-policy table cannot make — how the document reads, and how its numbers compare
+policy table cannot make: how the document reads, and how its numbers compare
 with this supplier's own past.
+
+You have NOT been told which payout address is the correct one for this
+supplier, and you cannot work it out from the document. So you cannot know
+whether the address on this invoice is right or wrong, and you must never say
+that it does or does not match. If the remittance block looks WRONG ON THE
+PAGE, say what you can see: a different typeface, letters off the baseline,
+spacing that breaks the grid, a box that sits askew. Those are things in the
+image. Whether the address is the right one is somebody else's question and it
+is already answered.
 
 You may raise ONLY these concerns:
 
@@ -281,7 +290,7 @@ function historyBlock(h: SupplierHistory | null): string {
   if (!h)
     return (
       'We have no billing history for this supplier. That is not by itself a ' +
-      'concern — judge the document on its own.'
+      'concern. Judge the document on its own.'
     );
   const lines = [
     `Supplier: ${h.legalName}`,
@@ -293,7 +302,7 @@ function historyBlock(h: SupplierHistory | null): string {
       `Their largest so far: ${money(h.largestAmountMinor)}`,
       `Currency they normally use: ${h.usualCurrency ?? 'unknown'}`,
       `We received their previous invoice on ${h.lastInvoiceReceivedAt ?? 'an unknown date'}` +
-        ' — that is when WE received it, not the date printed on it, so do not' +
+        '. That is when WE received it, not the date printed on it, so do not' +
         " compare it with this invoice's own dates.",
     );
   } else {
@@ -341,7 +350,7 @@ export function reviewConcerns(
 
 /** Plain English for a concern, for the audit trail and the UI. */
 export const describeConcern = (c: { code: ConcernCode; evidence: string }) =>
-  `${CONCERNS[c.code].says} — ${c.evidence}`;
+  `${CONCERNS[c.code].says}: ${c.evidence}`;
 
 /**
  * Assess the invoice. Throws if the model is unreachable — the caller turns

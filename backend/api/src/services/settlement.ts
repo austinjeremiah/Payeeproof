@@ -107,7 +107,7 @@ export async function approveInvoice(invoiceDbId: string): Promise<ApprovalResul
 
   if (!inv.invoiceHash || !inv.supplierId || inv.amountMinor === null || !inv.beneficiary) {
     throw new ContractCallError(
-      'invoice is not fully extracted — screen it before approving',
+      'invoice is not fully extracted. Screen it before approving.',
       null,
     );
   }

@@ -154,10 +154,32 @@ describe('gate 2 — the deterministic rules', () => {
 });
 
 describe('gate 3 — the agent may only veto', () => {
-  it('HIGH risk blocks', () => {
+  /**
+   * The agent brings a person in; it does not declare an invoice fraudulent.
+   * BLOCK is a statement of fact and the agent deals in opinion: it is never
+   * shown the registry, so it cannot know what the payout address should be.
+   *
+   * It cost a clean invoice. The analyst raised a tampered-remittance concern
+   * citing "payment destination does not match the invoice details" on an
+   * invoice whose destination matched exactly, and the payment was refused
+   * rather than queued for someone to glance at. Only the deterministic
+   * checks, which compare against the chain, refuse.
+   */
+  it('HIGH risk holds for a person rather than refusing', () => {
     const d = decide(input({ agent: agent({ risk: 'HIGH', signals: ['amount 4x their usual'] }) }));
-    expect(d.outcome).toBe('BLOCK');
+    expect(d.outcome).toBe('HOLD');
     expect(d.reasons).toContain('amount 4x their usual');
+  });
+
+  it('leaves BLOCK to the checks that can prove it', () => {
+    const d = decide(
+      input({
+        rules: { blocked: true, blockingCodes: ['BENEFICIARY_MISMATCH'], warningCodes: [] },
+        agent: agent({ risk: 'LOW' }),
+      }),
+    );
+    expect(d.outcome).toBe('BLOCK');
+    expect(d.decidedBy).toBe('rules');
   });
 
   it('MEDIUM risk holds', () => {

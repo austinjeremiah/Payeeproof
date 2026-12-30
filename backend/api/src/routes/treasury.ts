@@ -186,7 +186,7 @@ export async function treasuryRoutes(app: FastifyInstance) {
         // overclaims what this hides.
         hides: 'amounts and balances',
         doesNotHide: 'sender and recipient addresses, by design, for compliance',
-        proofSystem: 'UltraHonk, keccak transcript, non-ZK flavour — no witness-hiding claim',
+        proofSystem: 'UltraHonk, keccak transcript, non-ZK flavour. No witness-hiding claim.',
         audited: false,
         network: 'testnet only',
       });

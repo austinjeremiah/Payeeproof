@@ -98,7 +98,7 @@ describe('reviewConcerns', () => {
     expect(r.risk).toBe('MEDIUM');
   });
 
-  it('rates a forged-looking document HIGH, which blocks rather than holds', () => {
+  it('rates a forged-looking document HIGH, which brings a person in', () => {
     for (const code of ['REMITTANCE_BLOCK_INCONSISTENT', 'DOCUMENT_ALTERED'] as const) {
       const r = reviewConcerns([{ code, evidence: 'the payout line is in a different font' }], input('50000000000', null));
       expect(r.risk).toBe('HIGH');

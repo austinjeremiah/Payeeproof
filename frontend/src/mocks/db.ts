@@ -181,7 +181,7 @@ export class MockDb {
     const docSha256 = randomHex();
     this.s.invoices.unshift({
       invoiceId: id, invoiceHash: randomHex(), supplierId: supplierId ?? (this.s.suppliers.some((s) => s.supplierId === t.supplierId) ? t.supplierId : null), invoiceNumber: null, amountMinor: null, currency: null, beneficiary: null,
-      dueDate: null, docSha256, fileName: file.name, status: 'UPLOADED', verdictId: null, settlementTxHash: null, createdAt: new Date(now).toISOString(), autopilot: null,
+      dueDate: null, docSha256, fileName: file.name, status: 'UPLOADED', verdictId: null, settlementTxHash: null, createdAt: new Date(now).toISOString(), autopilot: null, arrival: { source: 'upload', from: null, senderVerified: null, senderNote: null },
     });
     this.s.extractions[id] = t.extraction; this.s.running[id] = now;
     this.log('invoice_uploaded', { actor, invoiceId: id, detail: { fileName: file.name, docSha256, duplicateOf: null } });

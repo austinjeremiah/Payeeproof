@@ -213,7 +213,7 @@ export async function runAutopilot(invoiceDbId: string): Promise<AutopilotResult
     await publish('autopilot.held', {
       invoiceId: inv.id,
       outcome: 'HOLD',
-      summary: `Could not settle automatically — ${said}`,
+      summary: `Could not settle automatically. ${said[0]!.toUpperCase()}${said.slice(1)}.`,
     });
     return { ran: true, decision, error: message };
   }

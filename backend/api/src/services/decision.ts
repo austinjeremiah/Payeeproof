@@ -167,7 +167,17 @@ function agentGate(agent: AgentOpinion): { outcome: Outcome; reasons: string[] }
     return { outcome: 'HOLD', reasons: ['the risk agent could not be reached'] };
   }
   if (agent.risk === 'HIGH') {
-    return { outcome: 'BLOCK', reasons: agent.signals.length ? agent.signals : ['high risk'] };
+    // A person looks. The agent does not get to declare an invoice
+    // fraudulent on its own, because BLOCK is a statement of fact and the
+    // agent deals in opinion: it is never shown the registry, so it cannot
+    // know what the payout address should be. Only the deterministic checks,
+    // which compare against the chain, make that claim.
+    //
+    // It cost a clean invoice once. The analyst raised a tampered-remittance
+    // concern citing "payment destination does not match the invoice
+    // details" on an invoice whose destination matched exactly, and the
+    // payment was refused rather than queued for someone to glance at.
+    return { outcome: 'HOLD', reasons: agent.signals.length ? agent.signals : ['high risk'] };
   }
   if (agent.risk === 'MEDIUM') {
     return { outcome: 'HOLD', reasons: agent.signals.length ? agent.signals : ['medium risk'] };

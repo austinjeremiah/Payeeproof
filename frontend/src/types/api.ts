@@ -43,6 +43,21 @@ export interface Invoice {
   settlementTxHash: string | null; createdAt: string;
   /** What autopilot decided, or null when it never looked at this invoice. */
   autopilot: AutopilotDecision | null;
+  /** How it reached us, and what is known about who sent it. */
+  arrival: InvoiceArrival;
+}
+
+export interface InvoiceArrival {
+  source: 'upload' | 'email' | string;
+  /** The address it was emailed from, when it was emailed. */
+  from: string | null;
+  /**
+   * Did that email survive DKIM and come from an address a supplier is
+   * registered to invoice from. Null for an upload. It authorises nothing:
+   * the payout address is still checked against the chain either way.
+   */
+  senderVerified: boolean | null;
+  senderNote: string | null;
 }
 
 /** Autopilot's three outcomes. Only PAY moves money; the other two escalate. */

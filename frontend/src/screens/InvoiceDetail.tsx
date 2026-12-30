@@ -12,6 +12,7 @@ import { Crumbs, InvoiceSkeleton } from '@/components/invoice/InvoiceSkeleton';
 import { PayMenu } from '@/components/invoice/PayMenu';
 import { ReadingProgress } from '@/components/invoice/ReadingProgress';
 import { AgentStory } from '@/components/agent/AgentStory';
+import { ArrivalNote } from '@/components/invoice/ArrivalNote';
 import { AutopilotNote } from '@/components/invoice/AutopilotNote';
 import { StatusBanner } from '@/components/invoice/StatusBanner';
 import { UrlOverlay } from '@/components/invoice/UrlOverlay';
@@ -158,6 +159,7 @@ function Loaded({ invoice, supplier, supplierError, onRetrySupplier }: {
         : !moved && failure && errorCode(failure.error) === 'VERDICT_STALE' ? null // the refusal above replaces "ready to pay"
         : <StatusBanner invoice={invoice} failedAction={failedAction}
           moved={moved && <Button kind="white" icon="refresh" busy={screening} disabledReason={rescreenReason} onClick={rescreen}>Re-screen</Button>} />}
+      <ArrivalNote arrival={invoice.arrival} />
       {invoice.autopilot && <AutopilotNote decision={invoice.autopilot} />}
       {recentChange && (
         <Note>

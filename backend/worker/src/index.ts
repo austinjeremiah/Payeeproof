@@ -1,4 +1,5 @@
 import { hasVisionModel } from './env.js';
+import { startMailbox } from './mailbox/watch.js';
 import { extractionWorker } from './workers/extraction.js';
 import { screeningWorker } from './workers/screening.js';
 
@@ -19,10 +20,13 @@ for (const w of workers) {
   w.on('completed', (job) => console.log(`[worker] ${w.name} job ${job.id} done`));
 }
 
+const stopMailbox = startMailbox();
+
 console.log('[worker] started:', workers.map((w) => w.name).join(', '));
 
 async function shutdown(signal: string) {
   console.log(`[worker] ${signal}, closing`);
+  stopMailbox();
   await Promise.allSettled(workers.map((w) => w.close()));
   process.exit(0);
 }

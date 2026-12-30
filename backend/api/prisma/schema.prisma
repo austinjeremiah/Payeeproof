@@ -63,6 +63,9 @@ model Supplier {
   changes   DestinationChange[]
   policy    Policy?
   autopilot AutopilotPolicy?
+  /// The address this supplier's invoices arrive from. Informational: an
+  /// email header authorises nothing, it only tells us when to look harder.
+  contactEmail String?
 
   @@index([legalName])
   @@index([status])
@@ -132,6 +135,14 @@ model Invoice {
   mimeType         String
   status           InvoiceStatus @default(UPLOADED)
   verdictId        String?
+  /// Did the email it arrived in survive DKIM, and was the sender the address
+  /// this supplier is known to invoice from. Null when it did not arrive by email.
+  senderVerified     Boolean?
+  senderNote         String?
+  /// How it reached us: "upload" or "email". Null on rows that predate this.
+  source             String?
+  /// Who sent it, when that is known: the address the email arrived from.
+  sourceRef          String?
   /// What autopilot decided, and why. Null when autopilot never ran.
   autopilotOutcome   String?
   autopilotReason    String?   @db.Text

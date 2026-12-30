@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { prisma } from '../db.js';
+import { ingestInvoice } from '../services/intake.js';
 import { env } from '../env.js';
 import { extractionQueue, screeningEvents, screeningQueue } from '../queue.js';
 import { audit } from '../services/audit.js';
@@ -52,58 +53,22 @@ export async function invoiceRoutes(app: FastifyInstance) {
     const file = await req.file();
     if (!file) return fail(reply, 422, 'NO_FILE', 'Upload a PDF or image');
 
-    const buf = await file.toBuffer();
-    const docSha256 = createHash('sha256').update(buf).digest('hex');
-
-    // Same bytes uploaded twice means the same document: surface it as a
-    // signal rather than silently reprocessing.
-    const dupe = await prisma.invoice.findFirst({ where: { docSha256 } });
-
-    const dir = join(process.cwd(), 'uploads');
-    await mkdir(dir, { recursive: true });
-    const filePath = join(dir, `${docSha256}-${basename(file.filename)}`);
-    await writeFile(filePath, buf);
-
     const supplierIdField = (file.fields as Record<string, unknown> | undefined)?.supplierId;
     const supplierIdValue =
       supplierIdField && typeof supplierIdField === 'object' && 'value' in supplierIdField
         ? String((supplierIdField as { value: unknown }).value)
         : null;
 
-    const invoice = await prisma.invoice.create({
-      data: {
-        docSha256,
-        fileName: file.filename,
-        filePath,
-        mimeType: file.mimetype,
-        status: 'UPLOADED',
-        supplierId: supplierIdValue,
-      },
-    });
-
-    const job = await extractionQueue.add(
-      'extract',
-      { invoiceId: invoice.id },
-      { attempts: 2, backoff: { type: 'exponential', delay: 2000 } },
-    );
-
-    await audit(invoice.id, 'system', 'invoice_uploaded', {
+    // Shared with the mailbox watcher: one way in, whatever the door.
+    const { invoiceId, jobId, duplicateOf } = await ingestInvoice({
+      bytes: await file.toBuffer(),
       fileName: file.filename,
-      docSha256,
-      duplicateOf: dupe?.id ?? null,
+      mimeType: file.mimetype,
+      source: 'upload',
+      supplierId: supplierIdValue,
     });
-    await publish('invoice.uploaded', { invoiceId: invoice.id });
 
-    return ok(
-      reply,
-      {
-        invoiceId: invoice.id,
-        status: 'UPLOADED',
-        jobId: job.id,
-        duplicateOf: dupe?.id ?? null,
-      },
-      201,
-    );
+    return ok(reply, { invoiceId, status: 'UPLOADED', jobId, duplicateOf }, 201);
   });
 
   app.get('/api/v1/invoices', async (req, reply) => {
@@ -420,6 +385,8 @@ function toInvoiceDto(i: {
   settlementTxHash: string | null; createdAt: Date;
   autopilotOutcome?: string | null; autopilotReason?: string | null;
   autopilotDecidedAt?: Date | null;
+  source?: string | null; sourceRef?: string | null;
+  senderVerified?: boolean | null; senderNote?: string | null;
 }) {
   return {
     invoiceId: i.id,
@@ -436,6 +403,13 @@ function toInvoiceDto(i: {
     verdictId: i.verdictId,
     settlementTxHash: i.settlementTxHash,
     createdAt: i.createdAt.toISOString(),
+    // How it reached us. An invoice that arrived by itself is worth saying so.
+    arrival: {
+      source: i.source ?? 'upload',
+      from: i.sourceRef ?? null,
+      senderVerified: i.senderVerified ?? null,
+      senderNote: i.senderNote ?? null,
+    },
     autopilot: i.autopilotOutcome
       ? {
           outcome: i.autopilotOutcome,
