@@ -3,7 +3,7 @@ import { StrKey } from '@stellar/stellar-sdk';
 import { createPublicClient, createWalletClient, http, parseAbi, type Chain, type Hex } from 'viem';
 import { privateKeyToAccount } from 'viem/accounts';
 import { baseSepolia, sepolia } from 'viem/chains';
-import { buildHookData } from './cctp.js';
+import { buildHookData, STELLAR_DOMAIN } from './cctp.js';
 
 /**
  * The outbound leg: burn USDC on an EVM testnet so it is minted on Stellar.
@@ -42,17 +42,19 @@ const TOKEN_MESSENGER = '0x8FE6B999Dc680CcFDD5Bf7EB0974218be2542DAA' as const;
 const SOURCES = {
   'ethereum-sepolia': {
     chain: sepolia,
+    domain: 0,
     usdc: '0x1c7D4B196Cb0C7B01d743Fbc6116a902379C7238',
     rpc: 'https://ethereum-sepolia-rpc.publicnode.com',
     faucet: 'https://faucet.circle.com (USDC) · https://sepoliafaucet.com (ETH)',
   },
   'base-sepolia': {
     chain: baseSepolia,
+    domain: 6,
     usdc: '0x036CbD53842c5426634e7929541eC2318f3dCF7e',
     rpc: 'https://sepolia.base.org',
     faucet: 'https://faucet.circle.com (USDC) · Base Sepolia faucet (ETH)',
   },
-} satisfies Record<string, { chain: Chain; usdc: `0x${string}`; rpc: string; faucet: string }>;
+} satisfies Record<string, { chain: Chain; domain: number; usdc: `0x${string}`; rpc: string; faucet: string }>;
 
 export type SourceChain = keyof typeof SOURCES;
 export const SOURCE_CHAINS = Object.keys(SOURCES) as SourceChain[];
@@ -76,18 +78,30 @@ const ABI = parseAbi([
 ]);
 
 /**
- * 2000 is CCTP V2's Standard Transfer threshold (1000 is Fast Transfer, which
- * charges for speed). This is a demo of correctness, not of latency, so take
- * the slow path.
+ * CCTP V2's two speeds.
  *
- * `maxFee` 0 says we will not pay for speed. It does NOT mean the transfer is
- * free: Circle's `getMinFeeAmount` can require a minimum even on a Standard
- * Transfer, in which case the burn reverts rather than quietly costing more
- * than we agreed to. The simulation below is what turns that into a readable
- * error instead of a failed transaction with the gas already spent.
+ * Standard waits for the source chain's finality and Circle charges nothing
+ * for it. On an L2 that is a minute or two; on Ethereum it is two epochs,
+ * about 13–19 minutes, which is too long to stand in front of.
+ *
+ * Fast is attested in seconds and costs a fee. The fee is not guessed here —
+ * Circle publishes it per route and it is read below, because a `maxFee`
+ * lower than the real one makes the burn revert, and one set generously
+ * "to be safe" is an authority to take more than we meant to give.
  */
-const MAX_FEE = 0n;
-const FINALITY_STANDARD = 2000;
+const FINALITY = { standard: 2000, fast: 1000 } as const;
+export type Speed = keyof typeof FINALITY;
+
+/** Circle's fee schedule for one route, in basis points per threshold. */
+async function minFeeBps(sourceDomain: number, speed: Speed): Promise<bigint> {
+  const api = process.env.CCTP_ATTESTATION_API ?? 'https://iris-api-sandbox.circle.com';
+  const res = await fetch(`${api}/v2/burn/USDC/fees/${sourceDomain}/${STELLAR_DOMAIN}`);
+  if (!res.ok) throw new Error(`Circle's fee API answered ${res.status}`);
+  const rows = (await res.json()) as Array<{ finalityThreshold: number; minimumFee: number }>;
+  const row = rows.find((r) => r.finalityThreshold === FINALITY[speed]);
+  if (!row) throw new Error(`Circle quotes no ${speed} transfer on this route`);
+  return BigInt(row.minimumFee);
+}
 
 const hex32 = (b: Buffer): Hex => `0x${b.toString('hex')}`;
 
@@ -113,6 +127,9 @@ export interface BurnResult {
   from: string;
   /** Which testnet it was burned on, so the caller can say where to look. */
   sourceChain: SourceChain;
+  speed: Speed;
+  /** What we authorised Circle to take, in Stellar's 7 decimals. */
+  maxFeeMinor: string;
 }
 
 /**
@@ -124,8 +141,11 @@ export async function burnForStellar(params: {
   recipientStrkey: string;
   /** Defaults to CCTP_SOURCE_CHAIN, then ethereum-sepolia. */
   sourceChain?: string;
+  /** 'standard' is free and slow, 'fast' costs basis points. Default standard. */
+  speed?: Speed;
 }): Promise<BurnResult> {
   const src = sourceFor(params.sourceChain);
+  const speed: Speed = params.speed ?? 'standard';
   if (params.amountMinor <= 0n) throw new Error('amount must be positive');
   if (!StrKey.isValidEd25519PublicKey(params.recipientStrkey)) {
     throw new Error(`not a Stellar account: ${params.recipientStrkey}`);
@@ -178,6 +198,17 @@ export async function burnForStellar(params: {
     await read.waitForTransactionReceipt({ hash: approveHash });
   }
 
+  // What Circle may take. A maxFee below the real one reverts the burn; one
+  // set generously is an authority to take more than we meant to give. Ask.
+  const bps = await minFeeBps(src.domain, speed);
+  const maxFee = (evmAmount * bps) / 10_000n;
+  if (bps > 0n && maxFee === 0n) {
+    throw new Error(
+      `${speed} transfer costs ${bps} bps, which rounds to nothing on this amount — ` +
+        'burn more, or use the standard speed',
+    );
+  }
+
   // mintRecipient AND destinationCaller must both be the forwarder contract.
   // A G… or M… address in either loses the funds permanently, which is why
   // this goes through StrKey.decodeContract rather than any string handling.
@@ -193,8 +224,8 @@ export async function burnForStellar(params: {
       forwarder,
       src.usdc,
       forwarder,
-      MAX_FEE,
-      FINALITY_STANDARD,
+      maxFee,
+      FINALITY[speed],
       hex32(buildHookData(params.recipientStrkey)),
     ],
     account: signer,
@@ -220,5 +251,7 @@ export async function burnForStellar(params: {
     recipient: params.recipientStrkey,
     from: signer.address,
     sourceChain: src.name,
+    speed,
+    maxFeeMinor: (maxFee * 10n).toString(),
   };
 }

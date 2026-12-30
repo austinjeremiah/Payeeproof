@@ -18,6 +18,8 @@ const BurnBody = z.object({
   recipient: z.string().regex(/^G[A-Z2-7]{55}$/, 'A Stellar account starts with G and is 56 characters'),
   /** Which testnet to burn on. The destination is always Stellar. */
   sourceChain: z.enum(SOURCE_CHAINS as [string, ...string[]]).optional(),
+  /** 'fast' is attested in seconds and costs basis points; 'standard' is free and waits for finality. */
+  speed: z.enum(['standard', 'fast']).optional(),
 });
 
 export async function treasuryRoutes(app: FastifyInstance) {
@@ -75,6 +77,8 @@ export async function treasuryRoutes(app: FastifyInstance) {
         recipient: body.data.recipient,
         from: '0x0000000000000000000000000000000000000000',
         sourceChain: body.data.sourceChain ?? SOURCE_CHAINS[0],
+        speed: body.data.speed ?? 'standard',
+        maxFeeMinor: '0',
       });
     }
     if (!evmKey()) {
@@ -87,6 +91,7 @@ export async function treasuryRoutes(app: FastifyInstance) {
         amountMinor: BigInt(body.data.amountMinor),
         recipientStrkey: body.data.recipient,
         sourceChain: body.data.sourceChain,
+        speed: body.data.speed,
       });
       return ok(reply, r);
     } catch (e) {

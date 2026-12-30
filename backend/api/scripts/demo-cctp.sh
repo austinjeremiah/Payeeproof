@@ -15,6 +15,9 @@ API=${API:-http://localhost:3001/api/v1}
 AMOUNT=${AMOUNT:-50000000}   # 5.00 USDC at 7 decimals
 RECIPIENT=${RECIPIENT:-}
 SOURCE=${SOURCE:-ethereum-sepolia}
+# fast is attested in seconds for a few basis points; standard is free but
+# waits for the source chain's finality — about 15 minutes from Ethereum.
+SPEED=${SPEED:-fast}
 
 say() { printf '\n\033[1m▸ %s\033[0m\n' "$1"; }
 die() { printf '\n\033[31m✗ %s\033[0m\n' "$1" >&2; exit 1; }
@@ -33,15 +36,16 @@ for b in json.load(sys.stdin)['data']['balances']:
 "; }
 
 BEFORE=$(balance)
-say "Burning $(python3 -c "print(f'{$AMOUNT/1e7:,.2f}')") USDC on $SOURCE, for $RECIPIENT"
+say "Burning $(python3 -c "print(f'{$AMOUNT/1e7:,.2f}')") USDC on $SOURCE ($SPEED), for $RECIPIENT"
 BURN=$(curl -s -X POST "$API/treasury/cctp/burn" -H 'content-type: application/json' \
-  --data "{\"amountMinor\":\"$AMOUNT\",\"recipient\":\"$RECIPIENT\",\"sourceChain\":\"$SOURCE\"}")
+  --data "{\"amountMinor\":\"$AMOUNT\",\"recipient\":\"$RECIPIENT\",\"sourceChain\":\"$SOURCE\",\"speed\":\"$SPEED\"}")
 echo "$BURN" | python3 -c "
 import json,sys
 d=json.load(sys.stdin)
 if not d['ok']:
     print('   ', d['error']['code'], '-', d['error']['message']); sys.exit(1)
-print('    chain   ', d['data']['sourceChain'])
+print('    chain   ', d['data']['sourceChain'], '·', d['data']['speed'])
+print('    max fee ', format(int(d['data']['maxFeeMinor'])/1e7, '.4f'), 'USDC')
 print('    from    ', d['data']['from'])
 print('    tx      ', d['data']['txHash'])
 " || die "The burn failed"
