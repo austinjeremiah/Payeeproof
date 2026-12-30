@@ -11,8 +11,17 @@ import type { CctpSource, CctpStatus } from '@/types/api';
 const HASH = /^(0x)?[0-9a-fA-F]{64}$/;
 const POLL_MS = 5000;
 
-/** 5.00 USDC at 7 decimals: small enough to run the demo many times. */
-const BURN_MINOR = '50000000';
+/**
+ * How much to bring over, in minor units at 7 decimals. Deliberately small:
+ * testnet USDC comes from a faucet with a cooldown, and the point is to watch
+ * the journey, not to move money. 1 bp of the smallest of these is still a
+ * non-zero fee, which the fast path requires.
+ */
+const AMOUNTS = [
+  { label: '0.50', minor: '5000000' },
+  { label: '1.00', minor: '10000000' },
+  { label: '5.00', minor: '50000000' },
+];
 
 const SOURCES: Array<{ id: CctpSource; label: string }> = [
   { id: 'ethereum-sepolia', label: 'Ethereum Sepolia' },
@@ -33,6 +42,7 @@ function BurnRow({ onBurned }: { onBurned: (hash: string) => void }) {
   const trust = useCctpTrustline();
   const owner = useTreasury().data?.owner;
   const [source, setSource] = useState<CctpSource>('ethereum-sepolia');
+  const [amountMinor, setAmountMinor] = useState(AMOUNTS[1]!.minor);
 
   // The forwarder mints CIRCLE's USDC, a different asset from the test USDC
   // invoices are paid in. Without a trustline the mint fails far downstream,
@@ -42,7 +52,7 @@ function BurnRow({ onBurned }: { onBurned: (hash: string) => void }) {
   const go = () => {
     if (!owner) return;
     burn.mutate(
-      { amountMinor: BURN_MINOR, recipient: owner, sourceChain: source, speed: 'fast' },
+      { amountMinor, recipient: owner, sourceChain: source, speed: 'fast' },
       {
         onSuccess: (r) => {
           toast(`Burned ${formatAmount(r.amountMinor)} USDC on ${r.sourceChain}`, {
@@ -68,9 +78,22 @@ function BurnRow({ onBurned }: { onBurned: (hash: string) => void }) {
             {c.label}
           </button>
         ))}
+        <span style={{ width: 1, height: 24, background: T.line }} />
+        {AMOUNTS.map((a) => (
+          <button key={a.minor} type="button" onClick={() => setAmountMinor(a.minor)} disabled={burn.isPending}
+            style={{
+              background: amountMinor === a.minor ? T.ink : T.raise,
+              color: amountMinor === a.minor ? T.white : T.ink,
+              border: 0, borderRadius: 999, padding: '8px 13px', fontSize: 13.5,
+              fontFamily: T.sans, fontVariantNumeric: 'tabular-nums',
+              cursor: burn.isPending ? 'default' : 'pointer',
+            }}>
+            {a.label}
+          </button>
+        ))}
         <Button icon="up" busy={burn.isPending ? 'Burning…' : null}
           disabledReason={owner ? null : 'The treasury has not loaded yet.'} onClick={go}>
-          Burn {formatAmount(BURN_MINOR)} USDC
+          Burn USDC
         </Button>
       </div>
       {needsTrustline ? (

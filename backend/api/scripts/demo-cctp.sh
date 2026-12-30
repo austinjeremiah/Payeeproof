@@ -12,7 +12,9 @@
 set -euo pipefail
 
 API=${API:-http://localhost:3001/api/v1}
-AMOUNT=${AMOUNT:-50000000}   # 5.00 USDC at 7 decimals
+# 1.00 USDC at 7 decimals. Small on purpose: testnet USDC comes from a faucet
+# with a cooldown, and the point is to watch the journey, not to move money.
+AMOUNT=${AMOUNT:-10000000}
 RECIPIENT=${RECIPIENT:-}
 SOURCE=${SOURCE:-ethereum-sepolia}
 # fast is attested in seconds for a few basis points; standard is free but
