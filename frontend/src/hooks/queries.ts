@@ -55,11 +55,29 @@ export const useInvoices = () =>
   useApiQuery<Paged<Invoice>>({ queryKey: keys.invoices, queryFn: () => allPages<Invoice>('/invoices', (i) => i.invoiceId), refetchInterval: 4000 });
 
 export const IN_FLIGHT: InvoiceStatus[] = ['UPLOADED', 'EXTRACTED'];
+
+/**
+ * Is something still going to happen to this invoice on its own?
+ *
+ * UPLOADED and EXTRACTED were the whole answer until autopilot existed,
+ * because VERIFIED meant "waiting for a human" and a page could stop there.
+ * Autopilot made VERIFIED a moment rather than a resting place: it approves
+ * and settles seconds later, and a page that stopped polling at VERIFIED sat
+ * showing an Approve button for a payment that had already gone through.
+ */
+const stillMoving = (i: InvoiceDetail) => {
+  if (IN_FLIGHT.includes(i.status)) return true;
+  // Screened, and autopilot has not yet said whether it will act.
+  if (i.status === 'VERIFIED' && !i.autopilot) return true;
+  // Autopilot decided to pay: approval and settlement follow by themselves.
+  return i.autopilot?.outcome === 'PAY' && i.status !== 'SETTLED';
+};
+
 export const useInvoice = (id: string) =>
   useApiQuery<InvoiceDetail>({
     queryKey: keys.invoice(id), queryFn: () => api(`/invoices/${id}`),
     // Poll while the pipeline runs so fields appear one by one, then stop.
-    refetchInterval: (q) => (q.state.data && IN_FLIGHT.includes(q.state.data.status) ? 800 : false),
+    refetchInterval: (q) => (q.state.data && stillMoving(q.state.data) ? 800 : false),
   });
 
 /** `fast` keeps the invoice timeline moving while its pipeline runs. */

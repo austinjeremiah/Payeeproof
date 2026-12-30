@@ -124,7 +124,19 @@ async function screenInvoice(invoiceId: string, log: (line: string) => void) {
     status,
     checkedAgainst,
   });
-  await publish('invoice.screened', { invoiceId: inv.id, findings, status });
+  await publish('invoice.screened', {
+    invoiceId: inv.id,
+    findings,
+    status,
+    // The two addresses, so the live view can show the comparison that was
+    // actually made rather than asserting that one happened. On a clean
+    // invoice they are the same string, which is the point.
+    registrySays: supplier?.payoutDestination ?? null,
+    invoiceSays: inv.beneficiary ?? null,
+    supplier: supplier?.legalName ?? null,
+    // 'live-chain' when the registry was read from Stellar for this screening.
+    checkedAgainst,
+  });
 
   if (status === 'BLOCKED') {
     const block = findings.find((f) => f.severity === 'BLOCK') as Finding;

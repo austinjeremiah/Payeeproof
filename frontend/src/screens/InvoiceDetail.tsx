@@ -1,7 +1,7 @@
 'use client';
 import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Button, ErrorState, Note, PageHeader, StatusBadge, toast, TxLink } from '@/components/ui';
+import { Button, Card, ErrorState, Note, PageHeader, StatusBadge, toast, TxLink } from '@/components/ui';
 import { ActionError, type Failure } from '@/components/invoice/ActionError';
 import { ActivityTimeline } from '@/components/invoice/ActivityTimeline';
 import { DocumentCard } from '@/components/invoice/DocumentCard';
@@ -11,6 +11,7 @@ import { HeaderActions } from '@/components/invoice/HeaderActions';
 import { Crumbs, InvoiceSkeleton } from '@/components/invoice/InvoiceSkeleton';
 import { PayMenu } from '@/components/invoice/PayMenu';
 import { ReadingProgress } from '@/components/invoice/ReadingProgress';
+import { AgentStory } from '@/components/agent/AgentStory';
 import { AutopilotNote } from '@/components/invoice/AutopilotNote';
 import { StatusBanner } from '@/components/invoice/StatusBanner';
 import { UrlOverlay } from '@/components/invoice/UrlOverlay';
@@ -164,6 +165,11 @@ function Loaded({ invoice, supplier, supplierError, onRetrySupplier }: {
           <span style={{ color: T.soft }}>Approving this payment needs a typed confirmation.</span>
         </Note>
       )}
+      {/* While the pipeline is still moving, the live view is the point of
+          the page: it is the only place the checks themselves are visible. */}
+      <Card title="What the agent is doing" order={1} pad="8px 22px 20px">
+        <AgentStory invoiceId={invoice.invoiceId} max={14} />
+      </Card>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-start' }}>
         <div style={{ flex: '2 1 520px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 20 }}>
           <ExtractedFields fields={fields} extraction={invoice.extraction} reading={reading} payee={payee}

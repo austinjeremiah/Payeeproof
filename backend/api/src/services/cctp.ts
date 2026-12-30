@@ -128,6 +128,8 @@ const mintedMinor = (message: Buffer) =>
     : BigInt(`0x${message.subarray(AMOUNT_OFFSET, AMOUNT_OFFSET + 32).toString('hex')}`) * 10n;
 
 export interface MintResult {
+  /** What actually arrived, in Stellar's 7 decimals — burned amount less Circle's fee. */
+  amountMinor: string;
   txHash: string;
   ledger: number;
 }
@@ -160,7 +162,7 @@ export async function mintAndForward(params: {
     currency: 'USDC',
   }, res.txHash, res.ledger);
 
-  return res;
+  return { ...res, amountMinor: mintedMinor(message).toString() };
 }
 
 /**

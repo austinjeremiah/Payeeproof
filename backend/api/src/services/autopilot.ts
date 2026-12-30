@@ -119,6 +119,10 @@ export async function runAutopilot(invoiceDbId: string): Promise<AutopilotResult
     decidedBy: decision.decidedBy,
     summary,
     signals: agentOpinion.signals,
+    // All three, not just the one that objected: the point being made is that
+    // three independent checks had to agree, which cannot be shown by naming
+    // only the one that did not.
+    gates: decision.gates,
   });
 
   if (!decision.mayPay) {

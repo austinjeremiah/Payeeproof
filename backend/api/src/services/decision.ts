@@ -85,12 +85,22 @@ export interface Decision {
    * everything downstream of this file it can only turn a PAY into a HOLD,
    * never the reverse, so the invariant above still holds.
    */
-  decidedBy: 'mandate' | 'rules' | 'agent' | 'all-clear' | 'funds';
+  decidedBy: GateName | 'all-clear' | 'funds';
   /** Short reasons, in the order they were found. For the audit row and the UI. */
   reasons: string[];
   /** True only when every gate agreed money may move. */
   mayPay: boolean;
+  /**
+   * What each gate said, in order, kept rather than collapsed.
+   *
+   * `decidedBy` names only the first gate that objected, which is what a
+   * summary line needs. Showing a person that the agent is genuinely three
+   * independent checks — and that the other two passed — needs all three.
+   */
+  gates: Array<{ name: GateName; outcome: Outcome; reasons: string[] }>;
 }
+
+export type GateName = 'mandate' | 'rules' | 'agent';
 
 /**
  * Gate 1 — the human mandate. Returns PAY only if a person authorised this
@@ -189,6 +199,7 @@ export function decide(input: DecisionInput): Decision {
     decidedBy: decider?.name ?? 'all-clear',
     reasons,
     mayPay: outcome === 'PAY',
+    gates: gates.map((g) => ({ name: g.name, outcome: g.outcome, reasons: g.reasons })),
   };
 }
 

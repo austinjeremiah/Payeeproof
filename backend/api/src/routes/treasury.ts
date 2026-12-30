@@ -2,6 +2,7 @@ import { EXTERNAL } from '@payeeproof/contract-clients';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { env } from '../env.js';
+import { publish } from '../stream.js';
 import { chainFail, fail, invalid, ok } from '../reply.js';
 import { burnForStellar, evmKey, SOURCE_CHAINS } from '../services/cctp-burn.js';
 import { canReceiveCctpUsdc, fetchAttestation, mintAndForward, trustCctpUsdc } from '../services/cctp.js';
@@ -100,6 +101,13 @@ export async function treasuryRoutes(app: FastifyInstance) {
         sourceChain: body.data.sourceChain,
         speed: body.data.speed,
       });
+      await publish('crosschain.burned', {
+        txHash: r.txHash,
+        amountMinor: r.amountMinor,
+        sourceChain: r.sourceChain,
+        speed: r.speed,
+        recipient: r.recipient,
+      });
       return ok(reply, r);
     } catch (e) {
       return fail(reply, 409, 'CCTP_BURN_FAILED', (e as Error).message);
@@ -153,6 +161,11 @@ export async function treasuryRoutes(app: FastifyInstance) {
     if (env.USE_FIXTURES) return ok(reply, { txHash: 'f3'.repeat(32) });
     try {
       const res = await mintAndForward(body.data);
+      await publish('crosschain.minted', {
+        txHash: res.txHash,
+        ledger: res.ledger,
+        amountMinor: res.amountMinor ?? null,
+      });
       return ok(reply, { txHash: res.txHash, ledger: res.ledger });
     } catch (e) {
       return fail(reply, 409, 'CCTP_MINT_FAILED', (e as Error).message);
