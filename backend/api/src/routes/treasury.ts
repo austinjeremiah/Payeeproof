@@ -3,7 +3,7 @@ import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { env } from '../env.js';
 import { chainFail, fail, invalid, ok } from '../reply.js';
-import { burnOnBase } from '../services/cctp-burn.js';
+import { burnForStellar, evmKey, SOURCE_CHAINS } from '../services/cctp-burn.js';
 import { fetchAttestation, mintAndForward } from '../services/cctp.js';
 import { LEND_CURRENCY, TreasuryAmountError, moveTreasury, readTreasury } from '../services/treasury.js';
 import { confidentialAvailable, confidentialBalanceOf, depositConfidential, versionMatrix } from '../services/confidential.js';
@@ -16,6 +16,8 @@ const BurnBody = z.object({
   amountMinor: z.string().regex(/^\d+$/),
   /** The Stellar account the minted USDC should end up with. */
   recipient: z.string().regex(/^G[A-Z2-7]{55}$/, 'A Stellar account starts with G and is 56 characters'),
+  /** Which testnet to burn on. The destination is always Stellar. */
+  sourceChain: z.enum(SOURCE_CHAINS as [string, ...string[]]).optional(),
 });
 
 export async function treasuryRoutes(app: FastifyInstance) {
@@ -72,16 +74,19 @@ export async function treasuryRoutes(app: FastifyInstance) {
         amountMinor: body.data.amountMinor,
         recipient: body.data.recipient,
         from: '0x0000000000000000000000000000000000000000',
+        sourceChain: body.data.sourceChain ?? SOURCE_CHAINS[0],
       });
     }
-    if (!process.env.BASE_SEPOLIA_PRIVATE_KEY) {
+    if (!evmKey()) {
       return fail(reply, 503, 'EVM_SIGNER_NOT_CONFIGURED',
-        'Burning on Base Sepolia needs BASE_SEPOLIA_PRIVATE_KEY set on the API.');
+        'Burning needs EVM_PRIVATE_KEY set on the API. One key is the same ' +
+        'address on every EVM chain, whichever source you pick.');
     }
     try {
-      const r = await burnOnBase({
+      const r = await burnForStellar({
         amountMinor: BigInt(body.data.amountMinor),
         recipientStrkey: body.data.recipient,
+        sourceChain: body.data.sourceChain,
       });
       return ok(reply, r);
     } catch (e) {

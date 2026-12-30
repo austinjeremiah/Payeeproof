@@ -62,13 +62,21 @@ payment that would not have happened without it.
 ## The CCTP round trip
 
 ```bash
-pnpm -F @payeeproof/api demo:cctp
+pnpm -F @payeeproof/api demo:cctp                      # from Ethereum Sepolia
+SOURCE=base-sepolia pnpm -F @payeeproof/api demo:cctp  # or from Base Sepolia
 ```
 
-Burns USDC on Base Sepolia, waits for Circle's attestation, mints it on
+Burns USDC on an EVM testnet, waits for Circle's attestation, mints it on
 Stellar through the forwarder, and asserts the buyer's balance moved by the
-amount burned. Needs `BASE_SEPOLIA_PRIVATE_KEY` in `.env`, funded with both
-ETH (for gas) and USDC (to burn).
+amount burned.
+
+The **source** chain is whichever testnet is easiest to fund; the
+**destination** is always Stellar, because arriving on Stellar is the point.
+`fetchAttestation` already asks Circle about every source domain, so nothing
+downstream needs to know which was used.
+
+Needs `EVM_PRIVATE_KEY` in `.env`, funded with ETH for gas and USDC to burn.
+One key is the same address on every EVM chain, so fund whichever you pick.
 
 ## Show the fraud block
 

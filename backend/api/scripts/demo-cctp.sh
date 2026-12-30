@@ -1,16 +1,20 @@
 #!/usr/bin/env bash
-# The CCTP round trip, end to end: burn USDC on Base Sepolia, wait for Circle
+# The CCTP round trip, end to end: burn USDC on an EVM testnet, wait for Circle
 # to attest it, mint it on Stellar, and show the buyer's balance move.
 #
 #   pnpm -F @payeeproof/api demo:cctp
+#   SOURCE=base-sepolia pnpm -F @payeeproof/api demo:cctp
 #
-# Needs BASE_SEPOLIA_PRIVATE_KEY in .env, with ETH for gas and USDC to burn on
-# that account. Everything else is already configured.
+# The source chain is whichever testnet is easiest to fund; the destination is
+# always Stellar, because arriving on Stellar is the point. Needs
+# EVM_PRIVATE_KEY in .env, funded with ETH for gas and USDC to burn. One key is
+# the same address on every EVM chain, so fund whichever you pick.
 set -euo pipefail
 
 API=${API:-http://localhost:3001/api/v1}
 AMOUNT=${AMOUNT:-50000000}   # 5.00 USDC at 7 decimals
 RECIPIENT=${RECIPIENT:-}
+SOURCE=${SOURCE:-ethereum-sepolia}
 
 say() { printf '\n\033[1m▸ %s\033[0m\n' "$1"; }
 die() { printf '\n\033[31m✗ %s\033[0m\n' "$1" >&2; exit 1; }
@@ -29,14 +33,15 @@ for b in json.load(sys.stdin)['data']['balances']:
 "; }
 
 BEFORE=$(balance)
-say "Burning $(python3 -c "print(f'{$AMOUNT/1e7:,.2f}')") USDC on Base Sepolia, for $RECIPIENT"
+say "Burning $(python3 -c "print(f'{$AMOUNT/1e7:,.2f}')") USDC on $SOURCE, for $RECIPIENT"
 BURN=$(curl -s -X POST "$API/treasury/cctp/burn" -H 'content-type: application/json' \
-  --data "{\"amountMinor\":\"$AMOUNT\",\"recipient\":\"$RECIPIENT\"}")
+  --data "{\"amountMinor\":\"$AMOUNT\",\"recipient\":\"$RECIPIENT\",\"sourceChain\":\"$SOURCE\"}")
 echo "$BURN" | python3 -c "
 import json,sys
 d=json.load(sys.stdin)
 if not d['ok']:
     print('   ', d['error']['code'], '-', d['error']['message']); sys.exit(1)
+print('    chain   ', d['data']['sourceChain'])
 print('    from    ', d['data']['from'])
 print('    tx      ', d['data']['txHash'])
 " || die "The burn failed"
@@ -76,5 +81,5 @@ print(f'\n    buyer USDC  {money(before)}  ->  {money(after)}   ({money(after-be
 if after - before < amount:
     print('\n\033[31m✗ The balance did not move by the amount burned.\033[0m')
     raise SystemExit(1)
-print('\n\033[32m✓ CCTP OK — burned on Base Sepolia, minted on Stellar, in the buyer\'s balance.\033[0m')
+print('\n\033[32m✓ CCTP OK — burned on an EVM testnet, minted on Stellar, in the buyer\'s balance.\033[0m')
 PY
