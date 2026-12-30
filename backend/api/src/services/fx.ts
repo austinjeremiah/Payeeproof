@@ -50,6 +50,85 @@ export interface Holding {
   amountMinor: bigint;
 }
 
+/**
+ * Sell everything held of one issuer's asset for the same code from another.
+ *
+ * Needed because a currency code does not identify an asset on Stellar. What
+ * CCTP mints is USDC issued by Circle; what invoices settle in is USDC issued
+ * by this project's platform account. Same three letters, unrelated assets,
+ * and no amount of asking for "USDC" distinguishes them.
+ *
+ * Strict-SEND here, unlike everywhere else: the point is to convert a holding
+ * whose size we already know, not to arrive at a particular figure. There is
+ * nothing to be exact about.
+ */
+export async function convertHolding(params: {
+  code: string;
+  fromIssuer: string;
+  toIssuer?: string;
+  /** Leave unset to convert the whole balance. */
+  amountMinor?: bigint;
+  invoiceDbId?: string;
+}): Promise<ConversionResult> {
+  const code = params.code.toUpperCase();
+  const from = new Asset(code, params.fromIssuer);
+  const to = new Asset(code, params.toIssuer ?? platformKeypair().publicKey());
+  if (from.getIssuer() === to.getIssuer()) {
+    return { converted: false, reason: 'already the asset we settle in' };
+  }
+
+  const server = HORIZON();
+  const account = await server.loadAccount(buyerKeypair().publicKey());
+  const row = account.balances.find(
+    (b) => 'asset_code' in b && b.asset_code === code && b.asset_issuer === from.getIssuer(),
+  );
+  const held = row ? toMinor(row.balance) : 0n;
+  const send = params.amountMinor && params.amountMinor < held ? params.amountMinor : held;
+  if (send <= 0n) return { converted: false, reason: `holds no ${code} from that issuer` };
+
+  const quote = await server.strictSendPaths(from, toDecimal(send), [to]).call();
+  const best = quote.records[0];
+  if (!best) return { converted: false, reason: 'no market between the two issuers' };
+
+  // A floor on what comes back, so a moving book cannot quietly cost 10%.
+  const expect = toMinor(best.destination_amount);
+  const destMin = expect - expect / 50n;
+
+  const tx = new TransactionBuilder(account, { fee: BASE_FEE, networkPassphrase: Networks.TESTNET })
+    .addOperation(
+      Operation.pathPaymentStrictSend({
+        sendAsset: from,
+        sendAmount: toDecimal(send),
+        destination: buyerKeypair().publicKey(),
+        destAsset: to,
+        destMin: toDecimal(destMin),
+        path: best.path.map((p) =>
+          p.asset_type === 'native' ? Asset.native() : new Asset(p.asset_code!, p.asset_issuer!),
+        ),
+      }),
+    )
+    .setTimeout(90)
+    .build();
+  tx.sign(buyerKeypair());
+  const res = await server.submitTransaction(tx);
+
+  await audit(params.invoiceDbId ?? null, 'treasury-agent', 'bridged_funds_converted', {
+    code,
+    fromIssuer: from.getIssuer(),
+    sentMinor: send.toString(),
+    receivedMinor: expect.toString(),
+  }, res.hash);
+
+  return {
+    converted: true,
+    spentMinor: send.toString(),
+    spentCurrency: code,
+    receivedMinor: expect.toString(),
+    txHash: res.hash,
+    reason: `converted ${formatDisplay(send, code)} of bridged ${code} into the asset invoices settle in`,
+  };
+}
+
 /** What the buyer holds of one currency, right now. */
 export async function heldByBuyer(currency: string): Promise<bigint> {
   const asset = assetFor(currency);

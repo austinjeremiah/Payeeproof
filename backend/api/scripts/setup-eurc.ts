@@ -1,6 +1,7 @@
 import {
   Asset, BASE_FEE, Horizon, Keypair, Networks, Operation, TransactionBuilder,
 } from '@stellar/stellar-sdk';
+import { EXTERNAL } from '@payeeproof/contract-clients';
 import '../src/env.js';
 import { platformKeypair, buyerKeypair } from '../src/chain.js';
 
@@ -135,6 +136,33 @@ async function main() {
         ),
     );
     did(`offering 500,000 EURC, priced at ${USD_PER_EUR.toFixed(4)} USDC per EURC`);
+  }
+
+  // CCTP mints CIRCLE's USDC, which is a different asset from the test USDC
+  // invoices settle in: same code, different issuer, and Stellar treats them
+  // as unrelated. Without a market between them, money bridged from Ethereum
+  // arrives on Stellar and cannot pay anything. One-for-one, because they are
+  // both meant to be a dollar.
+  say('A market so bridged dollars can be spent');
+  const CIRCLE_USDC = new Asset('USDC', EXTERNAL.circle_usdc_issuer);
+  await trust(issuer, CIRCLE_USDC);
+  const bridgeOffers = await server.offers().forAccount(issuer.publicKey()).limit(50).call();
+  const haveBridge = bridgeOffers.records.some(
+    (o) =>
+      (o.selling as { asset_code?: string; asset_issuer?: string }).asset_code === 'USDC' &&
+      (o.buying as { asset_issuer?: string }).asset_issuer === EXTERNAL.circle_usdc_issuer,
+  );
+  if (haveBridge) {
+    did('already offering test USDC for Circle USDC');
+  } else {
+    await submit(issuer, (b) =>
+      b.addOperation(
+        Operation.manageSellOffer({
+          selling: USDC, buying: CIRCLE_USDC, amount: '200000', price: '1',
+        }),
+      ),
+    );
+    did('offering 200,000 test USDC for Circle USDC, one for one');
   }
 
   say('Done');

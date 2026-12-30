@@ -16,6 +16,7 @@ import { approveInvoice, payInvoice } from './settlement.js';
 import { sweepSurplus } from './treasury-agent.js';
 import { verifyMandate } from './mandate-signing.js';
 import { ensureCurrency, heldByBuyer } from './fx.js';
+import { topUpFromEvm, topUpSource } from './topup.js';
 import { decodeContractError } from '@payeeproof/shared-types';
 
 /**
@@ -187,7 +188,31 @@ export async function runAutopilot(invoiceDbId: string): Promise<AutopilotResult
   });
   if (converted?.converted) console.log(`[autopilot] ${converted.reason}`);
 
-  const funds = await heldByBuyer(currency).catch(() => null);
+  // Still short, which means the dollars to buy it with are not on Stellar
+  // either. A treasury holds dollars in more than one place, so before
+  // waking anybody, go and get the ones sitting on another chain.
+  let afterConversion = await heldByBuyer(currency).catch(() => null);
+  if (afterConversion !== null && afterConversion < owed) {
+    const short = owed - afterConversion;
+    console.log(
+      `[autopilot] short ${formatDisplay(short, currency)} on Stellar, looking to ${topUpSource()}`,
+    );
+    const topped = await topUpFromEvm({ shortfallMinor: short, invoiceDbId: inv.id }).catch(
+      (e: unknown) => {
+        console.error('[autopilot] top-up failed:', (e as Error).message);
+        return null;
+      },
+    );
+    console.log(`[autopilot] top-up: ${topped?.reason ?? 'unavailable'}`);
+
+    if (topped?.topped) {
+      // The dollars are here now; buy what the invoice is actually written in.
+      await ensureCurrency({ currency, amountMinor: owed, invoiceDbId: inv.id }).catch(() => null);
+      afterConversion = await heldByBuyer(currency).catch(() => afterConversion);
+    }
+  }
+
+  const funds = afterConversion;
   if (funds !== null && funds < owed) {
     const short =
       `Held for a human: the invoice is ${formatDisplay(owed, currency)} and only ` +

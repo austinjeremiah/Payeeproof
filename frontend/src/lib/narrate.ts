@@ -264,24 +264,32 @@ export function narrate(e: LiveEvent): Beat | null {
 
     case 'crosschain.burned': {
       const amt = money(d.amountMinor);
+      const where = str(d.sourceChain)?.replace('-', ' ') ?? 'another chain';
       return {
         icon: 'ext',
         tone: 'working',
-        title: amt ? `Burned ${amt} on ${str(d.sourceChain) ?? 'another chain'}.` : 'Burned USDC on another chain.',
-        detail: 'Waiting for Circle to attest it.',
+        invoiceId,
+        title: `Stellar is short, so it is fetching dollars from ${where}.`,
+        detail: amt ? `${amt} burned there. Circle attests it in about thirty seconds.` : undefined,
         txHash: str(d.txHash),
       };
     }
 
     case 'crosschain.attested':
-      return { icon: 'ext', tone: 'working', title: 'Circle attested the burn.' };
+      return {
+        icon: 'ext',
+        tone: 'working',
+        invoiceId,
+        title: 'Circle signed off on the burn.',
+      };
 
     case 'crosschain.minted': {
       const amt = money(d.amountMinor);
       return {
         icon: 'check',
         tone: 'good',
-        title: amt ? `Arrived on Stellar: ${amt}.` : 'Arrived on Stellar.',
+        invoiceId,
+        title: amt ? `${amt} arrived on Stellar.` : 'The dollars arrived on Stellar.',
         txHash: str(d.txHash),
       };
     }
