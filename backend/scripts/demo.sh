@@ -123,7 +123,7 @@ trap cleanup EXIT
 trap 'exit 130' INT TERM
 
 say "waiting for the api"
-for _ in $(seq 1 90); do
+for _ in $(seq 1 240); do
   curl -sf --max-time 2 http://localhost:3001/api/v1/health >/dev/null 2>&1 && break
   sleep 1
 done
