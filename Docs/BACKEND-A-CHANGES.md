@@ -4,9 +4,7 @@ The contracts differ from the original docs in the places listed here. Each
 change fixes a security hole, a call that fails on the real network, or an
 unclear rule.
 
-**If another doc disagrees with this file, follow this file.**
-`00-CONTRACT.md` is already updated. The code samples in
-`BACKEND-A-CONTRACTS.md` are not, so don't copy from them.
+`00-CONTRACT.md` already includes these changes.
 
 - Live addresses: [`backend/contracts/deployments/testnet.json`](../backend/contracts/deployments/testnet.json)
 - Transactions: [`backend/contracts/deployments/txs.md`](../backend/contracts/deployments/txs.md)
@@ -42,7 +40,7 @@ execute_payment  buyer signs     pays, if the verdict is allowed and still curre
 - **The values you pass to `evaluate` must match the submitted invoice exactly**,
   or you get error 24.
 - **Submit blocked invoices too**, if the supplier is registered. `evaluate` then
-  puts the refusal on-chain, which is the proof we show the judges.
+  puts the refusal on-chain, so anyone can look the refusal up.
 - **Don't flag an invoice as its own duplicate.** Once submitted, `exists` returns
   true for it. Skip the on-chain duplicate check if you have already submitted
   that invoice.
@@ -112,16 +110,6 @@ also needs Rust. A fresh deploy and seed takes about 5 minutes.
 **Working with the team's contracts:** you don't need to run anything. Ask Backend A
 privately for these `.env` values: `PLATFORM_SECRET_KEY`, `DEMO_SUPPLIER_SEED`,
 `DEMO_NEW_DESTINATION`, `DEMO_ATTACKER_DESTINATION`, `CONFIDENTIAL_AUDITOR_SECRET`.
-
-**In `demo.sh`,** a judge has none of our keys, so they need their own set. Replace the
-`bootstrap-keys` step and the two chain steps with:
-
-```bash
-FRESH=
-stellar keys address payeeproof-admin >/dev/null 2>&1 || FRESH=--fresh
-bash backend/contracts/scripts/deploy_all.sh $FRESH
-bash backend/contracts/scripts/seed.sh
-```
 
 **For the demo:**
 

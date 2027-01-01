@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# PAYEEPROOF — the one command a judge runs.
+# PAYEEPROOF: starts everything with one command.
 #
 #   pnpm demo
 #

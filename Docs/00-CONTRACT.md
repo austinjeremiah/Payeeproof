@@ -1,23 +1,17 @@
 # PAYEEPROOF — 00-CONTRACT.md
 
-**The shared contract between Backend A, Backend B and Frontend.**
+**The interface the contracts, the services and the web app share:** contract
+functions, byte formats, the REST API, events and error codes. The code refers to
+its sections by number.
 
-Read this before you write a single line. Nothing in `BACKEND-A-CONTRACTS.md`,
-`BACKEND-B-SERVICES.md` or `FRONTEND.md` may contradict this file. If you need to
-change something here, change it **here first**, announce it in the team channel,
-and only then change your own doc.
-
-- Hackathon: **Stellar Hacks: Full Orbit** (DoraHacks)
-- Submission deadline: **2026-12-29 20:00 UTC** (= 2026-12-30 01:30 IST)
 - Network: **Stellar Testnet only** (Protocol 30 "Bell")
-- Team: **Backend A** (contracts & crypto), **Backend B** (services & intelligence), **Frontend** (web app)
+- Later changes to the contracts: [`BACKEND-A-CHANGES.md`](BACKEND-A-CHANGES.md)
 
 ---
 
 ## 0. Table of contents
 
 1. [Why this file exists](#1-why-this-file-exists)
-2. [Judging rubric → what we optimise](#2-judging-rubric--what-we-optimise)
 3. [Repository layout](#3-repository-layout)
 4. [Version lock](#4-version-lock)
 5. [Network + address book](#5-network--address-book)
@@ -28,11 +22,6 @@ and only then change your own doc.
 10. [REST API contract](#10-rest-api-contract)
 11. [WebSocket / SSE events](#11-websocket--sse-events)
 12. [Error code table](#12-error-code-table)
-13. [Deliverable gates](#13-deliverable-gates-strict)
-14. [Integration checkpoints](#14-integration-checkpoints)
-15. [Git workflow](#15-git-workflow)
-16. [Demo script (the thing judges watch)](#16-demo-script-the-thing-judges-watch)
-17. [Submission checklist](#17-submission-checklist)
 
 ---
 
@@ -66,49 +55,20 @@ To make that literally true:
 
 ---
 
-## 2. Judging rubric → what we optimise
-
-The event is a single ranked leaderboard scored out of 100, with no tracks and no
-partner prizes:
-
-| Criterion | Points | What it actually means for us |
-|---|---|---|
-| **Working product** | 30 | It builds, it runs, and it matches the README. A judge clones and runs **one command**. |
-| **Innovation** | 25 | ML-DSA-65 supplier authorization is new on Stellar. Lead with it. |
-| **Market fit** | 25 | Invoice fraud is a real, large, named problem. The README must name the buyer. |
-| **Code quality** | 20 | Workspaces, typed clients, tests, no secrets committed, clean READMEs. |
-
-Ties go to the higher *Working product* score. Only work done during the
-hackathon is scored.
-
-**Operational consequences, non-negotiable:**
-
-1. `pnpm demo` must work from a cold clone on testnet. This is gate **X3**.
-2. Every contract we deploy gets its **contract ID written into the root README**.
-3. Every demo step produces a **transaction hash** we can paste into
-   `stellar.expert/explorer/testnet/tx/<hash>`.
-4. Anything unfinished is labeled unfinished in the README. Do not hide it; the
-   rules explicitly allow labeled work-in-progress and judges penalise
-   README/reality mismatch harder than missing features.
-
----
-
 ## 3. Repository layout
 
 One pnpm workspace + one cargo workspace in a single repo.
 
 ```
 payeeproof/
-├── README.md                      # judge-facing. Gate X3 owner: Backend B.
-├── AGENTS.md                      # "How to run" for agentic judges. Gate X3.
+├── README.md                      # what it is, how to run it
+├── AGENTS.md                      # the same, for coding agents
 ├── pnpm-workspace.yaml
 ├── package.json                   # root scripts: demo, dev, test
 ├── .env.example                   # every var in section 6, no values
 ├── docs/
 │   ├── 00-CONTRACT.md             # this file
-│   ├── BACKEND-A-CONTRACTS.md
-│   ├── BACKEND-B-SERVICES.md
-│   └── FRONTEND.md
+│   └── BACKEND-A-CHANGES.md
 ├── backend/
 │   ├── contracts/                 # ── BACKEND A ──
 │   │   ├── Cargo.toml             # cargo workspace root
@@ -343,9 +303,7 @@ source burn the seventh decimal stays in the user's account (0.1234567 USDC burn
 ## 6. Environment variables
 
 Single `.env.example` at the repo root, committed with **no values**. Each service
-reads the subset it needs. **Nothing secret is ever committed.** The submission
-rules require environment variables to be documented with no secrets, so this file
-is judged.
+reads the subset it needs. **Nothing secret is ever committed.**
 
 ```bash
 # ─── NETWORK (all services) ───────────────────────────────────────────────
@@ -902,188 +860,3 @@ copy; it never parses messages.
 
 Codes 12 and 16 are the two the demo turns on. Their copy is final — write it into
 the UI exactly as above.
-
----
-
-## 13. Deliverable gates (strict)
-
-**A gate is not "I pushed code". A gate is "the named artefact exists and the named
-command passes on a teammate's machine."** No gate, no merge. The two backends do
-not wire together until A and B have both cleared their gate 8.
-
-### Backend A — contracts & crypto
-
-| Gate | Deliverable | Proof of done |
-|---|---|---|
-| **A1** | Cargo workspace builds | `cargo build --target wasm32v1-none --release` exits 0 |
-| **A2** | `contracts/deployments/testnet.json` with placeholders committed | file exists, B can import it |
-| **A3** | `packages/contract-clients` publishes typed stubs (may be hand-written first) | B's `pnpm -F api typecheck` passes |
-| **A4** | `supplier_registry` deployed | contract ID in `testnet.json`, `get_supplier` returns on testnet |
-| **A5** | **ML-DSA parity test green** | `pnpm -F mldsa test` — TS-built message byte-identical to Rust, and a TS-signed sig verifies on-chain |
-| **A6** | `invoice_registry` deployed | `submit_invoice` tx hash in `deployments/txs.md` |
-| **A7** | `payment_policy` deployed, `evaluate` returns a Verdict | verdict id readable via `get_verdict` |
-| **A8** | `settlement` deployed, **blocks a mismatched beneficiary on-chain** | failing tx hash + passing tx hash, both recorded |
-| **A9** | Noir circuit compiles, VK registered | `nargo compile` + VK bytes in `circuits/vks/` |
-| **A10** | `po_range_verifier` deployed, verifies a real proof on testnet | tx hash |
-| **A11** | `oracle_adapter` deployed (Reflector or mock) | `lastprice` returns via our adapter |
-| **A12** | `treasury_adapter` deployed, Blend supply works | tx hash |
-| **A13** | Confidential suite deployed, `register` + `deposit` work | 3 contract IDs + tx hashes |
-| **A14** | `deploy_all.sh` is idempotent and seeds the demo | fresh run produces a working demo state |
-
-### Backend B — services & intelligence
-
-| Gate | Deliverable | Proof of done |
-|---|---|---|
-| **B1** | Fastify boots, `/health` green | `curl localhost:3001/api/v1/health` |
-| **B2** | **All routes in section 10 exist and return typed fixtures** | FE flips `NEXT_PUBLIC_API_MOCK=false` and nothing 404s |
-| **B3** | Prisma schema migrated, seed runs | `pnpm -F api db:seed` |
-| **B4** | **ML-DSA signing works end-to-end** | TS-signed destination change accepted on testnet |
-| **B5** | Upload → OCR → LLM → normalised extraction | an invoice PDF yields correct `amount_minor`, `beneficiary`, `invoice_number` |
-| **B6** | Fraud engine emits all 7 finding codes | unit tests, one per code |
-| **B7** | **Tampered invoice is BLOCKED with `BENEFICIARY_MISMATCH`** | integration test + a recorded run |
-| **B8** | Smart-account auth assembly + submit works | a passkey-signed invocation lands on testnet |
-| **B9** | MPP charge-mode 402 gate works | an agent script pays 0.01 USDC and gets the resource |
-| **B10** | Prover service returns a valid UltraHonk proof | proof accepted by A10's verifier |
-| **B11** | Confidential deposit + transfer via SDK | tx hashes |
-| **B12** | CCTP attestation poller + `mint_and_forward` | tx hash, or documented as unexercised |
-| **B13** | Reconciliation + audit endpoints return real rows | screenshot-able |
-| **B14** | `pnpm demo` orchestrates the whole script | runs cold, start to finish |
-
-### Frontend
-
-| Gate | Deliverable | Proof of done |
-|---|---|---|
-| **F1** | Next.js app shell + nav + theme | `pnpm -F web dev` renders every route |
-| **F2** | All 9 pages exist with real layout against mocks | click-through with `API_MOCK=true` |
-| **F3** | Passkey onboarding creates a smart account | `C...` address shown in the header |
-| **F4** | Supplier CRUD wired to live API | real data |
-| **F5** | Invoice upload + live extraction states | progress visible |
-| **F6** | **Fraud Center renders the block, side by side** | expected vs observed, red state |
-| **F7** | Approvals: passkey signs, tx hash shown | explorer link works |
-| **F8** | Payment executes and the invoice flips to SETTLED | explorer link |
-| **F9** | Browser prover runs with COOP/COEP | proof generated client-side |
-| **F10** | Treasury + Agent + Recon + Audit pages live | real data |
-| **F11** | Demo mode: one-button scripted walkthrough | the judge path |
-
-### Cross-team
-
-| Gate | Deliverable |
-|---|---|
-| **X1** | `.env.example` complete, `pnpm install` clean from root |
-| **X2** | SSE-or-polling decision made and implemented |
-| **X3** | **README.md + AGENTS.md: what it does, who it's for, how to run, one command, contract IDs, tx hashes** |
-| **X4** | Public repo, open-source licence, no secrets in history |
-| **X5** | BUIDL submitted on DoraHacks with repo + live link |
-
----
-
-## 14. Integration checkpoints
-
-Hard wall-clock checkpoints. At each one, all three stop, run the integration
-command, and fix the seam before continuing. **These are more important than any
-individual feature.**
-
-| Checkpoint | When | What must be true |
-|---|---|---|
-| **CP0** | +0h | 00-CONTRACT read by all three. Repo scaffolded. X1 done. |
-| **CP1** | +6h | A4+A5, B2+B3, F1+F2. Frontend talks to a real API with mock chain. |
-| **CP2** | +12h | A8, B7, F6. **The block works end to end.** If only this works, we still submit something that demos. |
-| **CP3** | +18h | A10–A12, B8–B10, F7–F8. Payment + proof + treasury live. |
-| **CP4** | +24h | A13, B11–B12, F9–F10. Confidential + cross-chain in. |
-| **CP5** | +27h | X3. README frozen. `pnpm demo` green from a cold clone. |
-| **CP6** | +29h | X5. Submitted. Stop building. |
-
-**CP2 is the one that matters.** The judging rubric weights a working product
-highest, and the fraud block is the whole pitch. If we reach CP2 and everything
-after it slips, we have a submittable, defensible project. Protect CP2 with your
-life; everything after it is upside.
-
----
-
-## 15. Git workflow
-
-```
-main                      # always green, always demoable
-├── feat/a-<thing>        # Backend A
-├── feat/b-<thing>        # Backend B
-└── feat/f-<thing>        # Frontend
-```
-
-- Small commits, conventional prefixes: `feat(a):`, `fix(b):`, `docs:`.
-- **Never** force-push `main`.
-- `main` must build at every checkpoint. If your branch breaks `main`, revert
-  first and fix second.
-- `.gitignore` must include `.env`, `*.wasm` (except pinned VKs), `target/`,
-  `node_modules/`, `.next/`, `uploads/`, `*.seed`.
-- Before CP5, run `git log -p | grep -iE 'SA-Z2-7{55}|api[_-]?key|secret'` and
-  confirm nothing leaked. A committed secret in history fails X4 and looks awful
-  to a code-quality judge.
-
----
-
-## 16. Demo script (the thing judges watch)
-
-One invoice. One attack. One prevented payment. Every step produces a visible
-artefact. Total runtime target: **under 4 minutes**.
-
-| # | Step | Visible artefact | Owner |
-|---|---|---|---|
-| 1 | Buyer signs in with a passkey | `C...` smart account in the header | F3 |
-| 2 | Register supplier "Northwind Components" with its ML-DSA-65 key | `supplier_registered` tx hash | A4, B4 |
-| 3 | Upload the legitimate $5,000 invoice | extraction fields fill in live | B5, F5 |
-| 4 | Screen it — clean | green VERIFIED badge | B6, F6 |
-| 5 | Upload the **tampered** invoice: same supplier, same amount, **attacker's payout address** | Fraud Center shows expected vs observed, side by side | B7, F6 |
-| 6 | Try to pay it | **blocked**, `BENEFICIARY_MISMATCH`, and the on-chain guard rejects it too — show the failing simulation | A8, F6 |
-| 7 | Supplier performs a *legitimate* destination change, signed with ML-DSA-65 | `dest_change_requested` tx hash | A5, B4 |
-| 8 | Buyer approves it with the passkey | `dest_change_approved` tx hash | A4, F7 |
-| 9 | Pay the now-valid invoice | `payment_settled` tx + explorer link | A8, F8 |
-| 10 | Show the stale-verdict guard: approve, then change the destination, then try to pay | `VERDICT_STALE` | A8 |
-| 11 | Pay a supplier confidentially — amount hidden on-chain, auditor opens it | explorer shows no amount; auditor view does | A13, B11, F9 |
-| 12 | An AI agent pays 0.01 USDC for a supplier-verification attestation | 402 → paid → attestation JSON | B9 |
-
-Steps 1–9 are the submission demo. 10–12 are the "and it also does this" tail.
-**If you are short on time, cut from 12 upward, never from the bottom.**
-
----
-
-## 17. Submission checklist
-
-Straight from the event's stated requirements. Backend B owns this; all three sign off.
-
-- [ ] **Public open-source repo** (GitHub), full source code
-- [ ] **README** covering: what it does, who it is for, how to run it
-- [ ] Anything unfinished is **labeled unfinished**
-- [ ] **Running on Stellar testnet**, with **contract IDs and transaction hashes**
-      included for verification
-- [ ] **"How to run"** section (README or `AGENTS.md`): setup steps, environment
-      variables (no secrets), and a **single command** to start the demo
-- [ ] Live link (optional but we will have one — Vercel)
-- [ ] Demo video (optional — record only if CP5 lands early)
-- [ ] Agreed to the Official Rules on DoraHacks
-- [ ] BUIDL submitted before **2026-12-29 20:00 UTC**
-
-### The one command
-
-```bash
-pnpm demo
-```
-
-It must: install, migrate, seed, start API + worker + web, and print the demo URL
-plus the three seeded contract IDs. If a judge has to run four commands, we lose
-points we cannot afford.
-
-### README opening paragraph — write it early, not at hour 29
-
-> PAYEEPROOF stops invoice-fraud payments before the money moves. A supplier's
-> payout address is bound to a post-quantum ML-DSA-65 key verified on-chain by
-> Soroban's Protocol 30 host functions, so changing where a supplier gets paid
-> requires a signature the attacker cannot forge plus a passkey approval from the
-> buyer. An AI pipeline extracts invoice fields; the on-chain policy engine refuses
-> to settle to any address the supplier never authorised — and refuses again if the
-> supplier's details changed after approval. Built for finance and accounts-payable
-> teams at companies that pay suppliers in stablecoins.
-
----
-
-**End of 00-CONTRACT.md.** Next: `BACKEND-A-CONTRACTS.md`, `BACKEND-B-SERVICES.md`,
-`FRONTEND.md`.

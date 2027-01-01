@@ -1,7 +1,7 @@
 /**
  * Seeds the demo world: Northwind Components and its payment policy.
  *
- * Invoices are deliberately NOT seeded — a judge should watch the extraction
+ * Invoices are deliberately NOT seeded — you should watch the extraction
  * and screening pipeline run on a real upload, not find pre-cooked rows.
  */
 import { supplierId } from '@payeeproof/mldsa';
