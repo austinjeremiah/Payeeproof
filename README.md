@@ -59,6 +59,15 @@ payment until the real supplier signs for it.
 
 ## How to run
 
+| | [Live site](https://payeeproof-self.vercel.app) | Your computer |
+|---|---|---|
+| Screening an invoice and blocking a swapped address | Yes | Yes, no keys |
+| Signed address change, approval and payment | Shown on 1 January 2027, ending in [this payment](https://stellar.expert/explorer/testnet/tx/8c212c7792e574cedf5f2200566032ee2ebef44d0dc613e6a35311675a568e34) | Yes, with your own test wallets ([part 2](#2-make-payments-too-your-own-test-wallets)) |
+| AI copilot and autopilot | No | With an OpenAI key in `LLM_API_KEY` |
+| Invoices by email | No | With `INBOX_EMAIL` and `INBOX_APP_PASSWORD` |
+| USDC from Ethereum Sepolia (CCTP) | No | With a funded `EVM_PRIVATE_KEY` |
+| Confidential payments | No, contracts only | `cargo test -p payeeproof-confidential-settlement` in `backend/contracts` |
+
 ### 1. See the fraud block (no keys)
 
 ```bash
