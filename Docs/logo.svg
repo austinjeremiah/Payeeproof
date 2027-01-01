@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-label="PAYEEPROOF">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F2BECA"/><stop offset=".34" stop-color="#FCF6F4"/><stop offset=".6" stop-color="#FBE6BE"/><stop offset=".76" stop-color="#FAF6F4"/><stop offset="1" stop-color="#C5BAEC"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2A2421"/><stop offset="1" stop-color="#14110F"/></linearGradient>
+    <mask id="tick" maskUnits="userSpaceOnUse" x="0" y="0" width="1024" height="1024">
+      <rect width="1024" height="1024" fill="#fff"/>
+      <path d="M396 448 L488 540 L648 354" fill="none" stroke="#000" stroke-width="76" stroke-linecap="round" stroke-linejoin="round"/>
+    </mask>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#tile)"/>
+  <path d="M516 176 L754 266 V452 C754 598 656 686 516 732 C492 724 469 715 448 704 C424 692 412 702 412 728 V846 H278 V266 Z" mask="url(#tick)" fill="url(#ink)" stroke="url(#ink)" stroke-width="60" stroke-linejoin="round"/>
+</svg>

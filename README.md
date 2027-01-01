@@ -1,201 +1,193 @@
+<img src="Docs/logo.svg" width="96" alt="PAYEEPROOF logo">
+
 # PAYEEPROOF
 
-> Stops invoice-fraud payments before the money moves.
-> Stellar Testnet · Protocol 30 · Soroban · ML-DSA-65 post-quantum signatures
+> **Pay who you meant to pay.** Invoice fraud changes one line: where the money
+> goes. PAYEEPROOF locks that line to the supplier's own key on Stellar.
 
-Someone changes one line of a real invoice, the payout address, and sends it on.
-The supplier is real and the amount matches, so it gets paid, and a stablecoin
-payment can't be called back. PAYEEPROOF ties each supplier to one payout address
-on-chain. Only the supplier's own post-quantum key can ask to change it, and the
-buyer has to agree. The contract that moves the money checks that address itself.
+Someone edits the payout address on a real invoice and sends it on. The supplier is
+real and the amount matches, so it gets paid, and a stablecoin payment can't be
+called back.
 
-## What it does
+PAYEEPROOF keeps each supplier's payout address in a Soroban contract. To change it,
+the supplier has to sign with a post-quantum key (ML-DSA-65) and the buyer has to
+approve. The contract that moves the money then checks that address again, so an
+edited invoice doesn't get paid.
 
-- **Protects the payout address.** A change needs an ML-DSA-65 signature from the
-  supplier, verified inside a Soroban contract by Protocol 30's host function, and
-  then the buyer's approval.
-- **Reads an invoice and checks it against the live chain.** Seven fraud checks
-  compare the document with what `supplier_registry` says right now, not with a
-  cached copy. A swapped address is blocked.
-- **Checks again when the money moves.** An approval is tied to the exact supplier
-  record it was made against. If that changes, `settlement` refuses to pay.
-- **Never pays an invoice twice**, even if a copy comes with a corrected address.
-- **Pays clean invoices by itself, inside limits the buyer signed.** See
-  [Autopilot](#autopilot-the-ai-can-say-no-never-yes).
-- **Finds the money it needs.** It swaps USDC for EURC when a supplier bills in
-  euros, and brings USDC over from Ethereum Sepolia through Circle's CCTP when the
-  Stellar balance is short.
-- **Takes invoices by upload or by email**, through the same checks.
-- **Answers questions about its records.** The copilot can read, and has no tool
-  that could approve, pay or change anything.
+**[Try it live](https://payeeproof-self.vercel.app)** (Stellar testnet). The server sleeps when nobody uses it, so the
+first load can take a minute or more.
+
+![How PAYEEPROOF works: an invoice is read, its address is compared with the one stored on Stellar, the buyer approves, and the contract checks the address again before paying. A changed address is blocked unless the supplier signs for it.](Docs/how-it-works.png)
+
+| Question | Short answer | Check it |
+|---|---|---|
+| Does it work? | By 1 January 2027 the live contracts had settled 29 payments and accepted 6 address changes signed with ML-DSA-65 | [On-chain proof](#verify-it-on-chain), [live app](https://payeeproof-self.vercel.app) |
+| What is new? | The contract itself verifies a post-quantum signature before an address can change. The AI can stop a payment, but never cause one | [`supplier_registry`](backend/contracts/supplier-registry/src/lib.rs), [`decision.ts`](backend/api/src/services/decision.ts) |
+| Who is it for? | Finance teams that pay suppliers in stablecoins | [Who it's for](#who-its-for) |
+| Is it tested? | 233 tests: 160 in TypeScript and 73 for the contracts. No keys or Docker needed | [Run the tests](#3-run-the-tests) |
+| Is it secure? | We reviewed all eight of our contracts ourselves and wrote down what we found. It has not been audited | [Security review](Docs/SECURITY-REVIEW.md) |
+| Could it run on mainnet? | Yes, after an independent audit and the fixes in our review. Protocol 30, USDC and CCTP are already live there | [Ready for mainnet?](#ready-for-mainnet) |
 
 ## Who it's for
 
-Finance and accounts-payable teams at companies paying suppliers in
-stablecoins. Business email compromise and invoice fraud are the named problem:
-the attacker does not break your systems, they change one field on a real
-invoice and wait for someone to pay it. PAYEEPROOF makes the payout address
-something only the supplier's post-quantum key can move.
+Finance and accounts-payable teams at companies that pay suppliers in stablecoins.
 
-The FBI counted about $3 billion in reported losses to business email compromise
-in 2025 ([IC3 report](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf)).
+Criminals took about $3 billion this way in 2025, counting only what was reported to
+the FBI ([IC3 report](https://www.ic3.gov/AnnualReport/Reports/2025_IC3Report.pdf)).
+Banks can match a payee's name to an account number. A wallet address has no name
+attached, so stablecoin payments have no such check. What is left is calling the
+supplier, which works only when someone remembers to.
+
+With PAYEEPROOF, a clean invoice needs no extra step. A changed address stops the
+payment until the real supplier signs for it.
+
+## What it does
+
+- **Reads an invoice** from an upload or an email, and compares it with what the
+  contract says right now. Seven fraud checks, no cached copy.
+- **Blocks a swapped address**, and shows the expected and the received one side by side.
+- **Checks again when the money moves.** An approval is tied to the exact supplier
+  record it was made against. If that record changes, `settlement` refuses to pay.
+- **Never pays an invoice twice**, even if a copy comes with a corrected address.
+- **Pays clean invoices by itself**, inside a limit the buyer signed. See
+  [Autopilot](#autopilot-the-ai-can-say-no-never-yes).
+- **Finds the money it needs.** It swaps USDC for EURC when a supplier bills in
+  euros, and brings USDC from Ethereum Sepolia through Circle's CCTP when the Stellar
+  balance is short.
+- **Answers questions about its records.** The copilot can only read. It has no tool
+  that approves, pays or changes anything.
 
 ## How to run
 
+### 1. See the fraud block (no keys)
+
 ```bash
-git clone <repo> && cd payeeproof
+git clone https://github.com/austinjeremiah/Payeeproof.git
+cd Payeeproof
 pnpm demo
 ```
 
-Requires **Node 22.12+**, **pnpm 9**, **Docker**, and Python 3.11+ to read PDFs.
-Takes about three minutes on a cold clone. `pnpm demo` installs, brings up
-Postgres and Redis, migrates, seeds, renders the demo invoices, and starts the
-API, the worker and the web app. The committed `.env.example` carries testnet
-values only.
+You need **Node 22.12+**, **pnpm 9**, **Docker** and **Python 3.11+**. It takes a few
+minutes the first time. `pnpm demo` installs everything, starts Postgres and Redis,
+and runs the API, the worker and the web app.
 
-Then open **http://localhost:3000** and press **Run demo**: seven steps that
-upload a real invoice and a tampered copy, show the block, let the supplier sign
-a new address, and pay. The steps up to the block work without keys.
+Open **http://localhost:3000** and press **Run demo**. It uploads a real invoice and
+an edited copy, and checks both against the live testnet contracts. The real one
+becomes `VERIFIED`. The copy becomes `BLOCKED` with `BENEFICIARY_MISMATCH`. The steps
+after that sign transactions, so they need part 2.
 
-**What works without any keys:** uploading, reading and screening invoices
-against the live contracts, so you can see the fraud block. Invoices are then
-read from the PDF's own text. Add an OpenAI key as `LLM_API_KEY` to have a
-vision model read the page as well, and to switch on autopilot and the copilot. An
-upload then makes at least two paid requests, and a copilot question up to six.
-
-**Scans and photos** have no text to read. Install
-[Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html) for them.
-With only an AI key the model reads the page, but in our tests it misread the
-56-character address. Its checksum gives that away, so the invoice is blocked.
-
-**Approving and paying needs signing keys.** Ours are not in the repo. To get
-your own contracts, wallets and test USDC in one go, with Rust and the
-[Stellar CLI](https://developers.stellar.org/docs/tools/cli) installed:
+The same check from a second terminal, with assertions:
 
 ```bash
-pnpm chain:deploy -- --fresh    # your own set of contracts on testnet
+pnpm -F @payeeproof/api demo:block
+```
+
+### 2. Make payments too (your own test wallets)
+
+Our signing keys are not in the repo. These commands create your own contracts,
+wallets and test USDC on testnet, in about five minutes. You also need
+[Rust](https://rustup.rs), the
+[Stellar CLI](https://developers.stellar.org/docs/tools/cli) and `jq`.
+
+```bash
+pnpm install
+pnpm chain:deploy -- --fresh    # your own set of contracts
 pnpm chain:seed                 # wallets, test USDC, the demo supplier; fills in .env
+pnpm demo
 ```
 
-> If ports 5432 or 6379 are already in use on your machine, `pnpm demo` picks
-> the next free ports and writes them into `.env` for you. If 3000 is taken, the
-> web app moves too: the banner at the end shows its address.
+Now **Run demo** goes all the way: the supplier signs a new address, the buyer
+approves it, and the invoice is paid. `pnpm -F @payeeproof/api demo:full` does the
+same in the terminal and prints every transaction hash.
 
-**Just want to look at the web app?** It also runs alone on sample data, with no
-Docker, keys or chain: see [`frontend/README.md`](frontend/README.md).
+### 3. Run the tests
 
-The same story from the terminal:
+No Docker, keys or network needed:
 
 ```bash
-pnpm -F @payeeproof/api demo:full      # the whole story, printing every tx hash
-pnpm -F @payeeproof/api demo:block     # just the block, with assertions
-pnpm -F @payeeproof/api smoke          # every route in the API contract
-pnpm test                              # the full test suite
+pnpm install
+cp .env.example .env                     # skip this if you already have a .env
+pnpm -F @payeeproof/api db:generate
+pnpm typecheck && pnpm test              # 160 tests; one is skipped without Postgres and Redis
+
+cd backend/contracts && cargo test --workspace                 # 68 tests
+cd po-range-verifier && cargo test                             # 5 tests
 ```
 
-`demo:full` runs against the live testnet contracts and needs the signing keys:
-upload, approve, pay, upload the tampered copy, watch it refused at both approve
-and pay, move the payout address with an ML-DSA-65 signature and the buyer's
-approval, then reconcile. It uses a fresh invoice number each run, so it is
-repeatable — reusing one is correctly rejected as a duplicate.
+### Good to know
 
-### Environment variables
-
-Documented in [`.env.example`](.env.example), committed with testnet values
-only. No mainnet key, no customer data. The groups are: network and RPC URLs,
-contract IDs (normally read from `backend/contracts/deployments/testnet.json`), the
-three signing keys (`PLATFORM_SECRET_KEY` administers the contracts,
-`BUYER_SECRET_KEY` approves and pays, `AGENT_SECRET_KEY` is the demo's AI agent),
-Postgres/Redis URLs, optional LLM credentials, agent payment settings, and the
-demo identities.
-
-The signing keys are **testnet** accounts funded by friendbot. They never hold
-real value. No `S...` key, no API key and no ML-DSA seed is ever read by
-a frontend.
+- **Just the web app:** it also runs alone on sample data. See
+  [`frontend/README.md`](frontend/README.md).
+- **Settings** are listed in [`.env.example`](.env.example), with testnet values only.
+  Contract IDs come from
+  [`testnet.json`](backend/contracts/deployments/testnet.json).
+- **OpenAI key (optional):** `LLM_API_KEY` adds a vision model that reads the page, and
+  switches on autopilot and the copilot. Each upload then makes at least two paid
+  requests. Without it, invoices are read from the PDF's own text.
+- **Scans and photos** need
+  [Tesseract](https://tesseract-ocr.github.io/tessdoc/Installation.html).
+- **Busy ports:** if 5432, 6379 or 3000 is taken, the demo picks the next free one and
+  prints the address.
 
 ## Verify it on-chain
 
-Every contract below is deployed and live on Stellar testnet. This set is from
-29 December, when we added `reactivate_supplier`.
+The live contracts on Stellar testnet, deployed on 29 December 2026:
 
 | Contract | Testnet ID |
 |---|---|
-| `supplier_registry` | `CADXQ3MZVHMXQPLH7N35UCU5KNCFI4HP2YNSC54E7LWXDT7O2FAODXYI` |
-| `invoice_registry` | `CDOGKSIGGELFU4KMP65TER33ZQNKMTCONCKNQF64LMQ72I3NHZR5SMXC` |
-| `payment_policy` | `CBQTY35PYDBBC4YHYWBMWLCQFRAKUN7FFSODV72TGOAQANCIKVINTOAP` |
-| `settlement` | `CBAWZH7JEUXGGFTGK7USOVPK22AMTC46SGLP3GU7P2FB5DNLSGAUD3ZW` |
-| `po_range_verifier` | `CB4TNS2354AK76FEIGXV5P74EDKIXHX5UMBXVTJISPKJ77A5TOHR47KO` |
-| `oracle_adapter` | `CDC2SBKIXTTSN4QTVXH24RA2N6UBQLJLTO5Z3IZYKRTUMFASFO33PVVK` |
-| `treasury_adapter` | `CBXYRP7VU4HLCYYPGY3QIQVV26HREAAWF622WE4SGFBG4CTQ2CH3G5AA` |
-| `confidential_token` | `CAHUGEHHRPIGGUQDLKHHBQVNFMZOZ75E4MMPQAUOIDBCARSPC4YDX7JJ` |
-| `confidential_verifier` | `CBZ53AO75K7VMYDLMPVUXQG7JFZ4PYY77P5DV6WEUPFTSADVZV2F4PBL` |
-| `confidential_auditor` | `CDNJYGMBKG6F5Q2O36DPPQVSOY6COVLQAVI7K33ENYPL4BZMMXFDEZ5V` |
-| `confidential_settlement` | `CDKLMDHRU6LW4JUP33CS2S6ARAOJSJQDGRTINLDV36UYYA2HZZTG2A7P` |
+| `supplier_registry` | [`CADXQ3MZVHMXQPLH7N35UCU5KNCFI4HP2YNSC54E7LWXDT7O2FAODXYI`](https://stellar.expert/explorer/testnet/contract/CADXQ3MZVHMXQPLH7N35UCU5KNCFI4HP2YNSC54E7LWXDT7O2FAODXYI) |
+| `invoice_registry` | [`CDOGKSIGGELFU4KMP65TER33ZQNKMTCONCKNQF64LMQ72I3NHZR5SMXC`](https://stellar.expert/explorer/testnet/contract/CDOGKSIGGELFU4KMP65TER33ZQNKMTCONCKNQF64LMQ72I3NHZR5SMXC) |
+| `payment_policy` | [`CBQTY35PYDBBC4YHYWBMWLCQFRAKUN7FFSODV72TGOAQANCIKVINTOAP`](https://stellar.expert/explorer/testnet/contract/CBQTY35PYDBBC4YHYWBMWLCQFRAKUN7FFSODV72TGOAQANCIKVINTOAP) |
+| `settlement` | [`CBAWZH7JEUXGGFTGK7USOVPK22AMTC46SGLP3GU7P2FB5DNLSGAUD3ZW`](https://stellar.expert/explorer/testnet/contract/CBAWZH7JEUXGGFTGK7USOVPK22AMTC46SGLP3GU7P2FB5DNLSGAUD3ZW) |
 
-The transactions that matter, newest first. Full logs:
-[`backend/contracts/deployments/txs.md`](backend/contracts/deployments/txs.md) (chain) and
-[`backend/TXS.md`](backend/TXS.md) (services).
+<details>
+<summary>The other contracts</summary>
 
-From the four-invoice autopilot demo on 1 January 2027 (the second invoice is the
-tampered one, so it has no payment):
+| Contract | Testnet ID |
+|---|---|
+| `po_range_verifier` | [`CB4TNS2354AK76FEIGXV5P74EDKIXHX5UMBXVTJISPKJ77A5TOHR47KO`](https://stellar.expert/explorer/testnet/contract/CB4TNS2354AK76FEIGXV5P74EDKIXHX5UMBXVTJISPKJ77A5TOHR47KO) |
+| `oracle_adapter` | [`CDC2SBKIXTTSN4QTVXH24RA2N6UBQLJLTO5Z3IZYKRTUMFASFO33PVVK`](https://stellar.expert/explorer/testnet/contract/CDC2SBKIXTTSN4QTVXH24RA2N6UBQLJLTO5Z3IZYKRTUMFASFO33PVVK) |
+| `treasury_adapter` | [`CBXYRP7VU4HLCYYPGY3QIQVV26HREAAWF622WE4SGFBG4CTQ2CH3G5AA`](https://stellar.expert/explorer/testnet/contract/CBXYRP7VU4HLCYYPGY3QIQVV26HREAAWF622WE4SGFBG4CTQ2CH3G5AA) |
+| `confidential_token` | [`CAHUGEHHRPIGGUQDLKHHBQVNFMZOZ75E4MMPQAUOIDBCARSPC4YDX7JJ`](https://stellar.expert/explorer/testnet/contract/CAHUGEHHRPIGGUQDLKHHBQVNFMZOZ75E4MMPQAUOIDBCARSPC4YDX7JJ) |
+| `confidential_verifier` | [`CBZ53AO75K7VMYDLMPVUXQG7JFZ4PYY77P5DV6WEUPFTSADVZV2F4PBL`](https://stellar.expert/explorer/testnet/contract/CBZ53AO75K7VMYDLMPVUXQG7JFZ4PYY77P5DV6WEUPFTSADVZV2F4PBL) |
+| `confidential_auditor` | [`CDNJYGMBKG6F5Q2O36DPPQVSOY6COVLQAVI7K33ENYPL4BZMMXFDEZ5V`](https://stellar.expert/explorer/testnet/contract/CDNJYGMBKG6F5Q2O36DPPQVSOY6COVLQAVI7K33ENYPL4BZMMXFDEZ5V) |
+| `confidential_settlement` | [`CDKLMDHRU6LW4JUP33CS2S6ARAOJSJQDGRTINLDV36UYYA2HZZTG2A7P`](https://stellar.expert/explorer/testnet/contract/CDKLMDHRU6LW4JUP33CS2S6ARAOJSJQDGRTINLDV36UYYA2HZZTG2A7P) |
+
+</details>
+
+**Protecting the address**
 
 | What | Transaction |
 |---|---|
-| **Invoice 1: 5.00 USDC approved, then paid** | [`55caab44…`](https://stellar.expert/explorer/testnet/tx/55caab44b4e92d684921e21e2a0f5d1b83f56be732f8d9899e515ea0d7129cc8), [`677b125f…`](https://stellar.expert/explorer/testnet/tx/677b125fd225fe141dfefa14876dbbe432ef1883fb8337cd8949a6d1835ca082) |
-| **Invoice 3: USDC swapped for EURC, then 4.60 EURC paid** | [`1d26b022…`](https://stellar.expert/explorer/testnet/tx/1d26b022c04fd7f680f0077b54b1445708bc9cbee90dbc599edc266e56ee0ee2), [`ed93c71b…`](https://stellar.expert/explorer/testnet/tx/ed93c71b9d16dfe6200a0207be24c827e11868167f46f60ea38baeb9129010b5) |
-| **Invoice 4: USDC arrives from Ethereum Sepolia through CCTP** | [`34091d42…`](https://stellar.expert/explorer/testnet/tx/34091d42974d319ab0f848365b4c8e8cb01dc81ab004346dd23ccace3c9db91e) |
-| It is exchanged for the test USDC invoices settle in, then 3.00 USDC paid | [`ee125353…`](https://stellar.expert/explorer/testnet/tx/ee12535373375a503d36a837841f4a6723a522f025b1652916dc66215cd93e98), [`d3960e4b…`](https://stellar.expert/explorer/testnet/tx/d3960e4bb0170d0676315a8a6fde4bb0f4ff0474152ab216018ad7e02f455035) |
+| Supplier signs a new payout address with ML-DSA-65, and the contract verifies it | [`60059491…`](https://stellar.expert/explorer/testnet/tx/600594911ed17b35cb2a93759c2f0cb1377e677459ff14f61df7d047129148c0) |
+| Buyer accepts that address, and only now does it count | [`47c7d2ae…`](https://stellar.expert/explorer/testnet/tx/47c7d2ae7d8d99fa686a0f72e62889038b86e2f5f2b40cf08ca6976b6f817f50) |
+| `payment_policy` refuses an invoice with a swapped address, `BENEFICIARY_MISMATCH` ¹ | [`d82ffabd…`](https://stellar.expert/explorer/testnet/tx/d82ffabd576a1194270de99aa5c456a662e224e0fa53404e0cfbfdf8b74a119f) |
 
-From 29 December, with the same contracts:
+**Paying, from the four-invoice demo on 1 January 2027** (the second invoice is the
+tampered one, so it has no payment)
 
 | What | Transaction |
 |---|---|
-| **Invoice approved by this API, `payment_policy.evaluate`** | [`af24eaa3…`](https://stellar.expert/explorer/testnet/tx/af24eaa3eacc88682996a87ef9558c6924b4aaa487c92d4bf2ef92efd7e2271b) |
-| **5,000 USDC paid by this API from the buyer's wallet, `settlement.execute_payment`** | [`67bd1fff…`](https://stellar.expert/explorer/testnet/tx/67bd1fffe644f2f52bb586921a2502d47f6ad12f48b12c06afdbdbc77e68e0ae) |
-| **New payout address, signed with ML-DSA-65 from TypeScript** | [`60059491…`](https://stellar.expert/explorer/testnet/tx/600594911ed17b35cb2a93759c2f0cb1377e677459ff14f61df7d047129148c0) |
-| The buyer accepts that address, and only now does it count | [`47c7d2ae…`](https://stellar.expert/explorer/testnet/tx/47c7d2ae7d8d99fa686a0f72e62889038b86e2f5f2b40cf08ca6976b6f817f50) |
-| Supplier suspended, then reactivated | [`df9b71ca…`](https://stellar.expert/explorer/testnet/tx/df9b71cae765975910a91f0cac7077cc44bcc29de27f7f099486a473872cc959), [`f10c9b58…`](https://stellar.expert/explorer/testnet/tx/f10c9b58b014716d2efe6310197bab7b9af7e774feb7b12a2c4151ee7e3e4017) |
+| Invoice 1: 5.00 USDC approved, then paid | [`55caab44…`](https://stellar.expert/explorer/testnet/tx/55caab44b4e92d684921e21e2a0f5d1b83f56be732f8d9899e515ea0d7129cc8), [`677b125f…`](https://stellar.expert/explorer/testnet/tx/677b125fd225fe141dfefa14876dbbe432ef1883fb8337cd8949a6d1835ca082) |
+| Invoice 3: USDC swapped for EURC, then 4.60 EURC paid | [`1d26b022…`](https://stellar.expert/explorer/testnet/tx/1d26b022c04fd7f680f0077b54b1445708bc9cbee90dbc599edc266e56ee0ee2), [`ed93c71b…`](https://stellar.expert/explorer/testnet/tx/ed93c71b9d16dfe6200a0207be24c827e11868167f46f60ea38baeb9129010b5) |
+| Invoice 4: USDC arrives from Ethereum Sepolia through CCTP | [`34091d42…`](https://stellar.expert/explorer/testnet/tx/34091d42974d319ab0f848365b4c8e8cb01dc81ab004346dd23ccace3c9db91e) |
+| It is exchanged for the test USDC our invoices settle in, then 3.00 USDC paid | [`ee125353…`](https://stellar.expert/explorer/testnet/tx/ee12535373375a503d36a837841f4a6723a522f025b1652916dc66215cd93e98), [`d3960e4b…`](https://stellar.expert/explorer/testnet/tx/d3960e4bb0170d0676315a8a6fde4bb0f4ff0474152ab216018ad7e02f455035) |
+
+**Everything else**
+
+| What | Transaction |
+|---|---|
 | An AI agent pays 0.01 USDC for a supplier check | [`ab9c3f22…`](https://stellar.expert/explorer/testnet/tx/ab9c3f22f2415bd798a47b68fce0049304be7af873d572afc6a8696bf9f268c7) |
 | Idle XLM lent to Blend through `treasury_adapter` | [`053dfc9f…`](https://stellar.expert/explorer/testnet/tx/053dfc9f524497faaf1ba9a978d27f2a66018588b69db42bc550dde3c3c35a8b) |
+| A payment with a hidden amount, on our earlier confidential contracts | [`09e309f8…`](https://stellar.expert/explorer/testnet/tx/09e309f88469a95e686ad6398a7e57bf674d8511fe542aad8190c4f18c001849) |
+| The UltraHonk verifier refuses a proof with one byte changed, so this one failed on purpose | [`20a4faf3…`](https://stellar.expert/explorer/testnet/tx/20a4faf397a8fc5555c3c8154d3d3389c9e6a2ab005bfa478e1ba8e65f4ddae5) |
 
-These are from the set before it, with the same code for these functions:
+¹ This ran on our earlier copy of `payment_policy`, `CAGVKWP6…SB2C`. It has the same
+code hash as the live one, `e81cc191…1886`. The app normally checks with a free
+simulation first, so a refusal leaves no transaction behind.
 
-| What | Transaction |
-|---|---|
-| **Payout address change signed with ML-DSA-65, verified on-chain** | [`d39d4f09…`](https://stellar.expert/explorer/testnet/tx/d39d4f09fda46084844532e3fa12ac1ccc125d44756b3940654283523439c890) |
-| **The same change, signed from TypeScript by this API** | [`da6f8895…`](https://stellar.expert/explorer/testnet/tx/da6f889587c6e4db745c2a418fcaf64f499ab9d2c4830927c1caf747ff83b247) |
-| **Invoice approved by this API — `payment_policy.evaluate`** | [`e004f066…`](https://stellar.expert/explorer/testnet/tx/e004f066b55d7d1ee9290916893ec968cd5270d2dbe296f94d943d6a2a27f1dd) |
-| **5,000.00 USDC settled by this API — `settlement.execute_payment`** | [`b1fad096…`](https://stellar.expert/explorer/testnet/tx/b1fad09616e1be990cd2bf6d48f346035b912ce787ee105239dfde8d9fb154de) |
-| Buyer approves the payout address change | [`0439c448…`](https://stellar.expert/explorer/testnet/tx/0439c44892cc6a1dd415ab47592ebd3800785091099078a152a60e23343d87ea) |
-| **Policy refuses the tampered invoice, `BENEFICIARY_MISMATCH`** | [`dcf9f31b…`](https://stellar.expert/explorer/testnet/tx/dcf9f31bf3c4f982e6f9d9faae916ab339b8a94656b2eae5177314e5c3d456e3) |
-| Policy allows the clean $5,000 invoice | [`2579f29c…`](https://stellar.expert/explorer/testnet/tx/2579f29c06ed7cf4f872b186c52182e164ca35f4f33c4e9930837be0e7415675) |
-| **Tampered invoice refused at settlement, `payment_blocked`** | [`d82ffabd…`](https://stellar.expert/explorer/testnet/tx/d82ffabd576a1194270de99aa5c456a662e224e0fa53404e0cfbfdf8b74a119f) |
-| Clean invoice paid, `payment_settled` | [`0eecee57…`](https://stellar.expert/explorer/testnet/tx/0eecee57daf4cc7b14400c081d476826e0b8caf3984005e55b0f0eb91e711000) |
-| Confidential payment — amount hidden on-chain | [`09e309f8…`](https://stellar.expert/explorer/testnet/tx/09e309f88469a95e686ad6398a7e57bf674d8511fe542aad8190c4f18c001849) |
-| ZK verifier refuses the same proof with one byte changed | [`20a4faf3…`](https://stellar.expert/explorer/testnet/tx/20a4faf397a8fc5555c3c8154d3d3389c9e6a2ab005bfa478e1ba8e65f4ddae5) |
-
-## Autopilot: the AI can say no, never yes
-
-A payment needs three separate answers, and each can only narrow the one before:
-
-```
-pay  =  the buyer's signed mandate allows it
-        and the fraud rules allow it
-        and the AI reviewer does not object
-```
-
-- **The mandate** is a limit per supplier: how much, in which currencies, until
-  when. The buyer signs it with the Stellar key that holds the money, and the
-  signature is checked at the moment of paying. Someone who edits the limit in the
-  database breaks the signature, and autopilot stops.
-- **The AI reviewer** sees the page and the supplier's history, but is never told
-  whether the rules passed. It picks from a fixed list of concerns, and any concern
-  that is arithmetic is checked against the numbers before it counts.
-- **If the model can't be reached, autopilot holds the invoice** for a person.
-
-[`decision.ts`](backend/api/src/services/decision.ts) holds only this logic, and
-[its test](backend/api/test/decision.test.ts) tries every combination to show that
-switching the AI on never adds a payment.
+Full logs: [`txs.md`](backend/contracts/deployments/txs.md) for the contracts and
+[`TXS.md`](backend/TXS.md) for the services.
 
 ## How it works
 
@@ -220,86 +212,68 @@ switching the AI on never adds a payment.
   └─────────────┘
 ```
 
-**The guard worth understanding.** A supplier record being valid at screening
-time does not mean it is still valid at payment time. The verdict binds the
-exact registry state the decision was made against, so settlement can refuse to
-execute on a stale "safe" verdict after the supplier's payout destination
-changed. That closes a time-of-check/time-of-use gap that a naive
-"screen, then pay" pipeline leaves wide open.
+**Why it checks twice.** A supplier can be fine when an invoice is approved and
+changed by the time it is paid. Each approval stores a hash of the supplier record and
+the policy. `settlement` compares both again before it pays, and refuses with
+`VERDICT_STALE` if either moved.
 
-**Why the block is visible as a failed simulation.** Returning `Err` from a
-Soroban function rolls back the whole invocation, including any event it
-published. So the observable artefact of an on-chain refusal is a failing
-`simulateTransaction` carrying `Error(Contract, #12)`. That costs no fee, is
-instant, and is exactly what the API surfaces. It is a design decision, not a
-gap.
+**Why Stellar.** Protocol 30 can verify ML-DSA-65 inside a contract, so the rule
+doesn't depend on our server. Path payments swap and deliver euros in one atomic
+operation. CCTP brings USDC in from other chains.
 
-## What's finished and what isn't
-
-- ✅ **ML-DSA-65 supplier authorization, verified on-chain.** 87-byte message,
-  3,309-byte signature, 25-byte domain-separation context, signed from both
-  Rust and TypeScript against shared test vectors.
-- ✅ **AI invoice extraction with a vision model.** The page is rendered and
-  read by an OpenAI model through Mastra, with the PDF text layer supplied
-  alongside it. The text layer decides the *spelling* of the payout address, 56
-  characters that nobody can check by eye, while the model decides *which*
-  address is the payment destination. An address that fails Stellar's checksum is
-  dropped, so a misread one is never paid. A disagreement between them lowers
-  confidence and is recorded.
-- ✅ **Fraud screening, all seven finding codes**, screened against live chain
-  state.
-- ✅ **The block**: a tampered invoice is refused off-chain and on-chain.
-- ✅ **Stale-verdict (TOCTOU) guard**, with a recorded refusal transaction.
-- ✅ **Suppliers registered, suspended and reactivated on-chain** from the API.
-  Every change re-screens the supplier's unpaid invoices.
-- ✅ **Treasury**: idle XLM earns interest in Blend's testnet pool. XLM, because
-  that pool does not take our test USDC.
-- ✅ **Reconciliation and a verifiable audit trail** — every row with a
-  transaction hash links to the explorer.
-- ✅ **Autopilot**, with the mandate signed by the buyer and an AI reviewer that can
-  only stop a payment. Needs an OpenAI key. Without one it holds every invoice.
-- ✅ **Invoices by email**: watches one inbox over IMAP and records whether the
-  sender's DKIM signature checks out. That authorises nothing by itself.
-- ✅ **Paying in EURC**, with an atomic path payment that fixes what the supplier
-  receives. The EURC and its market on testnet are ours, set up by `setup:eurc`.
-- ✅ **CCTP from Ethereum Sepolia or Base Sepolia**: burn, attestation and mint on
-  Stellar. What arrives is Circle's USDC, so it is exchanged for the test USDC our
-  invoices settle in. Needs your own funded `EVM_PRIVATE_KEY`.
-- ✅ **Copilot**: answers from read-only tools and lists the ones it used. Needs an
-  OpenAI key.
-- ✅ **Web app**: suppliers, invoices, approvals, treasury, agent payments,
-  reconciliation and audit trail, all reading the live API and testnet.
-- ⚠️ **Approving with a passkey**: the web app has the passkey wallet code, but
-  the API has no routes for browser-signed transactions yet. In the demo the
-  server signs with the buyer's testnet key, and the app says "demo key" wherever
-  that happens.
-- ⚠️ **Confidential payments**: amounts are hidden from the ledger; **sender
-  and recipient addresses stay public by design**, for compliance. This
-  release's verifier accepts the **non-zero-knowledge** UltraHonk form, so we
-  do **not** claim witness hiding. The TypeScript SDK is unaudited. Testnet
-  only. The contracts are live and the payment above is real, but the app does
-  not send private payments yet and says so instead of paying in public.
-- ⚠️ **Oracle**: a SEP-40 adapter. Pyth Pro is swappable behind the same
-  interface but needs a subscription key we do not have.
-- ⚠️ **Agent payments**: MPP charge mode is implemented and was settled on
-  testnet (tx `e52cbf27…`, ledger 6,499,828). x402 is **not** implemented and
-  is no longer advertised: it needs a facilitator key we do not have, and
-  `@x402/*` requires `mppx >=0.17` while `@stellar/mpp` is built against
-  `^0.6`, so the two cannot share a process.
-- ❌ **Not built**: multi-tenant auth, mainnet deployment, audited key custody.
-
-Key custody in the demo is a demo affordance, not a design claim. The server
-holds the demo supplier's ML-DSA seed and the buyer's wallet key, so the whole
-flow can be watched from one place. A real supplier and a real buyer hold their
-own.
-
-## Layout
+## Autopilot: the AI can say no, never yes
 
 ```
-backend/        contracts, API, worker, prover and shared packages (backend/README.md)
-frontend/       the web app, Next.js (frontend/README.md)
-Docs/           00-CONTRACT.md: what the three parts agreed on
+pay  =  the buyer's signed limit allows it
+        and the fraud rules allow it
+        and the AI reviewer does not object
 ```
+
+- **The limit** sets how much, in which currencies and until when, for each supplier.
+  It is signed with the Stellar key that holds the money, and the signature is checked
+  at the moment of paying. Edit the limit in the database and autopilot stops.
+- **The AI reviewer** looks for things rules can't see, such as a pasted-in box or an
+  unusual amount. It picks from a fixed list, and its arithmetic is checked in code.
+- **If the AI can't be reached**, the invoice waits for a person.
+
+[`decision.ts`](backend/api/src/services/decision.ts) holds only this logic.
+[Its test](backend/api/test/decision.test.ts) runs 720 combinations and shows that
+switching the AI on never adds a payment.
+
+## Ready for mainnet?
+
+What it depends on is already live on Stellar mainnet:
+
+- **Protocol 30**, which lets a contract verify ML-DSA-65
+- **Circle's USDC**, and [CCTP](https://stellar.org/blog/foundation-news/circle-cctp-is-live-on-stellar)
+  to bring it in from other chains. `settlement.set_token` chooses which token pays
+  each currency, so moving from our test USDC to Circle's is a setting, not new code.
+
+Approving and paying one invoice cost about 0.07 XLM in network fees on testnet
+([approval](https://stellar.expert/explorer/testnet/tx/55caab44b4e92d684921e21e2a0f5d1b83f56be732f8d9899e515ea0d7129cc8),
+[payment](https://stellar.expert/explorer/testnet/tx/677b125fd225fe141dfefa14876dbbe432ef1883fb8337cd8949a6d1835ca082)).
+Before real money, it needs an independent audit, the fixes listed in our
+[security review](Docs/SECURITY-REVIEW.md), each side signing with its own wallet, and
+a login for the API.
+
+## Notes
+
+- Testnet only, with our own test USDC and EURC.
+- The demo server signs with the buyer's and supplier's test keys, and the API has no
+  login. Approving with a passkey is not connected yet.
+- Autopilot and the copilot need an OpenAI key. CCTP needs a funded `EVM_PRIVATE_KEY`.
+- Confidential payments work in the contracts only. They hide the amount, not the
+  addresses, and we make no zero-knowledge claim for the verifier.
+- Agent payments use MPP, not x402.
+
+## Where things are
+
+| Folder | What is there |
+|---|---|
+| [`backend/`](backend/README.md) | contracts, API, worker, prover and shared packages |
+| [`frontend/`](frontend/README.md) | the web app (Next.js) |
+| [`Docs/`](Docs/00-CONTRACT.md) | the interfaces between the parts: functions, byte formats, API and error codes |
+| [`AGENTS.md`](AGENTS.md) | the same run steps for coding agents, and more demos |
 
 ## Licence
 
