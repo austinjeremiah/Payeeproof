@@ -28,8 +28,30 @@ NORTHWIND="Northwind Components Ltd"
 ORBITAL="Orbital Dynamics GmbH"
 
 env_of() { grep -E "^$1=" "$ROOT/.env" 2>/dev/null | cut -d= -f2- | tr -d '"'"'"' '; }
-NW_DEST=${NW_DEST:-GB74GYKRVFTUQHZ4EHELX37CVEE2SJ6GIOS2G3KF75CBESEPDK3E4ZG5}
-OD_DEST=${OD_DEST:-GDF5RNSAH6EH6MGP5CZHIFQ525B3EOQMPEJYVN2ORB6ZIOBJJT66STZ2}
+# Ask the running API where each supplier is actually registered to be paid.
+#
+# These used to be written here. A registry address is the one thing in this
+# demo that is supposed to be able to change — that is the whole point of it —
+# and when a re-seed moved one, every "clean" invoice this script wrote was
+# paying an address the registry had never heard of. The demo then blocked its
+# own control invoice and looked broken while working perfectly.
+API=${API:-http://localhost:3001}
+dest_of() {
+  curl -s --max-time 10 "$API/api/v1/suppliers" | node -e '
+    let b = ""; process.stdin.on("data", (d) => (b += d)).on("end", () => {
+      const items = JSON.parse(b).data.items;
+      const hit = items.find((s) => s.legalName.toLowerCase().includes(process.argv[1].toLowerCase()));
+      if (!hit) process.exit(1);
+      process.stdout.write(hit.payoutDestination);
+    });
+  ' "$1"
+}
+NW_DEST=${NW_DEST:-$(dest_of Northwind)}
+OD_DEST=${OD_DEST:-$(dest_of Orbital)}
+if [ -z "$NW_DEST" ] || [ -z "$OD_DEST" ]; then
+  printf '\033[31m✗ could not read the registry from %s — is the API running?\033[0m\n' "$API" >&2
+  exit 1
+fi
 ATTACKER=${ATTACKER:-$(env_of DEMO_ATTACKER_DESTINATION)}
 ATTACKER=${ATTACKER:-GB6JBESSNWES4HL3BHJUCBJWKDQ2BZJHCGHEKKXMEQUYUTIHYLXHADX2}
 
