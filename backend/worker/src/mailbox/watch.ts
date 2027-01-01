@@ -1,4 +1,5 @@
 import { prisma } from '@payeeproof/api/src/db.js';
+import { redis } from '@payeeproof/api/src/queue.js';
 import { ingestInvoice } from '@payeeproof/api/src/services/intake.js';
 import { publish } from '@payeeproof/api/src/stream.js';
 import { ImapFlow } from 'imapflow';
@@ -27,6 +28,11 @@ const WANTED = /\.(pdf|png|jpe?g|webp|tiff?)$/i;
 const MAX_BYTES = 15 * 1024 * 1024;
 
 const POLL_MS = Number(process.env.INBOX_POLL_MS ?? 8000);
+
+/** The lease that makes one process, and only one, the reader of this inbox. */
+const LOCK_KEY = 'payeeproof:mailbox:watcher';
+const LOCK_ID = `${process.pid}-${Math.random().toString(36).slice(2, 10)}`;
+const LOCK_MS = POLL_MS * 3;
 
 export const mailboxConfigured = () =>
   Boolean(process.env.INBOX_EMAIL && process.env.INBOX_APP_PASSWORD);
@@ -164,9 +170,40 @@ export function startMailbox(): () => void {
   const watchingSince = new Date();
   let stopped = false;
   let timer: ReturnType<typeof setTimeout>;
+  let yielded = false;
 
   const tick = async () => {
     if (stopped) return;
+
+    // Only one process may read this inbox.
+    //
+    // Two workers is an ordinary accident: one from `pnpm dev` at the root,
+    // one from `pnpm dev` in this package, and nothing complains because both
+    // start perfectly. They then both see the same message, both ingest it,
+    // and every invoice exists twice with two of every event behind it. On a
+    // screen that narrates the pipeline this reads as a rendering bug, and
+    // the one place it is not is the mailbox.
+    //
+    // A short lease rather than a flag: the holder renews it each tick, and
+    // if that process dies the lease simply expires and the other takes over.
+    const mine = await redis
+      .set(LOCK_KEY, LOCK_ID, 'PX', LOCK_MS, 'NX')
+      .catch(() => null);
+    if (!mine) {
+      const held = await redis.get(LOCK_KEY).catch(() => null);
+      if (held !== LOCK_ID) {
+        if (!yielded) {
+          yielded = true;
+          console.log('[mailbox] another process is already watching this inbox; standing by');
+        }
+        timer = setTimeout(() => void tick(), POLL_MS);
+        return;
+      }
+      // Ours from the last tick. Renew it and carry on.
+      await redis.pexpire(LOCK_KEY, LOCK_MS).catch(() => {});
+    }
+    yielded = false;
+
     const imap = client();
     try {
       await imap.connect();
@@ -212,5 +249,12 @@ export function startMailbox(): () => void {
   return () => {
     stopped = true;
     clearTimeout(timer);
+    // Hand the inbox back now rather than making the next process wait out
+    // the lease. Only if it is still ours: a lease that expired and was taken
+    // by somebody else is not ours to delete.
+    void redis
+      .get(LOCK_KEY)
+      .then((held) => (held === LOCK_ID ? redis.del(LOCK_KEY) : null))
+      .catch(() => {});
   };
 }
