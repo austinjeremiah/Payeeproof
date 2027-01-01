@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef } from 'react';
 import { Icon, Mono, TxLink } from '@/components/ui';
+import { useLive } from '@/lib/query-context';
 import { useEventStream, type LiveEvent } from '@/hooks/stream';
 import { narrate, secondsBetween, type Beat, type Tone } from '@/lib/narrate';
 import { T } from '@/lib/theme';
@@ -80,6 +81,7 @@ function Row({ beat, at, gap, last }: { beat: Beat; at: string; gap: number | nu
 
 export function AgentStory({ invoiceId, max = 40 }: { invoiceId?: string; max?: number }) {
   const { events, connected } = useEventStream();
+  const live = useLive();
   const endRef = useRef<HTMLDivElement>(null);
 
   const beats = useMemo(() => {
@@ -96,9 +98,11 @@ export function AgentStory({ invoiceId, max = 40 }: { invoiceId?: string; max?: 
     return out.slice(-max);
   }, [events, invoiceId, max]);
 
+  // Follow new steps as they arrive. Not when there are none yet, and never in
+  // the home page preview, where this would scroll the whole page down to it.
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  }, [beats.length]);
+    if (live && beats.length > 0) endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, [live, beats.length]);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: 0 }}>
