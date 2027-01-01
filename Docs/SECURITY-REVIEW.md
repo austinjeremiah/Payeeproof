@@ -5,7 +5,7 @@ using this with real money.
 
 **Result:** we found no way to send a payment to an address the supplier did not sign
 for. We found 3 medium and 5 low issues. None needs the testnet contracts to be redeployed; all
-mediums should be fixed before mainnet.
+mediums will be fixed before mainnet. See the [fix plan](#fix-plan).
 
 **What was reviewed:** every line of our eight contracts in
 [`backend/contracts`](../backend/contracts). Not reviewed: OpenZeppelin's confidential
@@ -65,6 +65,22 @@ stolen. *Fix:* use a multisig account, and add a two-step admin handover.
   listed 4 of 245 Rust crates, and 34 high and no critical reports for the Node packages.
   Most come through other packages, such as `axios` inside an older Stellar SDK. We did
   not check whether each one can be reached.
+
+## Fix plan
+
+We will fix these in the mainnet version of the contracts. They are not in the testnet
+contracts yet, because new contracts get new IDs and the on-chain proof in the README
+points to the current ones.
+
+| Order | Change | Where |
+|---|---|---|
+| 1 | The approval names the address and counter, and fails if they differ | `supplier_registry` |
+| 2 | The supplier signs the contract address and the real network ID | `supplier_registry`, `packages/mldsa` |
+| 3 | Multisig admin, with a two-step handover | every contract with an admin |
+| 4 | Suspending a supplier cancels the pending change, and a lost signing key can be replaced | `supplier_registry` |
+| 5 | The invoice number is stored on-chain, to catch duplicates there | `invoice_registry` |
+| 6 | Daily or monthly limits, and no zero or negative limits | `payment_policy` |
+| 7 | Login, rate limit and library updates | API |
 
 ## How it was checked
 

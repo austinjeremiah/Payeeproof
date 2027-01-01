@@ -26,7 +26,7 @@ first load can take a minute or more.
 | Who is it for? | Finance teams that pay suppliers in stablecoins | [Who it's for](#who-its-for) |
 | Is it tested? | 233 tests: 160 in TypeScript and 73 for the contracts. No keys or Docker needed | [Run the tests](#3-run-the-tests) |
 | Is it secure? | We reviewed all eight of our contracts ourselves and wrote down what we found. It has not been audited | [Security review](Docs/SECURITY-REVIEW.md) |
-| Could it run on mainnet? | Yes, after an independent audit and the fixes in our review. Protocol 30, USDC and CCTP are already live there | [Ready for mainnet?](#ready-for-mainnet) |
+| Could it run on mainnet? | It is designed for it. Protocol 30, USDC and CCTP are already live there, and the changes we need first are listed in our [fix plan](Docs/SECURITY-REVIEW.md#fix-plan) | [Ready for mainnet?](#ready-for-mainnet) |
 
 ## Who it's for
 
@@ -252,9 +252,11 @@ What it depends on is already live on Stellar mainnet:
 Approving and paying one invoice cost about 0.07 XLM in network fees on testnet
 ([approval](https://stellar.expert/explorer/testnet/tx/55caab44b4e92d684921e21e2a0f5d1b83f56be732f8d9899e515ea0d7129cc8),
 [payment](https://stellar.expert/explorer/testnet/tx/677b125fd225fe141dfefa14876dbbe432ef1883fb8337cd8949a6d1835ca082)).
-Before real money, it needs an independent audit, the fixes listed in our
-[security review](Docs/SECURITY-REVIEW.md), each side signing with its own wallet, and
-a login for the API.
+We finished our own [security review](Docs/SECURITY-REVIEW.md) of all eight contracts.
+Before launch on mainnet we will make the changes in its
+[fix plan](Docs/SECURITY-REVIEW.md#fix-plan), which include switching the supplier's
+signature from testnet to mainnet. Each side will sign with its own wallet, and an
+outside firm should audit the contracts.
 
 ## Notes
 
