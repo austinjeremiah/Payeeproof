@@ -16,29 +16,6 @@ export function Providers({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(!env.apiMock);
   const restore = useWalletStore((s) => s.restore);
   useEffect(() => { void restore(); }, [restore]);
-  useEffect(() => {
-    if (env.apiMock) {
-      void import('@/mocks/browser').then((m) => m.startMocks()).then(() => setReady(true));
-      return;
-    }
-    // Turning the mock API off does not remove the service worker it
-    // installed. The browser keeps serving from it, against a build it has
-    // never seen, and the page dies with a client-side exception that says
-    // nothing about a worker. Somebody then loses an afternoon to what looks
-    // like a broken deploy, which is why this runs whether or not the mock
-    // was ever switched on here.
-    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
-      void navigator.serviceWorker
-        .getRegistrations()
-        .then((regs) => Promise.all(regs.map((r) => r.unregister())))
-        .then((removed) => {
-          if (removed.some(Boolean)) {
-            console.info('[payeeproof] removed a stale mock service worker; reloading');
-            window.location.reload();
-          }
-        })
-        .catch(() => {});
-    }
-  }, []);
+  useEffect(() => { if (env.apiMock) void import('@/mocks/browser').then((m) => m.startMocks()).then(() => setReady(true)); }, []);
   return <QueryClientProvider client={qc}>{ready ? children : <div />}<Toaster /></QueryClientProvider>;
 }

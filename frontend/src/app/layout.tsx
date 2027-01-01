@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Doto, Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
+import { ServiceWorkerReset } from '@/components/ServiceWorkerReset';
 
 const geist = Geist({ subsets: ['latin'], variable: '--font-geist' });
 const mono = Geist_Mono({ subsets: ['latin'], variable: '--font-geist-mono', adjustFontFallback: false });
@@ -13,5 +14,5 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { width: 'device-width', initialScale: 1, themeColor: '#F4F4F3' };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  return <html lang="en" className={`${geist.variable} ${mono.variable} ${doto.variable}`}><body>{children}</body></html>;
+  return <html lang="en" className={`${geist.variable} ${mono.variable} ${doto.variable}`}><body><ServiceWorkerReset />{children}</body></html>;
 }

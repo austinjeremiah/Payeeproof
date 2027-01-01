@@ -115,16 +115,30 @@ export function narrate(e: LiveEvent): Beat | null {
           tone: registry && invoice !== registry ? 'bad' : 'good',
         });
       }
+      // What this beat says has to come from the comparison it is showing,
+      // not from the status. An invoice refused as a duplicate was refused
+      // with its payout address correct, and announcing a mismatch above two
+      // addresses a viewer can see are identical discredits the one claim
+      // this product makes.
+      const mismatch = Boolean(registry && invoice && registry !== invoice);
+      const codes = (arr(d.findings) ?? []) as Array<{ code?: string; severity?: string }>;
+      const otherBlock = codes.find(
+        (f) => f?.severity === 'BLOCK' && f.code !== 'BENEFICIARY_MISMATCH',
+      )?.code;
       return {
-        icon: blocked ? 'ban' : 'shield',
-        tone: blocked ? 'bad' : 'good',
+        icon: mismatch ? 'ban' : blocked ? 'warn' : 'shield',
+        tone: mismatch ? 'bad' : blocked ? 'wait' : 'good',
         invoiceId,
-        title: blocked
+        title: mismatch
           ? 'The payout address does not match the registry.'
-          : 'The payout address matches the registry.',
-        detail: live
-          ? 'Checked against Stellar, read live for this invoice.'
-          : 'Checked against the last known registry state.',
+          : blocked
+            ? 'The payout address matches, but this invoice cannot be paid.'
+            : 'The payout address matches the registry.',
+        detail: !mismatch && blocked && otherBlock
+          ? `Held on ${otherBlock.toLowerCase().replace(/_/g, ' ')}, not on where the money would go.`
+          : live
+            ? 'Checked against Stellar, read live for this invoice.'
+            : 'Checked against the last known registry state.',
         fields,
       };
     }
