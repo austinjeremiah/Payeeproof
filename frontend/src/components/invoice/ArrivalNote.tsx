@@ -15,8 +15,8 @@ import type { InvoiceArrival } from '@/types/api';
  * comparing the document against the registry on Stellar, exactly as it is
  * for an invoice somebody uploaded by hand.
  */
-export function ArrivalNote({ arrival }: { arrival: InvoiceArrival }) {
-  if (arrival.source !== 'email') return null;
+export function ArrivalNote({ arrival }: { arrival?: InvoiceArrival }) {
+  if (arrival?.source !== 'email') return null;
   const ok = arrival.senderVerified === true;
 
   return (

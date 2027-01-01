@@ -47,8 +47,8 @@ export interface Invoice {
   settlementTxHash: string | null; createdAt: string;
   /** What autopilot decided, or null when it never looked at this invoice. */
   autopilot: AutopilotDecision | null;
-  /** How it reached us, and what is known about who sent it. */
-  arrival: InvoiceArrival;
+  /** How it reached us, and what is known about who sent it. Missing in the sample data. */
+  arrival?: InvoiceArrival;
 }
 
 export interface InvoiceArrival {
