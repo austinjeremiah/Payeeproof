@@ -61,8 +61,8 @@ export function Overview() {
       {down ? null : invoices?.length === 0 ? <EmptyOverview /> : (
         <>
           <FanCards invoices={invoices} blockedHref={blockedHref} />
-          <LiveAgentCard order={2} height={360} />
           <SummaryStats invoices={invoices} suppliers={suppliers} summary={recon?.summary} />
+          <LiveAgentCard order={3} height={360} />
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'stretch' }}>
             <WeeklyChart invoices={invoices} />
             <div style={{ flex: '1.7 1 520px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 18 }}>

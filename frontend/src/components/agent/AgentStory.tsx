@@ -109,7 +109,7 @@ export function AgentStory({ invoiceId, max = 40 }: { invoiceId?: string; max?: 
           </span>
           <p style={{ margin: 0, fontSize: 13.5, color: T.mute }}>
             {connected
-              ? 'Waiting for something to happen. Upload an invoice and watch.'
+              ? 'Nothing is happening yet. Email an invoice in, or upload one, and it appears here.'
               : 'Connecting to the pipeline…'}
           </p>
         </div>
