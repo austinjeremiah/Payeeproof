@@ -311,6 +311,7 @@ function toSupplierDto(s: {
   supplierId: string; legalName: string; taxId: string; payoutDestination: string;
   mldsaPublicKey: string | null; status: string; metadataHash: string; nonce: bigint;
   lastChangeAt: Date | null; onChain: boolean; createdAt: Date;
+  contactEmail?: string | null; preferredCurrency?: string | null;
 }) {
   return {
     supplierId: s.supplierId,
@@ -324,5 +325,11 @@ function toSupplierDto(s: {
     lastChangeAt: s.lastChangeAt?.toISOString() ?? null,
     onChain: s.onChain,
     createdAt: s.createdAt.toISOString(),
+    // The address this supplier's invoices arrive from, and what it expects
+    // to be paid in. Neither authorises anything: the first only tells the
+    // mailbox when a sender is the one on file, the second tells the treasury
+    // which currency to go and acquire before settling.
+    contactEmail: s.contactEmail ?? null,
+    preferredCurrency: s.preferredCurrency ?? null,
   };
 }

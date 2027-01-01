@@ -13,3 +13,4 @@ uploads/
 coverage/
 backend/worker/.venv/
 public/bb/
+__pycache__/

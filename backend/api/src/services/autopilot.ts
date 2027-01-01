@@ -174,6 +174,54 @@ export async function runAutopilot(invoiceDbId: string): Promise<AutopilotResult
   const owed = inv.amountMinor ?? 0n;
   const currency = (inv.currency ?? 'USDC').toUpperCase();
 
+  // What this supplier is registered to be paid in.
+  //
+  // The settlement contract takes a token address and moves the invoice's own
+  // amount of it, so the currency an invoice is written in IS the currency it
+  // settles in — there is no third place to express a preference. That makes
+  // the registered currency a check rather than an instruction: an invoice
+  // denominated in something this supplier never asked for is either a
+  // mistake or someone re-denominating a debt, and neither should pay itself.
+  const wants = inv.supplier.preferredCurrency?.toUpperCase() ?? null;
+  if (wants && wants !== currency) {
+    const mismatch =
+      `Held for a human: ${inv.supplier.legalName} is registered to be paid in ` +
+      `${wants}, and this invoice is written in ${currency}.`;
+    await prisma.invoice.update({
+      where: { id: inv.id },
+      data: { autopilotOutcome: 'HOLD', autopilotReason: mismatch, autopilotDecidedAt: new Date() },
+    });
+    await audit(inv.id, 'autopilot', 'autopilot_held', {
+      reason: 'SETTLEMENT_CURRENCY_MISMATCH',
+      registered: wants,
+      onInvoice: currency,
+    });
+    await publish('autopilot.held', { invoiceId: inv.id, outcome: 'HOLD', summary: mismatch });
+    return {
+      ran: true,
+      decision: {
+        ...decision,
+        outcome: 'HOLD',
+        decidedBy: 'funds',
+        mayPay: false,
+        reasons: [...decision.reasons, `registered to settle in ${wants}, invoiced in ${currency}`],
+      },
+    };
+  }
+
+  // Say what is about to be acquired and why, before acquiring it. A treasury
+  // that silently buys a currency is harder to trust than one that says so.
+  const onHand = await heldByBuyer(currency).catch(() => null);
+  await publish('autopilot.funding', {
+    invoiceId: inv.id,
+    supplier: inv.supplier.legalName,
+    currency,
+    registered: wants,
+    owedMinor: owed.toString(),
+    heldMinor: onHand === null ? null : onHand.toString(),
+    shortMinor: onHand === null ? null : (onHand < owed ? (owed - onHand).toString() : '0'),
+  });
+
   // An invoice written in euros is paid in euros. If the treasury is short of
   // them it buys them, in one atomic operation, rather than refusing an
   // invoice for being denominated sensibly. The three gates have already

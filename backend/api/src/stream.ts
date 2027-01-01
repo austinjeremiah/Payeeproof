@@ -19,6 +19,7 @@ export type StreamEvent =
   | 'invoice.risk_assessed'
   | 'autopilot.evaluating'
   | 'autopilot.decided'
+  | 'autopilot.funding'
   | 'autopilot.paid'
   | 'autopilot.held'
   | 'treasury.converted'

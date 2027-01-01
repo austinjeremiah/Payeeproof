@@ -59,6 +59,37 @@ pay  ⟺  mandate_allows  ∧  rules_allow  ∧  agent_does_not_veto
 Its test sweeps every combination and asserts the agent can never cause a
 payment that would not have happened without it.
 
+## The full demo, by email
+
+Four invoices, emailed to the watched inbox in order. Nobody clicks anything
+after the mail is sent.
+
+```bash
+pnpm -F @payeeproof/api setup:suppliers   # bind each supplier to its address and currency
+pnpm -F @payeeproof/api demo:float        # 12.00 USDC on Stellar, 0 EURC
+pnpm -F @payeeproof/api demo:scenes       # writes the four PDFs
+```
+
+| # | Invoice | What it forces the agent to do |
+|---|---|---|
+| 1 | 5.00 USDC | read it, check the registry, clear three gates, pay, sweep |
+| 2 | 5.00 USDC, payout address swapped | refuse: `BENEFICIARY_MISMATCH` |
+| 3 | 4.60 EURC | buy euros it does not hold, atomically, then settle |
+| 4 | 3.00 USDC | the Stellar float is spent, so fetch dollars from Ethereum first |
+
+`demo:float` sets the buyer's Stellar balance. The platform account issues both
+assets, so it mints or retires to hit the figure and `TARGET=5000` puts it
+back. The float matters because scene 4 is only honest if the dollars really
+are somewhere else.
+
+`setup:suppliers` writes two facts that authorise nothing: the address each
+supplier invoices from, and the currency it settles in. The first lets the
+mailbox say whether a DKIM-verified sender is the one on file. The second is a
+check, not an instruction — the settlement contract moves the invoice's own
+amount of the token it is given, so an invoice denominated in anything but the
+registered currency is held for a person rather than converted behind their
+back.
+
 ## The CCTP round trip
 
 ```bash

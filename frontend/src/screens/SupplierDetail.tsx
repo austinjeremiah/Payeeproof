@@ -9,6 +9,7 @@ import { InvoicesCard } from '@/components/suppliers/InvoicesCard';
 import { KeyCard } from '@/components/suppliers/KeyCard';
 import { changeBlockedReason, setParams } from '@/components/suppliers/shared';
 import { ReactivateDialog, SuspendDialog } from '@/components/suppliers/StatusDialogs';
+import { TermsCard } from '@/components/suppliers/TermsCard';
 import { DestChangeDialog } from '@/components/signing/DestChangeDialog';
 import { Button, Card, ErrorState, PageHeader, PqBadge, Skeleton, StatusBadge, toast } from '@/components/ui';
 import { useInvoices, useSupplier } from '@/hooks/queries';
@@ -92,6 +93,9 @@ function SupplierView({ supplierId }: { supplierId: string }) {
       <div style={ROW}>
         <AddressCard supplier={supplier} onChange={change} onSuspend={() => setOpen({ kind: 'suspend' })} onReactivate={() => setOpen({ kind: 'reactivate' })} />
         <KeyCard supplier={supplier} />
+      </div>
+      <div style={ROW}>
+        <TermsCard supplier={supplier} />
       </div>
       <AutopilotCard supplier={supplier} />
       <HistoryCard supplier={supplier} />

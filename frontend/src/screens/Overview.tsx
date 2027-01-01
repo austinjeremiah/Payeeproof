@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button, ErrorState, PageHeader, Skeleton } from '@/components/ui';
 import { invoiceHref, newestFirst } from '@/components/invoices/parts';
+import { LiveAgentCard } from '@/components/agent/LiveCard';
 import { EmptyOverview } from '@/components/overview/EmptyOverview';
 import { FanCards } from '@/components/overview/FanCards';
 import { useGreeting } from '@/components/overview/hooks';
@@ -60,6 +61,7 @@ export function Overview() {
       {down ? null : invoices?.length === 0 ? <EmptyOverview /> : (
         <>
           <FanCards invoices={invoices} blockedHref={blockedHref} />
+          <LiveAgentCard order={2} height={360} />
           <SummaryStats invoices={invoices} suppliers={suppliers} summary={recon?.summary} />
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 18, alignItems: 'stretch' }}>
             <WeeklyChart invoices={invoices} />

@@ -42,11 +42,36 @@ SUPPLIERS = {
 }
 DEFAULT_SUPPLIER = "Northwind Components Ltd"
 
-LINES = [
-    ("Precision bearing assemblies, type NW-440", "200", "21.00", "4,200.00"),
-    ("Hardened steel housings, type NW-118", "40", "16.25", "650.00"),
-    ("Freight and handling", "1", "150.00", "150.00"),
+# Three lines whose shares of the total are fixed; the money on them is worked
+# out from the total the invoice is actually for.
+#
+# They used to be hard-coded at 4,200 / 650 / 150. Any invoice not for exactly
+# 5,000 was then a document whose own arithmetic did not hold, and the risk
+# analyst said so — correctly, and at the worst possible moment, by holding a
+# demo invoice for a human. An invoice has to add up.
+LINE_SHAPES = [
+    ("Precision bearing assemblies, type NW-440", 200, 0.84),
+    ("Hardened steel housings, type NW-118", 40, 0.13),
+    ("Freight and handling", 1, 0.03),
 ]
+
+
+def _money(cents):
+    """Integer cents -> '1,234.56'."""
+    return f"{cents // 100:,}.{cents % 100:02d}"
+
+
+def _lines(amount):
+    """Line items that sum to exactly `amount`, whatever `amount` is."""
+    total = int(round(float(amount.replace(",", "")) * 100))
+    rows, running = [], 0
+    for i, (desc, qty, share) in enumerate(LINE_SHAPES):
+        # The last line takes the remainder, so rounding can never lose a cent.
+        cents = total - running if i == len(LINE_SHAPES) - 1 else int(round(total * share))
+        running += cents
+        unit = cents / qty / 100
+        rows.append((desc, str(qty), f"{unit:,.2f}", _money(cents)))
+    return rows
 
 
 def render(path, number, amount, currency, beneficiary, due, supplier=DEFAULT_SUPPLIER):
@@ -112,7 +137,7 @@ def render(path, number, amount, currency, beneficiary, due, supplier=DEFAULT_SU
     y += 7
     rule(y)
 
-    for desc, qty, unit, amt in LINES:
+    for desc, qty, unit, amt in _lines(amount):
         y += 19
         text(MARGIN, y, desc, 9.5)
         text(col_qty, y, qty, 9.5, align="right")

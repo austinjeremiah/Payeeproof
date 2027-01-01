@@ -67,12 +67,23 @@ async function checkSender(raw: Buffer, from: string | null): Promise<SenderChec
     dkim = 'none'; // an unverifiable message is not a verified one
   }
 
+  // Several suppliers can invoice from one address — a shared finance mailbox,
+  // or an agent that bills for more than one client. Name them all rather than
+  // picking one and implying the message could only have come from it.
   const known = from
-    ? await prisma.supplier.findFirst({
+    ? await prisma.supplier.findMany({
         where: { contactEmail: { equals: from, mode: 'insensitive' } },
         select: { legalName: true },
+        orderBy: { legalName: 'asc' },
       })
-    : null;
+    : [];
+  const names = known.map((s) => s.legalName);
+  const onFile =
+    names.length === 0
+      ? null
+      : names.length === 1
+        ? names[0]!
+        : `${names.slice(0, -1).join(', ')} and ${names.at(-1)!}`;
 
   if (dkim === 'fail') {
     return { verified: false, note: `DKIM failed for ${from ?? 'an unknown sender'}.` };
@@ -80,10 +91,10 @@ async function checkSender(raw: Buffer, from: string | null): Promise<SenderChec
   if (dkim === 'none') {
     return { verified: false, note: `${from ?? 'The sender'} could not be verified: no DKIM signature.` };
   }
-  if (known) {
+  if (onFile) {
     return {
       verified: true,
-      note: `DKIM verified, and ${from} is the address ${known.legalName} invoices from.`,
+      note: `DKIM verified, and ${from} is the address on file for ${onFile}.`,
     };
   }
   return {

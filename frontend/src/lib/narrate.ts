@@ -225,6 +225,34 @@ export function narrate(e: LiveEvent): Beat | null {
             detail: str(d.summary),
           };
 
+    case 'autopilot.funding': {
+      const owed = money(d.owedMinor, d.currency);
+      const held = money(d.heldMinor, d.currency);
+      const short = str(d.shortMinor);
+      const registered = str(d.registered);
+      const currency = str(d.currency) ?? 'USDC';
+      const enough = short === '0' || short === null;
+      return {
+        icon: 'scale',
+        tone: 'working',
+        invoiceId,
+        title: enough
+          ? `The treasury already holds the ${currency} this invoice is owed in.`
+          : `The treasury is short of ${currency}. Going to get it.`,
+        detail: registered
+          ? `${str(d.supplier) ?? 'This supplier'} is registered to be paid in ${registered}, ` +
+            `and this invoice is written in ${currency}. They agree, so it can settle.`
+          : undefined,
+        fields: [
+          ...(owed ? [{ label: 'owed', value: owed }] : []),
+          ...(held ? [{ label: 'on hand', value: held }] : []),
+          ...(short && short !== '0'
+            ? [{ label: 'short by', value: money(short, currency)!, tone: 'wait' as const }]
+            : []),
+        ],
+      };
+    }
+
     case 'treasury.converted': {
       const bought = money(d.boughtMinor, d.boughtCurrency);
       const spent = money(d.spentMinor, d.spentCurrency);

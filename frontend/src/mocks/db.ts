@@ -105,6 +105,7 @@ export class MockDb {
     const s: Supplier = {
       supplierId, legalName: b.legalName.trim(), taxId: b.taxId.trim(), payoutDestination: b.payoutDestination,
       mldsaPublicKey, status: mldsaPublicKey ? 'ACTIVE' : 'PENDING', metadataHash: randomHex(), nonce: '0', lastChangeAt: null, onChain: Boolean(mldsaPublicKey), createdAt: new Date().toISOString(),
+      contactEmail: null, preferredCurrency: null,
     };
     this.s.suppliers.unshift(s);
     const txHash = s.onChain ? this.register(s, actor) : undefined;

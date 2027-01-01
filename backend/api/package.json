@@ -22,7 +22,10 @@
     "demo:cctp": "bash scripts/demo-cctp.sh",
     "demo:pdfs": "bash scripts/fresh-invoices.sh",
     "setup:eurc": "tsx scripts/setup-eurc.ts",
-    "demo:fund": "tsx scripts/fund-demo.ts"
+    "demo:fund": "tsx scripts/fund-demo.ts",
+    "setup:suppliers": "tsx scripts/setup-demo-suppliers.ts",
+    "demo:scenes": "bash scripts/demo-scenes.sh",
+    "demo:float": "tsx scripts/demo-float.ts"
   },
   "dependencies": {
     "@ai-sdk/openai": "^4.0.145",

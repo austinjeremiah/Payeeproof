@@ -23,6 +23,10 @@ export interface Supplier {
   mldsaPublicKey: string | null; status: SupplierStatus; metadataHash: string;
   /** bigint over the wire */
   nonce: string; lastChangeAt: string | null; onChain: boolean; createdAt: string;
+  /** The address this supplier's invoices arrive from. Evidence, not authority. */
+  contactEmail: string | null;
+  /** What it is registered to be paid in. An invoice in anything else is held. */
+  preferredCurrency: string | null;
 }
 
 export interface Extraction {
