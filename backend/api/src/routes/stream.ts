@@ -11,12 +11,31 @@ export async function streamRoutes(app: FastifyInstance) {
    * pipeline depends on a client being connected.
    */
   app.get('/api/v1/stream', (req, reply) => {
+    // Writing to reply.raw goes out underneath Fastify, so the CORS plugin's
+    // hook never runs and its headers never reach the wire. Every other route
+    // gets them; this one has to say the same thing for itself.
+    //
+    // It matters more here than anywhere else. A missing header on a fetch is
+    // a visible console error, but EventSource answers a cross-origin refusal
+    // by retrying in silence, so the page sits on "connecting" and looks like
+    // a backend that is down rather than a header that is absent.
+    //
+    // Mirrors `cors({ origin: true, credentials: true })` in server.ts: echo
+    // whatever origin asked, which is what that setting does.
+    const origin = req.headers.origin;
     reply.raw.writeHead(200, {
       'content-type': 'text/event-stream',
       'cache-control': 'no-cache, no-transform',
       connection: 'keep-alive',
       // Without this, nginx/proxies buffer the stream and the UI looks frozen.
       'x-accel-buffering': 'no',
+      ...(origin
+        ? {
+            'access-control-allow-origin': origin,
+            'access-control-allow-credentials': 'true',
+            vary: 'Origin',
+          }
+        : {}),
     });
 
     const send = (event: string, data: unknown) => {

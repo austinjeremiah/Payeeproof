@@ -232,6 +232,7 @@ export function narrate(e: LiveEvent): Beat | null {
       const registered = str(d.registered);
       const currency = str(d.currency) ?? 'USDC';
       const enough = short === '0' || short === null;
+      const shortText = short && short !== '0' ? money(short, currency) : undefined;
       return {
         icon: 'scale',
         tone: 'working',
@@ -246,9 +247,7 @@ export function narrate(e: LiveEvent): Beat | null {
         fields: [
           ...(owed ? [{ label: 'owed', value: owed }] : []),
           ...(held ? [{ label: 'on hand', value: held }] : []),
-          ...(short && short !== '0'
-            ? [{ label: 'short by', value: money(short, currency)!, tone: 'wait' as const }]
-            : []),
+          ...(shortText ? [{ label: 'short by', value: shortText, tone: 'wait' as const }] : []),
         ],
       };
     }
