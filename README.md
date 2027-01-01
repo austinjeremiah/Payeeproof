@@ -261,10 +261,8 @@ What it depends on is already live on Stellar mainnet:
 Approving and paying one invoice cost about 0.07 XLM in network fees on testnet
 ([approval](https://stellar.expert/explorer/testnet/tx/55caab44b4e92d684921e21e2a0f5d1b83f56be732f8d9899e515ea0d7129cc8),
 [payment](https://stellar.expert/explorer/testnet/tx/677b125fd225fe141dfefa14876dbbe432ef1883fb8337cd8949a6d1835ca082)).
-We finished our own [security review](Docs/SECURITY-REVIEW.md) of all eight contracts.
-Before launch on mainnet we will make the changes in its
-[fix plan](Docs/SECURITY-REVIEW.md#fix-plan), which include switching the supplier's
-signature from testnet to mainnet.
+We finished our own [security review](Docs/SECURITY-REVIEW.md) of all eight contracts. We are working on that.
+
 ## Notes
 
 - Testnet only, with our own test USDC and EURC.
