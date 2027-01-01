@@ -264,9 +264,7 @@ Approving and paying one invoice cost about 0.07 XLM in network fees on testnet
 We finished our own [security review](Docs/SECURITY-REVIEW.md) of all eight contracts.
 Before launch on mainnet we will make the changes in its
 [fix plan](Docs/SECURITY-REVIEW.md#fix-plan), which include switching the supplier's
-signature from testnet to mainnet. Each side will sign with its own wallet, and an
-outside firm should audit the contracts.
-
+signature from testnet to mainnet.
 ## Notes
 
 - Testnet only, with our own test USDC and EURC.
