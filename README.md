@@ -62,7 +62,7 @@ payment until the real supplier signs for it.
 ### 1. See the fraud block (no keys)
 
 ```bash
-git clone https://github.com/austinjeremiah/Payeeproof.git
+git clone https://github.com/clatsonin/Payeeproof.git
 cd Payeeproof
 pnpm demo
 ```
