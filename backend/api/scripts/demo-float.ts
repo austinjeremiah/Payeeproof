@@ -22,7 +22,7 @@ import {
 import { buyerKeypair, platformKeypair } from '../src/chain.js';
 import { env } from '../src/env.js';
 
-const TARGET = process.env.TARGET ?? '12';
+const TARGET = process.env.TARGET ?? '8';
 const EURC_TARGET = process.env.EURC_TARGET ?? '0';
 
 const server = () => new Horizon.Server(env.STELLAR_HORIZON_URL);

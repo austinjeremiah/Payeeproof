@@ -20,6 +20,7 @@ export type StreamEvent =
   | 'autopilot.evaluating'
   | 'autopilot.decided'
   | 'autopilot.funding'
+  | 'autopilot.bridging'
   | 'autopilot.paid'
   | 'autopilot.held'
   | 'treasury.converted'

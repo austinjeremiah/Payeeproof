@@ -39,7 +39,7 @@ export async function extractText(filePath: string, mimeType: string) {
     maxBuffer: 20 * 1024 * 1024,
   });
   const parsed = JSON.parse(stdout) as
-    | { ok: true; engine: string; text: string; pageImages: string[] }
+    | { ok: true; engine: string; text: string; pageImages: string[]; fonts?: string[] }
     | { ok: false; error: string };
   if (!parsed.ok) throw new Error(`text extraction failed: ${parsed.error}`);
   if (parsed.engine === 'vision' && !hasVisionModel()) {

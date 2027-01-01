@@ -27,6 +27,33 @@ def from_pdf_text_layer(path):
         return "\n".join(page.get_text("text") for page in doc)
 
 
+def fonts_in_pdf(path):
+    """Every distinct typeface the PDF draws text in.
+
+    A vision model will sometimes report that the payment block is set in a
+    different face from the rest of the page. On a document that uses one
+    face throughout, that is not an observation, it is an invention, and the
+    font table says so plainly. Returns [] when it cannot tell, which is
+    never read as agreement.
+    """
+    try:
+        import pymupdf
+
+        names = set()
+        with pymupdf.open(path) as doc:
+            for page in doc:
+                for block in page.get_text("dict").get("blocks", []):
+                    for line in block.get("lines", []):
+                        for span in line.get("spans", []):
+                            name = span.get("font")
+                            if name:
+                                # Drop the subset tag: "ABCDEF+Helvetica".
+                                names.add(name.split("+")[-1])
+        return sorted(names)
+    except Exception:  # noqa: BLE001
+        return []
+
+
 def from_pdf_ocr(path):
     import pymupdf
     import pytesseract
@@ -100,9 +127,16 @@ def main():
             text, engine = ocr(from_image, path)
 
         images = page_png_base64(path, mime)
+        fonts = fonts_in_pdf(path) if mime == "application/pdf" else []
         print(
             json.dumps(
-                {"ok": True, "engine": engine, "text": text, "pageImages": images}
+                {
+                    "ok": True,
+                    "engine": engine,
+                    "text": text,
+                    "pageImages": images,
+                    "fonts": fonts,
+                }
             )
         )
     except Exception as e:  # noqa: BLE001

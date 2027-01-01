@@ -252,6 +252,27 @@ export function narrate(e: LiveEvent): Beat | null {
       };
     }
 
+    case 'autopilot.bridging': {
+      const short = money(d.shortMinor, d.shortCurrency);
+      const bridge = money(d.bridgeMinor, 'USDC');
+      const cur = str(d.shortCurrency) ?? 'USDC';
+      return {
+        icon: 'ext',
+        tone: 'wait',
+        invoiceId,
+        title: `Not enough on Stellar. Fetching dollars from ${str(d.source) ?? 'another chain'}.`,
+        detail:
+          cur === 'USDC'
+            ? undefined
+            : `The gap is in ${cur}, and what can be fetched is dollars, so this is what ` +
+              `those ${cur} cost at the current book rather than the same number again.`,
+        fields: [
+          ...(short ? [{ label: 'short', value: short, tone: 'wait' as const }] : []),
+          ...(bridge ? [{ label: 'bringing', value: bridge }] : []),
+        ],
+      };
+    }
+
     case 'treasury.converted': {
       const bought = money(d.boughtMinor, d.boughtCurrency);
       const spent = money(d.spentMinor, d.spentCurrency);

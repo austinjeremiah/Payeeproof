@@ -152,6 +152,38 @@ export interface ConversionResult {
 }
 
 /**
+ * What it would cost, in `pay`, to end up holding `amountMinor` of `want`.
+ *
+ * Needed because a shortfall is counted in the currency the invoice is
+ * written in, and the money that can be fetched from another chain is
+ * dollars. Four euros sixty is not four dollars sixty, and bridging the
+ * euro figure leaves the treasury short by the exchange rate: enough to
+ * fail, and for the invoice to be held for a person who would have no idea
+ * why, since the dollars plainly arrived.
+ *
+ * Asks the order book rather than any rate we hold, because the order book
+ * is what the purchase will actually execute against.
+ */
+export async function costToBuy(params: {
+  want: string;
+  amountMinor: bigint;
+  /** What would be sold to get it. Defaults to USDC. */
+  pay?: string;
+}): Promise<bigint | null> {
+  const want = params.want.toUpperCase();
+  const pay = (params.pay ?? 'USDC').toUpperCase();
+  if (want === pay) return params.amountMinor;
+  if (params.amountMinor <= 0n) return 0n;
+
+  const quote = await HORIZON()
+    .strictReceivePaths([assetFor(pay)], assetFor(want), toDecimal(params.amountMinor))
+    .call()
+    .catch(() => null);
+  const best = quote?.records[0];
+  return best ? toMinor(best.source_amount) : null;
+}
+
+/**
  * Make sure the buyer holds `amountMinor` of `currency`, buying the shortfall
  * if it does not.
  *

@@ -15,7 +15,7 @@ import {
 import { approveInvoice, payInvoice } from './settlement.js';
 import { sweepSurplus } from './treasury-agent.js';
 import { verifyMandate } from './mandate-signing.js';
-import { ensureCurrency, heldByBuyer } from './fx.js';
+import { costToBuy, ensureCurrency, heldByBuyer } from './fx.js';
 import { topUpFromEvm, topUpSource } from './topup.js';
 import { decodeContractError } from '@payeeproof/shared-types';
 
@@ -242,16 +242,42 @@ export async function runAutopilot(invoiceDbId: string): Promise<AutopilotResult
   let afterConversion = await heldByBuyer(currency).catch(() => null);
   if (afterConversion !== null && afterConversion < owed) {
     const short = owed - afterConversion;
+
+    // What is missing is counted in the invoice's currency; what can be
+    // fetched from another chain is dollars. For a euro invoice those are
+    // different numbers, and bridging the euro one leaves the treasury short
+    // by exactly the exchange rate. Ask what the missing euros cost, take off
+    // the dollars already here, and bring the difference.
+    const needPay = await costToBuy({ want: currency, amountMinor: short }).catch(() => null);
+    const havePay = currency === 'USDC' ? (afterConversion ?? 0n) : await heldByBuyer('USDC').catch(() => 0n);
+    const bridgeMinor = needPay === null ? short : needPay > havePay ? needPay - havePay : 0n;
+
+    if (bridgeMinor <= 0n) {
+      console.log('[autopilot] short of the currency, but the dollars to buy it are already here');
+    }
     console.log(
-      `[autopilot] short ${formatDisplay(short, currency)} on Stellar, looking to ${topUpSource()}`,
+      `[autopilot] short ${formatDisplay(short, currency)}` +
+        (currency === 'USDC' ? '' : ` (about ${formatDisplay(bridgeMinor)} to buy)`) +
+        `, looking to ${topUpSource()}`,
     );
-    const topped = await topUpFromEvm({ shortfallMinor: short, invoiceDbId: inv.id }).catch(
-      (e: unknown) => {
-        console.error('[autopilot] top-up failed:', (e as Error).message);
-        return null;
-      },
-    );
-    console.log(`[autopilot] top-up: ${topped?.reason ?? 'unavailable'}`);
+    await publish('autopilot.bridging', {
+      invoiceId: inv.id,
+      shortMinor: short.toString(),
+      shortCurrency: currency,
+      bridgeMinor: bridgeMinor.toString(),
+      source: topUpSource(),
+    });
+
+    const topped =
+      bridgeMinor > 0n
+        ? await topUpFromEvm({ shortfallMinor: bridgeMinor, invoiceDbId: inv.id }).catch(
+            (e: unknown) => {
+              console.error('[autopilot] top-up failed:', (e as Error).message);
+              return null;
+            },
+          )
+        : null;
+    console.log(`[autopilot] top-up: ${topped?.reason ?? 'not needed'}`);
 
     if (topped?.topped) {
       // The dollars are here now; buy what the invoice is actually written in.

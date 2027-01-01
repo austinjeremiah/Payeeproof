@@ -59,6 +59,8 @@ interface Facts {
   averageMinor: bigint | null;
   largestMinor: bigint | null;
   daysSincePrevious: number | null;
+  /** Typeface families the document is set in. null when it cannot be read. */
+  fontFamilies: number | null;
 }
 
 type ConcernSpec = {
@@ -109,7 +111,12 @@ const CONCERNS = {
     needsBaseline: false,
     severe: true,
     says: 'a payment-details block that does not match the rest of the page',
-    check: null,
+    // The usual evidence offered for this is that the block is set in a
+    // different typeface. On a document drawn in one family that is not an
+    // observation, and the PDF's own font table settles it without asking
+    // the model again. Unknown fonts leave the concern standing: the check
+    // can refute the claim, never confirm it.
+    check: (f) => f.fontFamilies === null || f.fontFamilies > 1,
   },
   DOCUMENT_ALTERED: {
     needsBaseline: false,
@@ -251,6 +258,8 @@ export interface RiskInput {
   };
   text: string;
   pageImages: string[];
+  /** Every distinct typeface the document draws text in. Empty means unknown. */
+  fonts?: string[];
   history: SupplierHistory | null;
 }
 
@@ -280,7 +289,31 @@ function factsFrom(input: RiskInput): Facts {
     daysSincePrevious: Number.isNaN(prev)
       ? null
       : Math.floor((Date.now() - prev) / DAY_MS),
+    fontFamilies: familyCount(input.fonts),
   };
+}
+
+/**
+ * How many typeface families the document is set in, or null if unknown.
+ *
+ * Weights and styles of one family are one typeface to a reader, and a PDF
+ * names them separately: Helvetica and Helvetica-Bold are one family set in
+ * two weights, not two faces. Counting the names rather than the families
+ * would make every ordinary invoice look inconsistent.
+ */
+function familyCount(fonts: string[] | undefined): number | null {
+  if (!fonts || fonts.length === 0) return null;
+  const families = new Set(
+    fonts.map((f) =>
+      f
+        .split('+')
+        .pop()!
+        .replace(/[-,](Bold|Italic|Oblique|Light|Regular|Medium|Semibold|BoldItalic|BoldOblique)$/i, '')
+        .trim()
+        .toLowerCase(),
+    ),
+  );
+  return families.size;
 }
 
 /** We can only compare against a past once there is more than one invoice in it. */

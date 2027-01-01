@@ -1,21 +1,22 @@
 #!/usr/bin/env bash
-# The four invoices a full demo needs, each with a number never used before.
+# The three invoices a demo needs.
 #
 #   pnpm -F @payeeproof/api demo:scenes
 #
-# Every one of them is emailed to the watched inbox and pays, or refuses to
-# pay, without anybody clicking anything. They differ in what they force the
-# agent to deal with:
+#   1  upload    a clean invoice, paid from what the treasury already holds
+#   2  email     the same invoice with the payout address swapped, refused
+#   3  email     a euro invoice the treasury can fund in neither the right
+#                currency nor on the right chain
 #
-#   1  clean          the ordinary case, end to end
-#   2  tampered       the same invoice with the payout address swapped
-#   3  euro supplier  a currency the treasury does not hold
-#   4  small, last    by now the Stellar float is spent, so the dollars have
-#                     to come from Ethereum before it can settle
+# The third is the point. Being short of euros and being short on Stellar are
+# two different problems, and showing them on two invoices makes each look
+# like a feature that was switched on. On one invoice the agent has to work
+# out that the gap is in euros, that what it can fetch is dollars, how many
+# dollars those euros cost, fetch exactly that, and only then buy them. That
+# is a treasury deciding something rather than a pipeline running.
 #
-# The amounts are small because scene 4 really does bridge real testnet USDC
-# from Ethereum Sepolia, and that balance is finite. Nothing about the logic
-# changes with the size of the number.
+# Amounts are small because scene 3 burns real testnet USDC on Ethereum and
+# that balance is finite. None of the logic changes with the size.
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
@@ -26,11 +27,6 @@ MAKE="$ROOT/backend/worker/python/make_invoice.py"
 NORTHWIND="Northwind Components Ltd"
 ORBITAL="Orbital Dynamics GmbH"
 
-# Where the registry says each supplier's money goes, and one address that is
-# nobody's. The attacker address comes from .env rather than being invented
-# here: a made-up Stellar address fails its own checksum, the extractor
-# correctly refuses to read it, and the fraud finding then says "no address
-# found" instead of naming the account the attacker wanted paid.
 env_of() { grep -E "^$1=" "$ROOT/.env" 2>/dev/null | cut -d= -f2- | tr -d '"'"'"' '; }
 NW_DEST=${NW_DEST:-GB74GYKRVFTUQHZ4EHELX37CVEE2SJ6GIOS2G3KF75CBESEPDK3E4ZG5}
 OD_DEST=${OD_DEST:-GDF5RNSAH6EH6MGP5CZHIFQ525B3EOQMPEJYVN2ORB6ZIOBJJT66STZ2}
@@ -38,6 +34,10 @@ ATTACKER=${ATTACKER:-$(env_of DEMO_ATTACKER_DESTINATION)}
 ATTACKER=${ATTACKER:-GB6JBESSNWES4HL3BHJUCBJWKDQ2BZJHCGHEKKXMEQUYUTIHYLXHADX2}
 
 cd "$ROOT/backend/api"
+# A Stellar address carries a checksum and the extractor refuses one that
+# fails it, correctly. An invented address therefore produces a fraud finding
+# reading "no address found" instead of naming the account the attacker
+# wanted paid, which is the whole point of scene 2.
 check() {
   node -e '
     const { StrKey } = require("@stellar/stellar-sdk");
@@ -52,19 +52,14 @@ mkdir -p "$OUT"
 rm -f "$OUT"/*.pdf
 
 n() { echo "$1-2027-$(( RANDOM % 9000 + 1000 ))"; }
-N1=$(n NW); N2=$(n NW); N3=$(n OD); N4=$(n NW)
+N1=$(n NW); N2=$(n NW); N3=$(n OD)
 
-# Scene 2 is scene 1 with one field changed, so it carries its own number:
-# a tampered copy of an invoice that was already paid would be caught as a
-# duplicate first, which proves a different thing.
-"$PY" "$MAKE" "$OUT/1-clean-$N1.pdf"     "$N1" "5.00" USDC "$NW_DEST"  2027-02-28 "$NORTHWIND" >/dev/null
-"$PY" "$MAKE" "$OUT/2-tampered-$N2.pdf"  "$N2" "5.00" USDC "$ATTACKER" 2027-02-28 "$NORTHWIND" >/dev/null
+"$PY" "$MAKE" "$OUT/1-upload-$N1.pdf"    "$N1" "5.00" USDC "$NW_DEST"  2027-02-28 "$NORTHWIND" >/dev/null
+"$PY" "$MAKE" "$OUT/2-fraud-$N2.pdf"     "$N2" "5.00" USDC "$ATTACKER" 2027-02-28 "$NORTHWIND" >/dev/null
 "$PY" "$MAKE" "$OUT/3-euro-$N3.pdf"      "$N3" "4.60" EURC "$OD_DEST"  2027-02-28 "$ORBITAL"   >/dev/null
-"$PY" "$MAKE" "$OUT/4-crosschain-$N4.pdf" "$N4" "3.00" USDC "$NW_DEST" 2027-02-28 "$NORTHWIND" >/dev/null
 
 printf '\n\033[1m  %s\033[0m\n\n' "$OUT"
-printf '  1  %-16s  %9s  %s\n' "$N1" "5.00 USDC"  "clean, pays itself"
-printf '  2  %-16s  %9s  %s\n' "$N2" "5.00 USDC"  "payout address swapped, blocked"
-printf '  3  %-16s  %9s  %s\n' "$N3" "4.60 EURC"  "euro supplier, treasury holds none"
-printf '  4  %-16s  %9s  %s\n' "$N4" "3.00 USDC"  "float spent, dollars come from Ethereum"
-printf '\n\033[32m✓ email them to the watched inbox in that order\033[0m\n\n'
+printf '  1  upload  %-16s %9s  %s\n' "$N1" "5.00 USDC" "pays from what is on hand"
+printf '  2  email   %-16s %9s  %s\n' "$N2" "5.00 USDC" "address swapped, refused"
+printf '  3  email   %-16s %9s  %s\n' "$N3" "4.60 EURC" "wrong currency AND wrong chain"
+printf '\n\033[32m✓ run demo:float first, then go in that order\033[0m\n\n'

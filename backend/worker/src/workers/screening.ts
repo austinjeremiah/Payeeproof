@@ -165,7 +165,7 @@ async function screenInvoice(invoiceId: string, log: (line: string) => void) {
     // block, a line of text off the grid. Without the image those codes can
     // never fire, and the vision model is the only part of this that could
     // catch a forgery the text layer renders faithfully.
-    pageImages: await pageImagesFor(inv.filePath, inv.mimeType),
+    ...(await pageLookFor(inv.filePath, inv.mimeType)),
     history: supplier ? await historyFor(supplier.id, supplier.legalName, inv.id) : null,
   })
     .then((r) => ({ ...r, available: true }))
@@ -234,13 +234,19 @@ async function matchSupplierByName(raw: string | null) {
  * can see, and decision.ts already treats a quieter analyst as no licence to
  * pay.
  */
-async function pageImagesFor(filePath: string, mimeType: string): Promise<string[]> {
+async function pageLookFor(
+  filePath: string,
+  mimeType: string,
+): Promise<{ pageImages: string[]; fonts: string[] }> {
   try {
     const r = await extractText(filePath, mimeType);
-    return r.pageImages ?? [];
+    // The fonts come from the same subprocess as the pixels. They are what
+    // lets a claim about how the page looks be checked rather than believed:
+    // a document drawn in one typeface cannot have a block set in another.
+    return { pageImages: r.pageImages ?? [], fonts: r.fonts ?? [] };
   } catch (e) {
     console.warn('[risk] could not render the page:', (e as Error).message);
-    return [];
+    return { pageImages: [], fonts: [] };
   }
 }
 

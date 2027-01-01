@@ -23,7 +23,11 @@ const history = (over: Partial<SupplierHistory> = {}): SupplierHistory => ({
   ...over,
 });
 
-const input = (amountMinor: string | null, h: SupplierHistory | null): RiskInput => ({
+const input = (
+  amountMinor: string | null,
+  h: SupplierHistory | null,
+  fonts?: string[],
+): RiskInput => ({
   extraction: {
     invoiceNumber: 'NW-2026-0001',
     amountRaw: '5,000.00',
@@ -34,6 +38,7 @@ const input = (amountMinor: string | null, h: SupplierHistory | null): RiskInput
   },
   text: '',
   pageImages: [],
+  fonts,
   history: h,
 });
 
@@ -103,6 +108,36 @@ describe('reviewConcerns', () => {
       const r = reviewConcerns([{ code, evidence: 'the payout line is in a different font' }], input('50000000000', null));
       expect(r.risk).toBe('HIGH');
     }
+  });
+
+  it('drops a different-typeface claim when the page is set in one family', () => {
+    // Helvetica and Helvetica-Bold are one face in two weights. A model that
+    // calls that a mismatched block is describing something that is not there.
+    const r = reviewConcerns(
+      [{ code: 'REMITTANCE_BLOCK_INCONSISTENT', evidence: 'the remittance block uses a different typeface' }],
+      input('50000000000', null, ['Helvetica', 'Helvetica-Bold']),
+    );
+    expect(r.kept).toEqual([]);
+    expect(r.risk).toBe('LOW');
+  });
+
+  it('keeps it when the page really is set in two different faces', () => {
+    const r = reviewConcerns(
+      [{ code: 'REMITTANCE_BLOCK_INCONSISTENT', evidence: 'the remittance block uses a different typeface' }],
+      input('50000000000', null, ['Helvetica', 'Courier']),
+    );
+    expect(r.kept).toHaveLength(1);
+    expect(r.risk).toBe('HIGH');
+  });
+
+  it('keeps it when the fonts cannot be read, since the check can only refute', () => {
+    // A scan has no font table. Silence is not evidence the claim is false.
+    const r = reviewConcerns(
+      [{ code: 'REMITTANCE_BLOCK_INCONSISTENT', evidence: 'the block looks pasted in' }],
+      input('50000000000', null, []),
+    );
+    expect(r.kept).toHaveLength(1);
+    expect(r.risk).toBe('HIGH');
   });
 
   it('drops DORMANT_THEN_LARGE when the supplier invoiced us recently', () => {
