@@ -1,7 +1,13 @@
+import { Keypair } from '@stellar/stellar-sdk';
 import { defineConfig } from 'vitest/config';
+
+/** A throwaway wallet, always the same one. */
+const testKey = (n: number) => Keypair.fromRawEd25519Seed(Buffer.alloc(32, n)).secret();
 
 export default defineConfig({
   test: {
+    // The first import of Prisma can take more than the default 5 s on a cold, busy machine.
+    testTimeout: 30_000,
     // The route tests assert fixture responses, so they must not depend on
     // whatever USE_FIXTURES happens to be in the developer's .env. Pin it
     // here: a test suite that passes or fails based on local configuration is
@@ -16,6 +22,9 @@ export default defineConfig({
       // Protocol 30, so the assertions keep their meaning.
       MOCK_CHAIN: 'true',
       NODE_ENV: 'test',
+      // Signing works on a fresh clone, and no test ever uses the keys in your .env.
+      PLATFORM_SECRET_KEY: testKey(1),
+      BUYER_SECRET_KEY: testKey(2),
     },
   },
 });

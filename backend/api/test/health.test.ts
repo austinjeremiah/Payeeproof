@@ -1,7 +1,19 @@
 import { EXTERNAL } from '@payeeproof/contract-clients';
 import type { FastifyInstance } from 'fastify';
+import { connect } from 'node:net';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { env } from '../src/env.js';
 import { buildApp } from '../src/server.js';
+
+/** Can something be reached at this URL's host and port? */
+const reachable = (url: string) =>
+  new Promise<boolean>((resolve) => {
+    const { hostname, port } = new URL(url);
+    const socket = connect({ host: hostname, port: Number(port), timeout: 1000 });
+    const done = (up: boolean) => (socket.destroy(), resolve(up));
+    socket.on('connect', () => done(true)).on('error', () => done(false)).on('timeout', () => done(false));
+  });
+const servicesUp = (await Promise.all([env.DATABASE_URL, env.REDIS_URL].map(reachable))).every(Boolean);
 
 let app: FastifyInstance;
 
@@ -15,7 +27,8 @@ afterAll(async () => {
 });
 
 describe('GET /api/v1/health', () => {
-  it('reports healthy with Postgres and Redis up', async () => {
+  // Skipped, not failed, when they are not running. `pnpm db:up` starts them.
+  it.skipIf(!servicesUp)('reports healthy with Postgres and Redis up', async () => {
     const res = await app.inject({ method: 'GET', url: '/api/v1/health' });
     expect(res.statusCode).toBe(200);
     const body = res.json();
