@@ -24,7 +24,7 @@ first load can take a minute or more.
 | Does it work? | By 1 January 2027 the live contracts had settled 29 payments and accepted 6 address changes signed with ML-DSA-65 | [On-chain proof](#verify-it-on-chain), [live app](https://payeeproof-self.vercel.app) |
 | What is new? | The contract itself verifies a post-quantum signature before an address can change. The AI can stop a payment, but never cause one | [`supplier_registry`](backend/contracts/supplier-registry/src/lib.rs), [`decision.ts`](backend/api/src/services/decision.ts) |
 | Who is it for? | Finance teams that pay suppliers in stablecoins | [Who it's for](#who-its-for) |
-| Is it tested? | 233 tests: 160 in TypeScript and 73 for the contracts. No keys or Docker needed | [Run the tests](#3-run-the-tests) |
+| Is it tested? | 236 tests: 163 in TypeScript and 73 for the contracts. No keys or Docker needed | [Run the tests](#3-run-the-tests) |
 | Is it secure? | We reviewed all eight of our contracts ourselves and wrote down what we found. It has not been audited | [Security review](Docs/SECURITY-REVIEW.md) |
 | Could it run on mainnet? | It is designed for it. Protocol 30, USDC and CCTP are already live there, and the changes we need first are listed in our [fix plan](Docs/SECURITY-REVIEW.md#fix-plan) | [Ready for mainnet?](#ready-for-mainnet) |
 
@@ -117,7 +117,7 @@ No Docker, keys or network needed:
 pnpm install
 cp .env.example .env                     # skip this if you already have a .env
 pnpm -F @payeeproof/api db:generate
-pnpm typecheck && pnpm test              # 160 tests; one is skipped without Postgres and Redis
+pnpm typecheck && pnpm test              # 163 tests; one is skipped without Postgres and Redis
 
 cd backend/contracts && cargo test --workspace                 # 68 tests
 cd po-range-verifier && cargo test                             # 5 tests
